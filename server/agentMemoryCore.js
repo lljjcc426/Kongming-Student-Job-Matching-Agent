@@ -189,6 +189,7 @@ const openDatabase = () => {
       FOREIGN KEY(user_id) REFERENCES agent_accounts(user_id) ON DELETE CASCADE
     );
 
+    CREATE INDEX IF NOT EXISTS idx_agent_sessions_expiry ON agent_sessions(expires_at);
     CREATE INDEX IF NOT EXISTS idx_agent_sessions_user_id
       ON agent_sessions(user_id, expires_at);
   `);

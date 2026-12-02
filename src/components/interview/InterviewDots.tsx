@@ -51,10 +51,18 @@ export default function InterviewDots({ state, answer, label }: { state: AvatarS
         ctx.arc(120 + x * 72, 100 + point.y * 72 * swell, 1.8 + depth * 0.8, 0, Math.PI * 2);
         ctx.fill();
       }
+      if (!reduced.matches) frame = requestAnimationFrame(draw);
+    }
+    function refreshMotion() {
+      cancelAnimationFrame(frame);
       frame = requestAnimationFrame(draw);
     }
-    frame = requestAnimationFrame(draw);
-    return () => cancelAnimationFrame(frame);
+    refreshMotion();
+    reduced.addEventListener("change", refreshMotion);
+    return () => {
+      reduced.removeEventListener("change", refreshMotion);
+      cancelAnimationFrame(frame);
+    };
   }, []);
   return <div className="interview-dots"><canvas ref={canvas} width={240} height={200} aria-hidden="true" /><span role="status">{label}</span></div>;
 }
