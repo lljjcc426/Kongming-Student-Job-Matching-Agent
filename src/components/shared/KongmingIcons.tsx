@@ -1,11 +1,19 @@
 import type { ReactNode, SVGProps } from "react";
-export { KeyRound } from "lucide-react";
 
 function icon(shape: ReactNode) {
   return function Icon({ size = 24, ...props }: SVGProps<SVGSVGElement> & { size?: number | string }) {
     return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...props}>{shape}</svg>;
   };
 }
+
+export const KeyRound = icon(<>
+  <circle cx="9.6" cy="9.6" r="6.65" className="km-accent"/>
+  <g strokeWidth={2.1}>
+    <circle cx="9.6" cy="9.6" r="6.65"/>
+    <path d="m14.3 14.3 6.5 6.5"/>
+    <path d="m18.3 18.3-2.3 2.3" className="km-gold-s"/>
+  </g>
+</>);
 
 export const Activity = icon(<>
   <rect x="3" y="4" width="18" height="16" rx="4" className="km-tint"/>
