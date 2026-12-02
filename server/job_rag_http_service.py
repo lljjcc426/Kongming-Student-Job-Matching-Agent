@@ -92,8 +92,14 @@ def _authorized(header_value):
     return hmac.compare_digest(header_value[len(prefix):], SERVICE_TOKEN)
 
 
+if os.environ.get("JOB_RAG_ENGINE") == "onnx":
+    from onnx_job_search import NeuralJobSearch as ServiceBackend
+else:
+    ServiceBackend = JobKnowledgeBase
+
+
 class JobRagHandler(BaseHTTPRequestHandler):
-    knowledge_base = JobKnowledgeBase()
+    knowledge_base = ServiceBackend()
     knowledge_lock = threading.Lock()
     server_version = "KongmingJobRAG/1.0"
     sys_version = ""

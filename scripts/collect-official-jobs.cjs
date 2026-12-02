@@ -58,9 +58,6 @@ const SKILL_PATTERNS = [
   ["英语", /(?:英语|英文)/i],
 ];
 
-const POPULAR_ROLE_PATTERN =
-  /(?:大模型|人工智能|AI|算法|数据|软件|开发|后端|前端|客户端|测试|产品|运营|设计|安全|云计算|研究)/i;
-
 function parseArguments(argv) {
   const options = {
     outputDir: process.env.KONGMING_RAG_DATA_DIR || DEFAULT_OUTPUT_DIR,
@@ -209,12 +206,6 @@ function inferRecruitmentType(...values) {
 function calculateSelection(job, raw) {
   let score = 0;
   const reasons = [];
-  const allText = `${job.title} ${job.job_family} ${job.requirements.join(" ")}`;
-
-  if (POPULAR_ROLE_PATTERN.test(allText)) {
-    score += 20;
-    reasons.push("热门职类");
-  }
   if (job.recruitment_type === "校园招聘" || job.recruitment_type === "实习") {
     score += 18;
     reasons.push("学生友好");

@@ -10,7 +10,6 @@ const MAX_MEMORY_FEEDBACK_CHARS = 500;
 const MAX_IMAGE_DATA_URL_CHARS = 10_000_000;
 const MAX_IMAGE_COUNT = 4;
 const SEARCH_TIMEOUT_MS = 5000;
-const SEARCH_USER_AGENT = "Mozilla/5.0 (compatible; StudentJobMatcher/0.1)";
 
 const asText = (value, maxLength) => {
   if (typeof value !== "string") return "";
@@ -324,140 +323,25 @@ const extractJsonContent = (content) => {
   return trimmed;
 };
 
-const normalizeApplicationLinks = (links) => {
-  if (!Array.isArray(links)) return [];
-  const used = new Set();
-  return links
-    .map((item) => ({
-      company: typeof item?.company === "string" ? item.company.trim() : "",
-      url: typeof item?.url === "string" ? item.url.trim() : "",
-      note: typeof item?.note === "string" ? item.note.trim() : "招聘入口",
-    }))
-    .filter((item) => item.company && /^https?:\/\//i.test(item.url))
-    .filter((item) => {
-      const key = `${item.company}-${item.url}`;
-      if (used.has(key)) return false;
-      used.add(key);
-      return true;
-    })
-    .slice(0, 4);
-};
-
-const stripHtml = (value) => String(value || "")
-  .replace(/<script[\s\S]*?<\/script>/gi, "")
-  .replace(/<style[\s\S]*?<\/style>/gi, "")
-  .replace(/<[^>]+>/g, " ")
-  .replace(/&quot;/g, '"')
-  .replace(/&#39;/g, "'")
-  .replace(/&amp;/g, "&")
-  .replace(/&lt;/g, "<")
-  .replace(/&gt;/g, ">")
-  .replace(/\s+/g, " ")
-  .trim();
-
-const decodeBingUrl = (url) => {
-  const value = String(url || "").trim();
-  if (!value) return "";
-  try {
-    const parsed = new URL(value);
-    const redirect = parsed.searchParams.get("u") || parsed.searchParams.get("url");
-    if (redirect?.startsWith("http")) return redirect;
-  } catch {
-    // Keep direct URLs below.
-  }
-  return value.startsWith("http") ? value : "";
-};
-
-const companyNameFromSearchResult = (title, url) => {
-  const cleanTitle = stripHtml(title)
-    .replace(/[-_丨|].*$/g, "")
-    .replace(/招聘.*$/g, "")
-    .replace(/校园.*$/g, "")
-    .replace(/职位.*$/g, "")
-    .replace(/人才.*$/g, "")
-    .trim();
-  if (cleanTitle && cleanTitle.length <= 18) return cleanTitle;
-
-  try {
-    const host = new URL(url).hostname.replace(/^www\./, "");
-    return host.split(".")[0] || host;
-  } catch {
-    return "";
-  }
-};
-
-const hasRecruitingSignal = (title, url, block) => {
-  const text = `${stripHtml(title)} ${url} ${stripHtml(block)}`.toLowerCase();
-  return /招聘|职位|岗位|人才|应聘|招考|career|careers|job|jobs|recruit|recruitment|join|campus|zhaopin/.test(text);
-};
-
-const buildRecruitingSearchQuery = (job = {}) => {
-  const parts = [
-    asText(job.title, 40),
-    asText(job.track, 30),
-    ...(Array.isArray(job.keywords) ? job.keywords.slice(0, 4).map((item) => asText(item, 24)) : []),
-    "招聘",
-    "实习",
-    "应届",
-  ];
-  return [...new Set(parts.map((item) => item.trim()).filter(Boolean))].join(" ");
-};
-
 const searchRecruitingLinks = async (job) => {
-  const query = buildRecruitingSearchQuery(job);
-  if (!query) return [];
-
-  let html = "";
+  const title = asText(job?.title, 60);
+  if (!title) return [];
+  const params = new URLSearchParams({ jobName: title, offset: "1", limit: "4" });
   try {
-    const response = await fetch(`https://cn.bing.com/search?q=${encodeURIComponent(query)}`, {
-      headers: { "User-Agent": SEARCH_USER_AGENT },
+    const response = await fetch(`https://www.ncss.cn/student/jobs/jobslist/ajax/?${params}`, {
       signal: AbortSignal.timeout(SEARCH_TIMEOUT_MS),
     });
     if (!response.ok) return [];
-    html = await response.text();
+    const payload = await response.json();
+    return (payload.data?.list ?? [])
+      .filter((item) => item.recName && item.jobName && /^[a-z0-9-]+$/i.test(item.jobId))
+      .map((item) => ({
+        company: item.recName,
+        url: `https://www.ncss.cn/student/jobs/${item.jobId}/detail.html`,
+        note: [item.jobName, item.areaCodeName].filter(Boolean).join(" · "),
+      }));
   } catch {
     return [];
-  }
-
-  const links = [];
-  const used = new Set();
-  const resultPattern = /<li class="b_algo"[\s\S]*?<a[^>]+href="([^"]+)"[^>]*>([\s\S]*?)<\/a>[\s\S]*?<\/li>/gi;
-  let match;
-  while ((match = resultPattern.exec(html)) && links.length < 4) {
-    const block = match[0];
-    const url = decodeBingUrl(match[1]);
-    if (!/^https?:\/\//i.test(url) || used.has(url)) continue;
-    if (!hasRecruitingSignal(match[2], url, block)) continue;
-    const company = companyNameFromSearchResult(match[2], url);
-    if (!company) continue;
-    used.add(url);
-    links.push({ company, url, note: "公开招聘搜索结果" });
-  }
-
-  return links;
-};
-
-const isReachableRecruitingUrl = async (url) => {
-  const probe = async (method) => {
-    const response = await fetch(url, {
-      method,
-      redirect: "follow",
-      signal: AbortSignal.timeout(2500),
-      headers: method === "GET" ? { Range: "bytes=0-0" } : undefined,
-    });
-    return response.status >= 200 && response.status < 500 && response.status !== 404 && response.status !== 410;
-  };
-
-  try {
-    if (await probe("HEAD")) return true;
-  } catch {
-    // Some recruiting sites block HEAD; retry with a tiny GET request.
-  }
-
-  try {
-    return await probe("GET");
-  } catch {
-    return false;
   }
 };
 
@@ -476,16 +360,6 @@ const attachRecruitingLinks = async (content, task) => {
   jobs.forEach((job, index) => {
     if (job && typeof job === "object") {
       job.applicationLinks = searchedLinks[index];
-    }
-  });
-
-  const uniqueUrls = [...new Set(jobs.flatMap((job) => normalizeApplicationLinks(job?.applicationLinks).map((link) => link.url)))];
-  const reachablePairs = await Promise.all(uniqueUrls.map(async (url) => [url, await isReachableRecruitingUrl(url)]));
-  const reachableUrls = new Set(reachablePairs.filter(([, ok]) => ok).map(([url]) => url));
-
-  jobs.forEach((job) => {
-    if (job && typeof job === "object") {
-      job.applicationLinks = normalizeApplicationLinks(job.applicationLinks).filter((link) => reachableUrls.has(link.url));
     }
   });
 
