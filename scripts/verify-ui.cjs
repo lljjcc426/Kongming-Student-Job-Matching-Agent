@@ -120,6 +120,7 @@ async function main() {
     Object.defineProperty(window, "speechSynthesis", {
       configurable: true,
       value: {
+        getVoices() { return []; },
         cancel() {},
         speak(utterance) {
           window.setTimeout(() => utterance.onend?.(), 0);
@@ -273,6 +274,12 @@ async function main() {
   const identityDialog = await page.locator(".identity-dialog").count();
   const identityLoginTitle = await page.getByRole("heading", { name: "登录孔明职配" }).count();
   const identityDemoAction = await page.getByRole("button", { name: "访客体验", exact: true }).count();
+  const authHeroTitle = await page.locator(".auth-hero h1").innerText();
+  const authCardSwap = await page.locator(".auth-card-stage .card-swap-showcase").count();
+  const authDesktopLayout = await page.evaluate(() => ({
+    viewportWidth: document.documentElement.clientWidth,
+    scrollWidth: document.documentElement.scrollWidth,
+  }));
   await page.getByRole("tab", { name: "注册", exact: true }).click();
   const registrationTitle = await page.getByRole("heading", { name: "创建你的求职账号" }).count();
   const registrationPasswordFields = await page.locator('.identity-dialog input[type="password"]').count();
@@ -289,11 +296,19 @@ async function main() {
   await page.getByRole("heading", { name: "登录孔明职配" }).waitFor({ state: "visible" });
 
   await page.screenshot({ path: screenshotPaths.identity, fullPage: false });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.waitForTimeout(250);
+  const authMobileLayout = await page.evaluate(() => ({
+    viewportWidth: document.documentElement.clientWidth,
+    scrollWidth: document.documentElement.scrollWidth,
+  }));
+  await page.setViewportSize({ width: 1440, height: 1000 });
   await page.getByRole("button", { name: "访客体验", exact: true }).click();
   await page.locator(".app-nav").waitFor({ state: "visible", timeout: 8000 });
 
+  const navItemCount = await page.locator(".app-nav > div button").count();
   const title = await page.locator("h1").first().innerText();
-  await page.locator(".app-nav > div button").nth(1).click();
+  await page.locator(".app-nav > div button").nth(0).click();
   const initialJobCards = await page.locator(".job-card").count();
   const uploadControl = await page.locator(".resume-editor-upload-control").count();
   const uploadedResume = [
@@ -316,13 +331,13 @@ async function main() {
   const jobCards = await page.locator(".job-card").count();
   const activeJobCards = await page.locator(".job-card.active").count();
   const uploadMessage = await page.locator(".resume-original-upload-bar small").innerText();
-  await page.locator(".app-nav > div button").nth(2).click();
+  await page.locator(".app-nav > div button").nth(1).click();
   const studentPortrait = await page.locator(".student-portrait-card p").innerText();
   const educationCard = await page.locator(".completeness-reasons article").filter({ hasText: "教育经历" }).innerText();
   const skillsCard = await page.locator(".completeness-reasons article").filter({ hasText: "专业技能" }).innerText();
   await page.screenshot({ path: screenshotPaths.resume, fullPage: false });
 
-  await page.locator(".app-nav > div button").nth(3).click();
+  await page.locator(".app-nav > div button").nth(2).click();
   const knowledgeJobCards = await page.locator(".job-card small").filter({ hasText: "职业知识库" }).count();
   const knowledgeJobLevels = await page.locator(".job-card p").allInnerTexts();
   const officialJobLink = await page.locator(".selected-job .apply-links a").first().getAttribute("href");
@@ -342,7 +357,7 @@ async function main() {
   const customJobTitle = await page.locator(".custom-job-list article strong").innerText();
   const selectedJobTitle = await page.locator(".selected-job h2").innerText();
   const jdMessage = await page.locator(".jd-actions span").innerText();
-  await page.locator(".app-nav > div button").nth(2).click();
+  await page.locator(".app-nav > div button").nth(1).click();
   await page.getByRole("button", { name: "复制优化稿" }).click();
   await page.getByRole("button", { name: "已复制" }).waitFor({ state: "visible" });
   const copyStatus = await page.getByRole("button", { name: "已复制" }).innerText();
@@ -350,8 +365,9 @@ async function main() {
   await page.getByRole("button", { name: "下载分析报告" }).click();
   const reportFilename = (await downloadPromise).suggestedFilename();
 
-  await page.locator(".app-nav > div button").nth(4).click();
+  await page.locator(".app-nav > div button").nth(3).click();
   await page.getByLabel("模拟面试回答").waitFor({ state: "visible", timeout: 8000 });
+  await page.waitForSelector(".interview-core-card .particle-galaxy-core canvas", { timeout: 8000 });
   const interviewInput = await page.getByLabel("模拟面试回答").count();
   const seededInterviewMemory = await page.evaluate(async () => {
     await fetch("/api/memory", {
@@ -395,9 +411,34 @@ async function main() {
     return response.json();
   });
   await page.getByRole("button", { name: "开始面试" }).click();
-  await page.locator(".interview-grounding-strip").getByText("岗位 RAG 5 条").waitFor({ state: "visible", timeout: 8000 });
-  await page.locator(".interview-grounding-strip").getByText("历史面试 1 次").waitFor({ state: "visible", timeout: 8000 });
-  const groundingStripText = await page.locator(".interview-grounding-strip").innerText();
+  await page.waitForFunction(() => document.querySelectorAll(".interview-dialogue article.interviewer:not(.pending)").length >= 2, null, { timeout: 8000 });
+  await page.screenshot({ path: path.join(UI_ARTIFACT_DIR, "verify-interview-live.png"), fullPage: false });
+  const interviewUiCheck = await page.evaluate(() => {
+    const core = document.querySelector(".interview-core-card .particle-galaxy-core canvas");
+    const cameraCard = document.querySelector(".student-camera-card");
+    const dialogue = document.querySelector(".interview-dialogue");
+    const sendBtn = document.querySelector(".interview-send-btn");
+    const saveState = document.querySelector(".workspace-save-state");
+    const toolButtons = Array.from(document.querySelectorAll(".interview-tool-btn"));
+    const dialogueRect = dialogue?.getBoundingClientRect();
+    const sendRect = sendBtn?.getBoundingClientRect();
+    const saveRect = saveState?.getBoundingClientRect();
+    const overlapsSaveState = Boolean(
+      sendRect
+      && saveRect
+      && !(sendRect.right <= saveRect.left || sendRect.left >= saveRect.right || sendRect.bottom <= saveRect.top || sendRect.top >= saveRect.bottom),
+    );
+    return {
+      coreCanvasCount: core ? 1 : 0,
+      cameraCardCount: cameraCard ? 1 : 0,
+      cameraInsideCore: Boolean(cameraCard?.closest(".interview-core-card")),
+      live2dCount: document.querySelectorAll(".live2d-interviewer-avatar").length,
+      removedHudCount: document.querySelectorAll("[data-testid='interview-session-progress'], [data-testid='interview-integrity-notice'], .interview-competency-panel").length,
+      dialogueHeight: dialogueRect?.height ?? 0,
+      toolButtonsMaxWidth: Math.max(0, ...toolButtons.map((node) => node.getBoundingClientRect().width)),
+      overlapsSaveState,
+    };
+  });
   const interviewPromptBody = careerChatRequestBodies.find((body) => (
     typeof body.userMessage === "string"
     && body.userMessage.includes("本轮RAG岗位依据")
@@ -405,16 +446,7 @@ async function main() {
   ));
   await page.getByLabel("模拟面试回答").fill("用AI");
   await page.getByRole("button", { name: "发送" }).click();
-  await page.locator(".interview-competency-panel header em").filter({ hasText: "澄清事实证据" }).waitFor({ state: "visible", timeout: 8000 });
-  const competencyPanel = await page.locator(".interview-competency-panel").count();
-  const competencyCards = await page.locator(".interview-competency-grid article").count();
-  const competencyModelName = await page.locator(".interview-competency-panel header strong").innerText();
-  const competencyStrategy = await page.locator(".interview-competency-panel header em").innerText();
-  const competencyDecisionTrace = page.locator(".interview-decision-trace");
-  await competencyDecisionTrace.locator("summary").click();
-  const competencyDecisionText = await competencyDecisionTrace.innerText();
-  const interviewSessionProgress = await page.locator("[data-testid='interview-session-progress']").innerText();
-  const interviewIntegrityText = await page.locator("[data-testid='interview-integrity-notice']").innerText();
+  await page.waitForFunction(() => document.querySelectorAll(".interview-dialogue article.interviewer:not(.pending)").length >= 3, null, { timeout: 8000 });
   await page.getByRole("button", { name: "结束面试" }).waitFor({ state: "visible", timeout: 8000 });
   await page.getByRole("button", { name: "结束面试" }).click();
   await page.locator("[data-testid='interview-exit-dialog']").waitFor({ state: "visible", timeout: 8000 });
@@ -496,7 +528,7 @@ async function main() {
   const adaptationText = await page.locator(".growth-adaptation-panel").innerText();
   await page.screenshot({ path: screenshotPaths.growth, fullPage: false });
 
-  await page.locator(".app-nav > div button").nth(6).click();
+  await page.locator(".app-nav > div button").nth(5).click();
   await page.waitForSelector(".particle-galaxy-core canvas", { timeout: 8000 });
   const assistantPage = await page.locator(".ai-assistant-page").count();
   const chatPanel = await page.locator(".assistant-chat-panel").count();
@@ -548,10 +580,10 @@ async function main() {
   const negativeFeedbackActiveAfterSave = await page.locator(".assistant-feedback-row button.negative.active").count();
 
   await page.reload({ waitUntil: "networkidle" });
-  await page.locator(".app-nav > div button").nth(5).click();
+  await page.locator(".app-nav > div button").nth(4).click();
   await page.locator(".growth-plan-page").waitFor({ state: "visible", timeout: 8000 });
   const restoredGrowthProgress = await page.locator(".growth-summary-grid article").nth(3).locator("strong").innerText();
-  await page.locator(".app-nav > div button").nth(6).click();
+  await page.locator(".app-nav > div button").nth(5).click();
   await page.locator(".assistant-memory-state.ready").waitFor({ state: "visible", timeout: 8000 });
   const restoredQuestionCount = await page.getByText(persistentQuestion, { exact: true }).count();
   const memoryLabelAfterReload = await page.locator(".assistant-memory-state").innerText();
@@ -576,13 +608,19 @@ async function main() {
     { timeout: 8000 },
   );
   const restoredQuestionCountAfterClear = await page.getByText(persistentQuestion, { exact: true }).count();
-  await page.locator(".app-nav > div button").nth(5).click();
+  await page.locator(".app-nav > div button").nth(4).click();
   await page.locator(".growth-empty-page").waitFor({ state: "visible", timeout: 8000 });
   await browser.close();
 
   if (introStage !== 0) throw new Error("开场动画应已移除。");
-  if (!title.includes("孔明职配")) {
-    throw new Error(`Unexpected home title: ${title}`);
+  if (navItemCount !== 6 || !title.includes("简历编辑")) {
+    throw new Error(`Expected 6 nav items and default resume-editor title, found nav=${navItemCount}, title=${title}`);
+  }
+  if (!authHeroTitle.includes("孔明职配") || authCardSwap !== 1) {
+    throw new Error(`Expected merged auth showcase, found hero=${authHeroTitle}, cardSwap=${authCardSwap}`);
+  }
+  if (authDesktopLayout.scrollWidth > authDesktopLayout.viewportWidth + 1 || authMobileLayout.scrollWidth > authMobileLayout.viewportWidth + 1) {
+    throw new Error(`Expected zero horizontal overflow on login page, found desktop=${JSON.stringify(authDesktopLayout)}, mobile=${JSON.stringify(authMobileLayout)}`);
   }
   if (identityDialog !== 1 || identityLoginTitle !== 1 || identityDemoAction !== 1) {
     throw new Error(`Expected real login page, found dialog=${identityDialog}, title=${identityLoginTitle}, demo=${identityDemoAction}`);
@@ -656,22 +694,21 @@ async function main() {
   }
   if (
     seededInterviewMemory.ok !== true
-    || !groundingStripText.includes("岗位 RAG 5 条")
-    || !groundingStripText.includes("历史面试 1 次")
     || !interviewPromptBody?.userMessage.includes("需求分析与优先级")
   ) {
-    throw new Error(`Expected RAG and memory in interview prompt, found seeded=${JSON.stringify(seededInterviewMemory)}, strip=${groundingStripText}, prompt=${interviewPromptBody?.userMessage}`);
+    throw new Error(`Expected RAG and memory in interview prompt, found seeded=${JSON.stringify(seededInterviewMemory)}, prompt=${interviewPromptBody?.userMessage}`);
   }
   if (
-    competencyPanel !== 1
-    || competencyCards !== 6
-    || !competencyModelName.includes("产品经理")
-    || !competencyStrategy.includes("澄清事实证据")
-    || !competencyDecisionText.includes("证据不足")
+    interviewUiCheck.coreCanvasCount !== 1
+    || interviewUiCheck.cameraCardCount !== 1
+    || interviewUiCheck.cameraInsideCore
+    || interviewUiCheck.live2dCount !== 0
+    || interviewUiCheck.removedHudCount !== 0
+    || interviewUiCheck.dialogueHeight < 150
+    || interviewUiCheck.toolButtonsMaxWidth > 220
+    || interviewUiCheck.overlapsSaveState
   ) {
-    throw new Error(
-      `Expected visible six-dimension follow-up decision, found panel=${competencyPanel}, cards=${competencyCards}, model=${competencyModelName}, strategy=${competencyStrategy}, trace=${competencyDecisionText}`,
-    );
+    throw new Error(`Unexpected refactored interview UI layout: ${JSON.stringify(interviewUiCheck)}`);
   }
   if (shortInterviewScore > 22) {
     throw new Error(`Expected the generic answer \"用AI\" to score at most 22, found ${shortInterviewScore}`);
@@ -691,14 +728,11 @@ async function main() {
     || !assessmentGrowthText.includes("用户与问题洞察")
     || !assessmentGrowthText.includes("证据下降")
     || !assessmentGrowthText.includes("口径不同")
-    || !interviewIntegrityText.includes("回答一致性 待积累")
-    || !interviewIntegrityText.includes("至少需要两轮回答")
     || !assessmentSessionText.includes("本报告不作为完整能力认证")
     || !assessmentSessionText.includes("有效回答 0/5")
     || !earlyExitDialogText.includes("当前证据还不足以生成正式报告")
     || !earlyExitDialogText.includes("有效维度")
     || !earlyExitDialogText.includes("0/4")
-    || !interviewSessionProgress.includes("证据积累中")
     || !interviewScoreFormula.includes("× 65%")
     || !interviewScoreFormula.includes("证据上限 22")
     || !interviewReportFilename.endsWith("阶段性诊断报告.md")
@@ -812,9 +846,7 @@ async function main() {
     assessmentIntegrityText,
     interviewScoreFormula,
     interviewReportFilename,
-    groundingStripText,
-    interviewSessionProgress,
-    interviewIntegrityText,
+    interviewUiCheck,
     earlyExitDialogText,
     assessmentGroundingText,
     persistedInterviewMemoryCount,

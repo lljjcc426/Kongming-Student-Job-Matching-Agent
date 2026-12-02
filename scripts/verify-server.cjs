@@ -33,6 +33,27 @@ async function main() {
     const guest = await fetch(`${base}/api/memory`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "login-demo" }) });
     await guest.json();
     const cookie = guest.headers.get("set-cookie").split(";")[0];
+    const speech = (withCookie = true) => fetch(base + "/api/tts", {
+      method: "POST", headers: { "Content-Type": "application/json", ...(withCookie && { Cookie: cookie }) },
+      body: JSON.stringify({ text: "你好" }),
+    });
+    delete process.env.TTS_BASE_URL;
+    assert.equal((await speech(false)).status, 401);
+    const unavailable = await speech();
+    assert.equal(unavailable.status, 503);
+    assert.equal((await unavailable.json()).fallback, "browser");
+    const upstream = require("node:http").createServer((_req, res) => {
+      res.writeHead(200, { "Content-Type": "audio/mpeg" });
+      res.end("fixture-audio");
+    }).listen(0, "127.0.0.1");
+    await once(upstream, "listening");
+    try {
+      Object.assign(process.env, { TTS_BASE_URL: "http://127.0.0.1:" + upstream.address().port, TTS_MODEL: "fixture", TTS_VOICE: "fixture", TTS_API_KEY: "" });
+      const audio = await speech();
+      assert.equal(audio.status, 200);
+      assert.equal(audio.headers.get("content-type"), "audio/mpeg");
+      assert.equal(await audio.text(), "fixture-audio");
+    } finally { await new Promise(resolve => upstream.close(resolve)); }
     assert.equal((await fetch(`${base}/api/ark`, { headers: { Cookie: cookie } })).status, 405);
     assert.equal((await fetch(`${base}/api/missing`, { headers: { Cookie: cookie } })).status, 404);
     const invalid = await fetch(`${base}/api/ark`, {

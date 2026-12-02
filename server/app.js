@@ -1,3 +1,4 @@
+import { synthesizeSpeech } from "./ttsHttp.js";
 import express from "express";
 import { authorizeRequest } from "./requestAuth.js";
 import { createAdminRouter } from "./adminHttp.js";
@@ -40,6 +41,7 @@ export function createApp({ distPath = DIST_PATH } = {}) {
     next();
   });
   api.use("/admin", createAdminRouter());
+  api.post("/tts", synthesizeSpeech);
   api.post("/ark", async (request, response) => {
     const connection = resolveModelConnection(request.body?.task === "resume-vision");
     response.locals.modelName = connection.model;
@@ -60,7 +62,7 @@ export function createApp({ distPath = DIST_PATH } = {}) {
     const result = await runJobKnowledgeSearch(request.body || {}, { allowLocal: allowLocalJobs });
     response.status(result.status).json(result.payload);
   });
-  api.all(["/ark", "/ocr", "/jobs/search", "/jobs/status", "/health"], (_request, response) => {
+  api.all(["/tts", "/ark", "/ocr", "/jobs/search", "/jobs/status", "/health"], (_request, response) => {
     response.status(405).json({ ok: false, error: "请求方法不支持。" });
   });
   api.use((_request, response) => response.status(404).json({ ok: false, error: "接口不存在。" }));

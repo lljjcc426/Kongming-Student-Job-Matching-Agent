@@ -253,10 +253,10 @@ function JobsSwapCard({ items, scores, revealKey }: { items: JobItem[]; scores: 
             );
           })}
         </div>
-        <button type="button" className="swap-card-link">
-          查看更多岗位
+        <div className="swap-card-link" aria-hidden="true">
+          <span>智能岗位匹配引擎</span>
           <ArrowUpRight size={15} />
-        </button>
+        </div>
       </div>
     </article>
   );
@@ -343,16 +343,16 @@ function SuggestionSwapCard({ revealKey }: { revealKey: number }) {
       <div className="swap-card-body suggestion-body">
         <div className="swap-suggestion-list" key={revealKey}>
           {suggestions.map((item, index) => (
-            <button type="button" key={item} style={{ "--item-index": index } as CSSProperties}>
+            <div className="swap-suggestion-item" key={item} style={{ "--item-index": index } as CSSProperties}>
               <CheckCircle2 size={19} />
               <span>{item}</span>
-            </button>
+            </div>
           ))}
         </div>
-        <button type="button" className="swap-card-link">
-          查看详细建议
+        <div className="swap-card-link" aria-hidden="true">
+          <span>个性化简历改写建议</span>
           <ArrowUpRight size={15} />
-        </button>
+        </div>
       </div>
     </article>
   );

@@ -70,7 +70,7 @@ export default function ResumeProfileAnalysis({ resume, resumeText }: ResumeProf
                 fillOpacity={0.3}
                 strokeWidth={2.2}
                 dot={{ r: 3.5, fill: "#2563eb", stroke: "#ffffff", strokeWidth: 1.5 }}
-                animationDuration={650}
+                isAnimationActive={false}
               />
               <Tooltip
                 formatter={(value) => [`${Number(value)} 分`, "完整度"]}

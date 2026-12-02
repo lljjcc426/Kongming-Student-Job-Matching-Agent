@@ -1,5 +1,5 @@
 import { BriefcaseBusiness, FilePenLine, FileText, ScanText, Upload } from "lucide-react";
-import { lazy, Suspense, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent, type ReactNode } from "react";
 import type { OriginalResumePreview } from "../features/resume/types";
 import type { StructuredResume } from "../modelParsers";
 import { findOcrHighlightRects } from "../ocrHighlight";
@@ -119,10 +119,28 @@ function EmptyResumeState({
   uploadMessage,
   isUploading,
 }: Pick<ResumeEditorPageProps, "onUpload" | "uploadMessage" | "isUploading">) {
+  const [dragging, setDragging] = useState(false);
+
+  const handleDrop = (event: DragEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    setDragging(false);
+    if (isUploading) return;
+    const file = event.dataTransfer.files?.[0];
+    if (file) void onUpload(file);
+  };
+
   return (
-    <div className="resume-editor-empty">
+    <div
+      className={`resume-editor-empty ${dragging ? "is-dragging" : ""}`.trim()}
+      onDragOver={(event) => {
+        event.preventDefault();
+        if (!isUploading) setDragging(true);
+      }}
+      onDragLeave={() => setDragging(false)}
+      onDrop={handleDrop}
+    >
       <span><ScanText size={28} /></span>
-      <strong>上传原简历</strong>
+      <strong>{dragging ? "松开立即解析简历" : "上传或拖拽原简历"}</strong>
       <p>支持 DOCX、PDF、图片和文本文件，也可直接填写右侧字段。</p>
       <ResumeUploadControl onUpload={onUpload} isUploading={isUploading} />
       <small>{uploadMessage}</small>
@@ -169,6 +187,49 @@ function HighlightedOriginalText({ text, activeField, resume }: { text: string; 
         detail={activeField && !ranges.length ? "原文中未找到可定位的对应文字" : undefined}
       />
       <pre className="resume-original-text">{highlightedContent}</pre>
+    </div>
+  );
+}
+
+function OriginalResumeWorkspace({
+  original,
+  uploadMessage,
+  isUploading,
+  onUpload,
+  preview,
+}: {
+  original: OriginalResumePreview;
+  uploadMessage: string;
+  isUploading: boolean;
+  onUpload: ResumeEditorPageProps["onUpload"];
+  preview: ReactNode;
+}) {
+  const [dragging, setDragging] = useState(false);
+
+  return (
+    <div
+      className={`resume-original-workspace ${dragging ? "is-dragging" : ""}`.trim()}
+      onDragOver={(event) => {
+        event.preventDefault();
+        if (!isUploading) setDragging(true);
+      }}
+      onDragLeave={() => setDragging(false)}
+      onDrop={(event) => {
+        event.preventDefault();
+        setDragging(false);
+        if (isUploading) return;
+        const file = event.dataTransfer.files?.[0];
+        if (file) void onUpload(file);
+      }}
+    >
+      <div className="resume-original-upload-bar">
+        <div>
+          <strong>{original.name || "文本简历"}</strong>
+          <small>{isUploading ? "正在识别并生成结构化内容…" : dragging ? "松开替换为新简历" : uploadMessage}</small>
+        </div>
+        <ResumeUploadControl onUpload={onUpload} isUploading={isUploading} compact />
+      </div>
+      {preview}
     </div>
   );
 }
@@ -240,16 +301,13 @@ function OriginalResume({
   }
 
   return (
-    <div className="resume-original-workspace">
-      <div className="resume-original-upload-bar">
-        <div>
-          <strong>{original.name || "文本简历"}</strong>
-          <small>{isUploading ? "正在识别并生成结构化内容…" : uploadMessage}</small>
-        </div>
-        <ResumeUploadControl onUpload={onUpload} isUploading={isUploading} compact />
-      </div>
-      {preview}
-    </div>
+    <OriginalResumeWorkspace
+      original={original}
+      uploadMessage={uploadMessage}
+      isUploading={isUploading}
+      onUpload={onUpload}
+      preview={preview}
+    />
   );
 }
 

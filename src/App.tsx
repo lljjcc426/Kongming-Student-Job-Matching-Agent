@@ -17,7 +17,6 @@ import "./styles/workspace.css";
 
 const AdminConsolePage = lazy(() => import("./pages/AdminConsolePage"));
 const AIAssistantPage = lazy(() => import("./pages/AIAssistantPage"));
-const HomePage = lazy(() => import("./pages/HomePage"));
 const InterviewPage = lazy(() => import("./pages/InterviewPage"));
 const MatchingWorkspacePage = lazy(() => import("./pages/MatchingWorkspacePage"));
 const GrowthPlanPage = lazy(() => import("./pages/GrowthPlanPage"));
@@ -34,7 +33,7 @@ function AccountWorkspace(props: WorkspaceProps) {
   const [error, setError] = useState("");
   const [retry, setRetry] = useState(0);
   const [revision, setRevision] = useState(0);
-  const [entryPage, setEntryPage] = useState<ActivePage>("home");
+  const [entryPage, setEntryPage] = useState<ActivePage>("resume-editor");
   useEffect(() => {
     let active = true;
     setError("");
@@ -176,17 +175,13 @@ function Workspace({ identity, onOpenIdentity, onOpenConsole, onRegisterFlush, i
       <AppNav
         activePage={activePage}
         identity={identity}
+        saveState={{ status: persistence.status, error: persistence.error, onRetry: persistence.retry }}
         onChange={setActivePage}
         onOpenIdentity={onOpenIdentity}
         onOpenConsole={onOpenConsole}
       />
-      <aside className="workspace-save-state" data-status={persistence.status} role={persistence.status === "error" ? "alert" : "status"}>
-        {persistence.status === "error" ? <>{persistence.error}<button type="button" onClick={persistence.retry}>重试保存</button></> : persistence.status === "saving" ? "正在保存工作区" : "工作区已保存"}
-      </aside>
 
       <Suspense fallback={<PageLoadingFallback />}>
-        {activePage === "home" ? <HomePage onNavigate={setActivePage} /> : null}
-
         {activePage === "resume-editor" ? (
           <ResumeEditorPage
             original={originalResumePreview}

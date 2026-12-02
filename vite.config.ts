@@ -21,7 +21,7 @@ const apiDevProxy = (): Plugin => ({
   },
 });
 
-const serverEnvPrefixes = ["MODEL_", "DEEPSEEK_", "ARK_", "JOB_RAG_", "OCR_", "VOLC_OCR_", "HF_", "MODELSCOPE_", "AGENT_MEMORY_"];
+const serverEnvPrefixes = ["TTS_", "MODEL_", "DEEPSEEK_", "ARK_", "JOB_RAG_", "OCR_", "VOLC_OCR_", "HF_", "MODELSCOPE_", "AGENT_MEMORY_"];
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), "");

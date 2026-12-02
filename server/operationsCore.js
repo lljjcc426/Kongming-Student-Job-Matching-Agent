@@ -10,7 +10,7 @@ const knownTasks = new Set(["match-analysis", "resume-vision", "resume-structure
 
 export function monitorApiRequest(request, response, next) {
   if (request.path === "/health" || request.path.startsWith("/admin")) return next();
-  const route = ["/ark", "/ocr", "/memory", "/jobs/search", "/jobs/status"].includes(request.path) ? `/api${request.path}` : "/api/other";
+  const route = ["/tts", "/ark", "/ocr", "/memory", "/jobs/search", "/jobs/status"].includes(request.path) ? `/api${request.path}` : "/api/other";
   const start = performance.now();
   inFlight += 1;
   response.once("close", () => {

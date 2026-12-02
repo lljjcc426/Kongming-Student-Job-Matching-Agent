@@ -1,13 +1,10 @@
-import { faUserAstronaut } from "@fortawesome/free-solid-svg-icons";
 import { Bot, BriefcaseBusiness, FilePenLine, FileText, Sprout, LayoutDashboard, UserRound, Video } from "lucide-react";
 import type { ReactNode } from "react";
 import type { ActivePage } from "../../app/types";
 import type { AppIdentity } from "../../features/identity/identityClient";
 import ProductAvatar from "../brand/ProductAvatar";
-import FontAwesomeShapeIcon from "../shared/FontAwesomeShapeIcon";
 
 const NAV_ITEMS: Array<{ id: ActivePage; label: string; icon: ReactNode }> = [
-  { id: "home", label: "首页", icon: <FontAwesomeShapeIcon icon={faUserAstronaut} size={16} /> },
   { id: "resume-editor", label: "简历编辑", icon: <FilePenLine size={16} /> },
   { id: "resume", label: "简历解析", icon: <FileText size={16} /> },
   { id: "jobs", label: "岗位推荐", icon: <BriefcaseBusiness size={16} /> },
@@ -16,18 +13,25 @@ const NAV_ITEMS: Array<{ id: ActivePage; label: string; icon: ReactNode }> = [
   { id: "assistant", label: "AI 助手", icon: <Bot size={16} /> },
 ];
 
+type WorkspaceSaveState = {
+  status: "saved" | "saving" | "error";
+  error?: string;
+  onRetry: () => void;
+};
+
 type AppNavProps = {
   activePage: ActivePage;
   identity: AppIdentity;
+  saveState?: WorkspaceSaveState;
   onChange: (page: ActivePage) => void;
   onOpenIdentity: () => void;
   onOpenConsole: () => void;
 };
 
-export default function AppNav({ activePage, identity, onChange, onOpenIdentity, onOpenConsole }: AppNavProps) {
+export default function AppNav({ activePage, identity, saveState, onChange, onOpenIdentity, onOpenConsole }: AppNavProps) {
   return (
     <nav className="app-nav" aria-label="页面导航">
-      <button type="button" className="nav-brand" onClick={() => onChange("home")}>
+      <button type="button" className="nav-brand" onClick={() => onChange("resume-editor")}>
         <ProductAvatar compact />
         <span className="brand-name">孔明职配</span>
         <small>学生求职智能工作台</small>
@@ -53,6 +57,20 @@ export default function AppNav({ activePage, identity, onChange, onOpenIdentity,
           <small>{identity.role === "admin" ? "管理员" : identity.accountKind === "demo" ? "当前浏览器体验" : "普通用户"}</small>
         </span>
       </button>
+      {saveState ? (
+        <aside className="workspace-save-state" data-status={saveState.status} role={saveState.status === "error" ? "alert" : "status"}>
+          {saveState.status === "error" ? (
+            <>
+              <span>{saveState.error || "工作区保存失败"}</span>
+              <button type="button" onClick={saveState.onRetry}>重试保存</button>
+            </>
+          ) : saveState.status === "saving" ? (
+            <span>正在保存工作区…</span>
+          ) : (
+            <span>工作区已保存</span>
+          )}
+        </aside>
+      ) : null}
     </nav>
   );
 }

@@ -2,6 +2,7 @@ import { Sparkles } from "@react-three/drei";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
 import * as THREE from "three";
+import type { AvatarSpeechState } from "../types/interview";
 
 type OrbitBody = {
   offset: number;
@@ -27,11 +28,12 @@ const orbitConfigs: OrbitConfig[] = [
   { radiusX: 1.38, radiusY: 0.32, rotation: [1.44, 0.54, -1.42], speed: 0.9, direction: -1, bodies: [{ offset: 0.5, size: 0.022, color: "#67e8f9" }] },
 ];
 
-function GalaxyScene() {
+function GalaxyScene({ state }: { state: AvatarSpeechState }) {
   const rootRef = useRef<THREE.Group>(null);
+  const speedScale = state === "speaking" ? 1.35 : state === "thinking" ? 1.65 : state === "listening" ? 1.15 : 1;
 
-  useFrame((state) => {
-    const time = state.clock.elapsedTime;
+  useFrame((frameState) => {
+    const time = frameState.clock.elapsedTime * speedScale;
     if (!rootRef.current) return;
     rootRef.current.rotation.y = Math.sin(time * 0.13) * 0.1;
     rootRef.current.rotation.x = Math.cos(time * 0.11) * 0.06;
@@ -44,7 +46,7 @@ function GalaxyScene() {
       <pointLight position={[0, 0, 2.2]} intensity={3.8} color="#7dd3fc" />
       <pointLight position={[0.12, 0.08, 1.7]} intensity={3.4} color="#fff176" />
       <BackgroundStars />
-      <EnergyCore />
+      <EnergyCore state={state} />
       {orbitConfigs.map((orbit, index) => (
         <Orbit key={index} config={orbit} />
       ))}
@@ -53,7 +55,7 @@ function GalaxyScene() {
   );
 }
 
-function EnergyCore() {
+function EnergyCore({ state }: { state: AvatarSpeechState }) {
   const coreRef = useRef<THREE.Group>(null);
   const denseCloudRef = useRef<THREE.Points>(null);
   const glowCloudRef = useRef<THREE.Points>(null);
@@ -67,9 +69,11 @@ function EnergyCore() {
   const ringB = useMemo(() => createParticleRing(520, 1.08, 0.13, "purple"), []);
   const ringC = useMemo(() => createParticleRing(620, 1.42, 0.17), []);
 
-  useFrame((state) => {
-    const time = state.clock.elapsedTime;
-    const pulse = 1 + Math.sin(time * 2.35) * 0.04;
+  useFrame((frameState) => {
+    const time = frameState.clock.elapsedTime;
+    const pulseAmp = state === "speaking" ? 0.075 : state === "thinking" ? 0.055 : 0.04;
+    const pulseSpeed = state === "speaking" ? 4.8 : state === "thinking" ? 3.6 : 2.35;
+    const pulse = 1 + Math.sin(time * pulseSpeed) * pulseAmp;
     if (coreRef.current) coreRef.current.scale.setScalar(pulse);
     if (denseCloudRef.current) {
       denseCloudRef.current.rotation.y = time * 0.18;
@@ -356,15 +360,27 @@ function BackgroundStars() {
   );
 }
 
-export default function ParticleGalaxyCore() {
+type ParticleGalaxyCoreProps = {
+  eyebrow?: string;
+  title?: string;
+  state?: AvatarSpeechState;
+  ariaLabel?: string;
+};
+
+export default function ParticleGalaxyCore({
+  eyebrow = "Career Intelligence Core",
+  title = "多维职业匹配引擎",
+  state = "idle",
+  ariaLabel = "多维职业匹配粒子星体球",
+}: ParticleGalaxyCoreProps) {
   return (
-    <div className="particle-galaxy-core" aria-label="多维职业匹配粒子星体球">
+    <div className={`particle-galaxy-core state-${state}`} aria-label={ariaLabel}>
       <Canvas camera={{ position: [0, 0, 5.2], fov: 46 }} dpr={[1, 1.65]} gl={{ antialias: true, alpha: true }}>
-        <GalaxyScene />
+        <GalaxyScene state={state} />
       </Canvas>
       <div className="particle-galaxy-label">
-        <span>Career Intelligence Core</span>
-        <strong>多维职业匹配引擎</strong>
+        <span>{eyebrow}</span>
+        <strong>{title}</strong>
       </div>
     </div>
   );
