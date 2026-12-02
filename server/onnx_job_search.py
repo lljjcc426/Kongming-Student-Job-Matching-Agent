@@ -34,17 +34,17 @@ class NeuralJobSearch(LexicalJobKnowledgeBase):
     def __init__(self):
         super().__init__()
         root = Path(os.environ["JOB_RAG_ONNX_ROOT"])
-        self.embedding = Encoder(root / "embed", "model.onnx", 256)
-        self.ranker = Encoder(root / "rank", "external.onnx", 192)
-        self.sections = _read_json(root / "sections.json")
-        self.vectors = np.memmap(root / "sections.f32", dtype="<f4", mode="r", shape=(len(self.sections), 512))
+        self.model_root = root
+        index = Path(os.environ.get("JOB_RAG_VECTOR_DIR", root))
+        self.sections = _read_json(index / "sections.json")
+        self.vectors = np.memmap(index / "sections.f32", dtype="<f4", mode="r", shape=(len(self.sections), 512))
 
     def status(self):
         return {"ready": True, "loaded": True, "manifest": {
             "version_id": self.version, "record_count": len(self.jobs), "node_count": len(self.sections),
             "embedding_model": "BAAI/bge-small-zh-v1.5", "vector_backend": "exact-cosine"},
-            "reranker": {"configured": True, "loaded": True, "model": "BAAI/bge-reranker-v2-m3",
-                         "localModelAvailable": True, "device": "cpu", "maxLength": 192, "topN": 6}}
+            "reranker": {"configured": True, "loaded": False, "model": "BAAI/bge-reranker-v2-m3",
+                         "localModelAvailable": True, "device": "cpu", "maxLength": 64, "topN": 2}}
 
     warmup = status
 
@@ -54,12 +54,14 @@ class NeuralJobSearch(LexicalJobKnowledgeBase):
         filters = _normalize_filters(body.get("filters"))
         eligible = {k for k, job in self.jobs.items() if _matches_filters(job, filters)}
         dense = {}
+        embedding = Encoder(self.model_root / "embed", "model.onnx", 128)
         for variant in variants:
-            vector = self.embedding.encode(QUERY_INSTRUCTION + variant)[0, 0]
+            vector = embedding.encode(QUERY_INSTRUCTION + variant)[0, 0]
             similarities = self.vectors @ (vector / np.linalg.norm(vector))
             for key, score in zip(self.sections, similarities.tolist()):
                 if key in eligible:
                     dense[key] = max(dense.get(key, -1), score)
+        del embedding
         dense_order = sorted(dense, key=dense.get, reverse=True)
         lex = super().search({**body, "rerank": False, "topK": 30})
         lexical = {job["id"]: job["retrieval"] for job in lex["results"]}
@@ -70,9 +72,10 @@ class NeuralJobSearch(LexicalJobKnowledgeBase):
         order = sorted(fusion, key=fusion.get, reverse=True)
         scores = {}
         rank_start = time.perf_counter()
-        if body.get("rerank") is not False:
-            for key in order[:6]:
-                scores[key] = float(self.ranker.encode(query, _rerank_text(self.jobs[key])).item())
+        if order and body.get("rerank") is not False:
+            ranker = Encoder(self.model_root / "rank", "external.onnx", 64)
+            for key in order[:2]:
+                scores[key] = float(ranker.encode(query, _rerank_text(self.jobs[key])).item())
             order[:len(scores)] = sorted(scores, key=scores.get, reverse=True)
         results = []
         top_k = max(1, min(30, int(body.get("topK", 10))))
