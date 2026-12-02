@@ -12389,3 +12389,10 @@ svg .km-accent { fill: #38bdf8; opacity: .28; stroke: none; }
 svg .km-gold { fill: #9e701c; stroke: none; }
 svg .km-gold-s { stroke: #9e701c; }
 svg .km-hi { stroke: #0284c7; }
+
+@media (min-width: 921px) and (max-width: 1080px) {
+  .resume-editor-grid { grid-template-columns: minmax(0, .96fr) minmax(0, 1.04fr); }
+}
+@media (max-width: 760px) {
+  .ability-node, .ability-target-node { transition-property: box-shadow, border-color; }
+}

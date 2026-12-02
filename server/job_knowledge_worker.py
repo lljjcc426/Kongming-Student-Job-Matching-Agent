@@ -1581,6 +1581,67 @@ class JobKnowledgeBase:
         return response
 
 
+class LexicalJobKnowledgeBase:
+    """Serve the release BM25 index on hosts without a tensor runtime."""
+
+    def __init__(self):
+        root = _index_root()
+        self.version = _read_json(root / "active-index.json")["version_id"]
+        self.index = _read_json(root / "versions" / self.version / "lexical-index.json")
+        self.jobs = {job["id"]: job for job in _load_records(_data_path())}
+
+    def status(self):
+        return {"ready": True, "recordCount": len(self.jobs), "indexVersion": self.version,
+                "backend": "bm25", "reranker": {"model": "title-skills", "neural": False}}
+
+    warmup = status
+
+    def close(self):
+        pass
+
+    def search(self, body):
+        started = time.perf_counter()
+        query, queries = _normalize_search_queries(body)
+        filters = _normalize_filters(body.get("filters"))
+        candidates = [key for key, job in self.jobs.items() if _matches_filters(job, filters)]
+        text = " ".join(queries).lower()
+        words = set(re.findall(r"[a-z0-9+#.]+", text))
+        tokens = [term for term in self.index["document_frequency"] if term not in STOP_WORDS
+                  and (term in words or (len(term) >= 2 and re.search(r"[一-鿿]", term) and term in text))]
+        scores = _bm25_scores(tokens, self.index, candidates)
+        top_k = max(1, min(30, int(body.get("topK", 10))))
+        shortlist = sorted(scores, key=scores.get, reverse=True)[:max(40, top_k)]
+        ranks = {key: i for i, key in enumerate(shortlist, 1)}
+        peak = max(scores.values(), default=1)
+        ranked = []
+        rerank = body.get("rerank") is not False
+        for key in shortlist:
+            job = self.jobs[key]
+            title = job["title"].lower()
+            skills = {skill.lower() for skill in job["skills"]}
+            hits = [term for term in tokens if term in title or term in skills]
+            score = scores[key] / peak
+            if rerank:
+                score = 0.7 * score + 0.3 * len(hits) / max(1, len(tokens))
+            ranked.append((score, key, hits))
+        ranked.sort(key=lambda row: -row[0])
+        results = []
+        for position, (score, key, hits) in enumerate(ranked[:top_k], 1):
+            job = _public_job(self.jobs[key])
+            job["retrieval"] = {"score": score, "confidence": len(hits) / max(1, len(tokens)),
+                                "lexicalScore": scores[key], "lexicalRank": ranks[key],
+                                "denseScore": 0, "denseRank": None, "rerankScore": score if rerank else None,
+                                "rerankRank": position if rerank else None, "matchedTerms": hits, "matchedSections": []}
+            results.append(job)
+        return {"query": query, "queries": queries, "queryCount": len(queries), "topK": top_k,
+                "filters": filters, "totalCandidates": len(candidates), "indexVersion": self.version,
+                "elapsedMs": round((time.perf_counter() - started) * 1000, 2), "results": results,
+                "retrievalDiagnostics": {"backend": "bm25", "rerankerEnabled": rerank,
+                                         "rerankerApplied": bool(rerank and results),
+                                         "rerankerModel": "title-skills" if rerank else None,
+                                         "cacheHit": False, "rerankCandidates": len(shortlist) if rerank else 0}}
+
+
 def _respond(payload):
     sys.stdout.write(
         json.dumps(payload, ensure_ascii=False, separators=(",", ":")) + "\n"
@@ -1589,7 +1650,7 @@ def _respond(payload):
 
 
 def serve():
-    knowledge_base = JobKnowledgeBase()
+    knowledge_base = LexicalJobKnowledgeBase() if os.getenv("JOB_RAG_ENGINE") == "bm25" else JobKnowledgeBase()
     try:
         for raw_line in sys.stdin:
             request_id = None
