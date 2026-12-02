@@ -11911,7 +11911,7 @@ body:has(.resume-editor-page) {
 }
 
 .ability-node {
-  left: var(--ability-x);
+  left: clamp(66px, var(--ability-x), calc(100% - 66px));
   top: var(--ability-y);
   display: grid;
   gap: 3px;
@@ -12393,6 +12393,4 @@ svg .km-hi { stroke: #0284c7; }
 @media (min-width: 921px) and (max-width: 1080px) {
   .resume-editor-grid { grid-template-columns: minmax(0, .96fr) minmax(0, 1.04fr); }
 }
-@media (max-width: 760px) {
-  .ability-node, .ability-target-node { transition-property: box-shadow, border-color; }
-}
+.ability-node { transition-property: box-shadow, border-color; }
