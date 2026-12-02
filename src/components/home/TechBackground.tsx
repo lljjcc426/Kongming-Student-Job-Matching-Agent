@@ -1,24 +1,10 @@
 import FloatingLines from "./FloatingLines";
 
-const binaryRows = [
-  "0101 1100 1011 0010 1100 0110 0101 1001 0011 1010 1110 0101 1010 0101 0011 1100",
-  "1100 0101 0110 1001 0101 1110 0011 0100 1011 0010 0101 1100 0010 1110 1001 0101",
-];
-const makeBinaryStream = (row: string) => Array.from({ length: 40 }, () => row).join(" ");
 const cityBars = [36, 82, 48, 124, 70, 150, 58, 108, 88, 136, 62, 96, 72, 118, 54, 86, 142, 68];
 
 export default function TechBackground() {
   return (
     <div className="km-tech-background" aria-hidden="true">
-      <div className="km-binary-cloud">
-        {binaryRows.map((row, index) => (
-          <span key={row} className={`stream-${index + 1}`}>
-            {makeBinaryStream(row)}
-            <i>{makeBinaryStream(row)}</i>
-          </span>
-        ))}
-      </div>
-
       <svg className="km-hud-lines" viewBox="0 0 1000 260" preserveAspectRatio="none">
         <path d="M24 80H180L222 38H410" />
         <path d="M520 46H742L792 92H968" />
