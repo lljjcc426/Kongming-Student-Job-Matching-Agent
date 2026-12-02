@@ -29,7 +29,7 @@ export default function AccountWorkspace(props: WorkspaceProps) {
   const [error, setError] = useState("");
   const [retry, setRetry] = useState(0);
   const [revision, setRevision] = useState(0);
-  const [entryPage, setEntryPage] = useState<ActivePage>("resume-editor");
+  const [entryPage, setEntryPage] = useState<ActivePage>("resume");
   useEffect(() => {
     let active = true;
     setError("");
@@ -166,35 +166,8 @@ function Workspace({ identity, onOpenIdentity, onOpenConsole, onRegisterFlush, i
     });
   }, [activePage, structuredResume]);
 
-  return (
-    <main className="app-shell">
-      <AppNav
-        activePage={activePage}
-        identity={identity}
-        saveState={{ status: persistence.status, error: persistence.error, onRetry: persistence.retry }}
-        onChange={setActivePage}
-        onOpenIdentity={onOpenIdentity}
-        onOpenConsole={onOpenConsole}
-      />
-
-      <Suspense fallback={<PageLoadingFallback />}>
-        {activePage === "resume-editor" ? (
-          <ResumeEditorPage
-            original={originalResumePreview}
-            originalText={originalResumeText}
-            ocrDocument={resumeOcrDocument}
-            resume={structuredResume}
-            onChange={updateResumeFields}
-            onUpload={(file) => uploadResume(file, { jdText: customJdText })}
-            onGenerateRecommendations={() => void generateRecommendations({ jdText: customJdText })}
-            uploadMessage={uploadMessage}
-            isUploading={documentStatus === "loading"}
-            isGenerating={modelStatus === "loading"}
-            hasResume={hasResume}
-          />
-        ) : null}
-
-        <MatchingWorkspacePage
+  const matchingWorkspace = (
+    <MatchingWorkspacePage
             activePage={activePage}
             profileColumnRef={profileColumnRef}
             resume={{
@@ -235,8 +208,45 @@ function Workspace({ identity, onOpenIdentity, onOpenConsole, onRegisterFlush, i
               onDownloadReport: downloadReport,
               onRunModelAnalysis: () => void runMatchAnalysis({ selectedJob, matchResult: result, hasAnalysis }),
               onCopyDraft: () => void copyOptimizedDraft(),
+              onApplySummary: () => {
+                if (!structuredResume) return;
+                const basicInfo = structuredResume.basicInfo.filter(item => !/^(个人简介|个人总结|自我评价|简介)\s*[:：]/.test(item));
+                updateResumeFields({...structuredResume, summary: optimizedDraft.summary,
+                  basicInfo: [...basicInfo, `个人总结：${optimizedDraft.summary}`]});
+              },
             }}
         />
+  );
+  return (
+    <main className="app-shell">
+      <AppNav
+        activePage={activePage}
+        identity={identity}
+        saveState={{ status: persistence.status, error: persistence.error, onRetry: persistence.retry }}
+        onChange={setActivePage}
+        onOpenIdentity={onOpenIdentity}
+        onOpenConsole={onOpenConsole}
+      />
+
+      <Suspense fallback={<PageLoadingFallback />}>
+        {activePage === "resume" ? (
+          <ResumeEditorPage
+            analysis={matchingWorkspace}
+            original={originalResumePreview}
+            originalText={originalResumeText}
+            ocrDocument={resumeOcrDocument}
+            resume={structuredResume}
+            onChange={updateResumeFields}
+            onUpload={(file) => uploadResume(file, { jdText: customJdText })}
+            onGenerateRecommendations={() => void generateRecommendations({ jdText: customJdText })}
+            uploadMessage={uploadMessage}
+            isUploading={documentStatus === "loading"}
+            isGenerating={modelStatus === "loading"}
+            hasResume={hasResume}
+          />
+        ) : null}
+
+        {activePage === "jobs" && matchingWorkspace}
 
         {activePage === "assistant" ? (
           <section className="assistant-panel">

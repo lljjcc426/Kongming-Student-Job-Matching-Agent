@@ -53,7 +53,7 @@ async function main() {
     await page.goto(base);
     await page.getByRole("button", { name: "访客体验", exact: true }).click();
     await page.waitForURL("**/app");
-    await page.locator(".app-nav > div button").filter({ hasText: "简历编辑" }).click();
+    await page.locator(".app-nav > div button").filter({ hasText: "简历工作台" }).click();
     const fields = page.locator(".resume-structured-form textarea");
     await fields.nth(0).fill("姓名：手填测试人\n求职意向：数据分析实习生\n个人简介：熟悉 Python 的学生");
     await fields.nth(1).fill("计算机科学本科，统计学与数据库课程");
@@ -63,7 +63,7 @@ async function main() {
     await page.locator(".app-nav > div button").filter({ hasText: "岗位推荐" }).click();
     await page.getByLabel("目标岗位 JD").fill("数据分析实习生，要求熟悉 Python 和统计分析。");
     assert.equal(await page.getByRole("button", { name: "分析该岗位", exact: true }).isEnabled(), true);
-    await page.locator(".app-nav > div button").filter({ hasText: "简历编辑" }).click();
+    await page.locator(".app-nav > div button").filter({ hasText: "简历工作台" }).click();
     await page.getByRole("button", { name: "生成岗位推荐", exact: true }).click();
     await page.getByRole("button", { name: "生成岗位推荐", exact: true }).waitFor();
     await page.waitForFunction(() => !document.querySelector(".resume-structured-form > button").disabled);
@@ -86,7 +86,20 @@ async function main() {
     await page.locator(".resume-editor-upload-control input").setInputFiles({ name: "旧简历.doc", mimeType: "application/msword", buffer: Buffer.from("legacy document") });
     await page.locator(".resume-original-upload-bar small").filter({ hasText: "旧版 DOC 请另存为 DOCX、PDF 或 TXT" }).waitFor();
     assert.deepEqual(errors, []);
-    console.log("简历编辑验证通过：纯手填可分析、键入不调用模型、显式生成推荐、编辑后使用最新文本、清空身份字段、DOCX 段落/表格提取、旧 DOC 提示。");
+    await page.getByRole("button", {name: "LaTeX 工程"}).click();
+    await page.locator('input[accept=".tex"]').setInputFiles({
+      name: "test.tex", mimeType: "text/plain", buffer: Buffer.from("Original source")
+    });
+    const source = page.getByLabel("LaTeX 源码");
+    await source.fill("Updated source");
+    await page.getByRole("button", {name: "画像与建议"}).click();
+    await page.getByRole("button", {name: "LaTeX 工程"}).click();
+    assert.equal(await source.inputValue(), "Updated source");
+    const download = page.waitForEvent("download");
+    await page.getByRole("button", {name: "下载工程"}).click();
+    const zip = await JSZip.loadAsync(await fs.readFile(await (await download).path()));
+    assert.equal(await zip.file("test.tex").async("string"), "Updated source");
+    console.log("简历工作台验证通过：纯手填可分析、键入不调用模型、显式生成推荐、编辑后使用最新文本、清空身份字段、DOCX 段落/表格提取、旧 DOC 提示。");
   } finally {
     await browser?.close();
     if (child.exitCode === null) { const exited = once(child, "exit"); child.kill(); await exited; }

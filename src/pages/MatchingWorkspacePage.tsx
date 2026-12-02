@@ -66,6 +66,7 @@ type InsightWorkspaceState = {
   onDownloadReport: () => void;
   onRunModelAnalysis: () => void;
   onCopyDraft: () => void;
+  onApplySummary: () => void;
 };
 
 type MatchingWorkspacePageProps = {
@@ -357,6 +358,9 @@ function InsightColumn({
             </InfoBlock>
             <InfoBlock title="关键词覆盖">
               <div className="keyword-box">
+                {match.selectedJob.knowledgeBase?.matchedTerms.length ? <div>
+                  <span>岗位库命中词</span><TagList items={match.selectedJob.knowledgeBase.matchedTerms} compact />
+                </div> : null}
                 <div>
                   <span>已覆盖</span>
                   <TagList items={match.result.coveredKeywords} compact />
@@ -385,6 +389,7 @@ function InsightColumn({
                 <div>
                   <span>个人总结</span>
                   <p>{match.optimizedDraft.summary}</p>
+                  <button type="button" className="secondary-action compact-action" onClick={insight.onApplySummary}>将这段总结写入简历</button>
                 </div>
                 <div>
                   <span>项目经历改写</span>

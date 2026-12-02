@@ -70,7 +70,7 @@ async function main() {
     await page.route("**/api/ark", route => route.fulfill({ status: 500, json: { ok: false, error: "恢复工作区不应调用模型" } }));
     const nav = label => page.locator(".app-nav > div button").filter({ hasText: label });
     await page.goto(base);
-    await nav("简历编辑").click();
+    await nav("简历工作台").click();
     const fields = page.locator(".resume-structured-form textarea");
     assert.match(await fields.nth(0).inputValue(), /工作区测试甲/);
     assert.match(await fields.nth(2).inputValue(), /200 份问卷/);
@@ -112,7 +112,7 @@ async function main() {
       if (incoming.url().endsWith("/api/memory")) exitActions.push(incoming.postDataJSON()?.action);
     });
     await pageB.goto(base);
-    await pageB.locator(".app-nav > div button").filter({ hasText: "简历编辑" }).click();
+    await pageB.locator(".app-nav > div button").filter({ hasText: "简历工作台" }).click();
     assert.equal(await pageB.locator(".resume-structured-form textarea").first().inputValue(), "");
     await pageB.locator(".resume-structured-form textarea").first().fill("姓名：工作区测试乙");
     await pageB.locator(".nav-identity").click();
@@ -123,7 +123,7 @@ async function main() {
     storedA = (await (await request(contextA, "load-workspace")).json()).workspace;
     assert.equal(storedA.resume.structured.name, "工作区测试甲");
 
-    await nav("简历编辑").click();
+    await nav("简历工作台").click();
     const pendingSave = new Promise(resolve => { heldSave = resolve; });
     holdNextSave = true;
     await fields.nth(2).fill("最后修改：Python 分析 500 份问卷");
@@ -138,7 +138,7 @@ async function main() {
     await page.locator(".assistant-memory-state.ready").waitFor();
     assert.equal((await (await request(contextA, "load-workspace")).json()).workspace, null);
     await page.reload();
-    await nav("简历编辑").click();
+    await nav("简历工作台").click();
     assert.equal(await fields.nth(0).inputValue(), "");
     assert.equal((await (await request(contextA, "load-workspace")).json()).workspace, null);
     assert.equal((await (await request(contextB, "load-workspace")).json()).workspace.resume.structured.name, "工作区测试乙");

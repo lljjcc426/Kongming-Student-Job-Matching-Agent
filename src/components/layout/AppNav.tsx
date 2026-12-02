@@ -1,12 +1,11 @@
-import { NavChevron, Bot, BriefcaseBusiness, FilePenLine, FileText, Sprout, LayoutDashboard, UserRound, Video } from "../shared/KongmingIcons";
+import { NavChevron, Bot, BriefcaseBusiness, FilePenLine, Sprout, LayoutDashboard, UserRound, Video } from "../shared/KongmingIcons";
 import type { ReactNode } from "react";
 import type { ActivePage } from "../../app/types";
 import type { AppIdentity } from "../../features/identity/identityClient";
 import ProductAvatar from "../brand/ProductAvatar";
 
 const NAV_ITEMS: Array<{ id: ActivePage; label: string; icon: ReactNode }> = [
-  { id: "resume-editor", label: "简历编辑", icon: <FilePenLine size={16} /> },
-  { id: "resume", label: "简历解析", icon: <FileText size={16} /> },
+  { id: "resume", label: "简历工作台", icon: <FilePenLine size={16} /> },
   { id: "jobs", label: "岗位推荐", icon: <BriefcaseBusiness size={16} /> },
   { id: "interview", label: "模拟面试", icon: <Video size={16} /> },
   { id: "growth", label: "成长规划", icon: <Sprout size={16} /> },
@@ -31,7 +30,7 @@ type AppNavProps = {
 export default function AppNav({ activePage, identity, saveState, onChange, onOpenIdentity, onOpenConsole }: AppNavProps) {
   return (
     <nav className="app-nav" aria-label="页面导航">
-      <button type="button" className="nav-brand" onClick={() => onChange("resume-editor")}>
+      <button type="button" className="nav-brand" onClick={() => onChange("resume")}>
         <ProductAvatar compact />
         <span className="brand-name">孔明职配</span>
         <small>学生求职智能工作台</small>

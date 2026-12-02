@@ -308,7 +308,7 @@ async function main() {
 
   const navItemCount = await page.locator(".app-nav > div button").count();
   const title = await page.locator("h1").first().innerText();
-  await page.locator(".app-nav > div button").nth(0).click();
+  await page.getByRole("button", {name: "简历工作台", exact: true}).click();
   const initialJobCards = await page.locator(".job-card").count();
   const uploadControl = await page.locator(".resume-editor-upload-control").count();
   const uploadedResume = [
@@ -331,13 +331,14 @@ async function main() {
   const jobCards = await page.locator(".job-card").count();
   const activeJobCards = await page.locator(".job-card.active").count();
   const uploadMessage = await page.locator(".resume-original-upload-bar small").innerText();
-  await page.locator(".app-nav > div button").nth(1).click();
+  await page.getByRole("button", {name: "简历工作台", exact: true}).click();
+  await page.getByRole("button", {name: "画像与建议", exact: true}).click();
   const studentPortrait = await page.locator(".student-portrait-card p").innerText();
   const educationCard = await page.locator(".completeness-reasons article").filter({ hasText: "教育经历" }).innerText();
   const skillsCard = await page.locator(".completeness-reasons article").filter({ hasText: "专业技能" }).innerText();
   await page.screenshot({ path: screenshotPaths.resume, fullPage: false });
 
-  await page.locator(".app-nav > div button").nth(2).click();
+  await page.getByRole("button", {name: "岗位推荐", exact: true}).click();
   const knowledgeJobCards = await page.locator(".job-card small").filter({ hasText: "职业知识库" }).count();
   const knowledgeJobLevels = await page.locator(".job-card p").allInnerTexts();
   const officialJobLink = await page.locator(".selected-job .apply-links a").first().getAttribute("href");
@@ -357,7 +358,8 @@ async function main() {
   const customJobTitle = await page.locator(".custom-job-list article strong").innerText();
   const selectedJobTitle = await page.locator(".selected-job h2").innerText();
   const jdMessage = await page.locator(".jd-actions span").innerText();
-  await page.locator(".app-nav > div button").nth(1).click();
+  await page.getByRole("button", {name: "简历工作台", exact: true}).click();
+  await page.getByRole("button", {name: "画像与建议", exact: true}).click();
   await page.getByRole("button", { name: "复制优化稿" }).click();
   await page.getByRole("button", { name: "已复制" }).waitFor({ state: "visible" });
   const copyStatus = await page.getByRole("button", { name: "已复制" }).innerText();
@@ -365,7 +367,7 @@ async function main() {
   await page.getByRole("button", { name: "下载分析报告" }).click();
   const reportFilename = (await downloadPromise).suggestedFilename();
 
-  await page.locator(".app-nav > div button").nth(3).click();
+  await page.getByRole("button", {name: "模拟面试", exact: true}).click();
   await page.getByLabel("模拟面试回答").waitFor({ state: "visible", timeout: 8000 });
   await page.waitForSelector(".interview-dots canvas", { timeout: 8000 });
   const interviewInput = await page.getByLabel("模拟面试回答").count();
@@ -528,7 +530,7 @@ async function main() {
   const adaptationText = await page.locator(".growth-adaptation-panel").innerText();
   await page.screenshot({ path: screenshotPaths.growth, fullPage: false });
 
-  await page.locator(".app-nav > div button").nth(5).click();
+  await page.getByRole("button", {name: "AI 助手", exact: true}).click();
   await page.waitForSelector(".assistant-chat-panel", { timeout: 8000 });
   const assistantPage = await page.locator(".ai-assistant-page").count();
   const chatPanel = await page.locator(".assistant-chat-panel").count();
@@ -580,10 +582,10 @@ async function main() {
   const negativeFeedbackActiveAfterSave = await page.locator(".assistant-feedback-row button.negative.active").count();
 
   await page.reload({ waitUntil: "networkidle" });
-  await page.locator(".app-nav > div button").nth(4).click();
+  await page.getByRole("button", {name: "成长规划", exact: true}).click();
   await page.locator(".growth-plan-page").waitFor({ state: "visible", timeout: 8000 });
   const restoredGrowthProgress = await page.locator(".growth-summary-grid article").nth(3).locator("strong").innerText();
-  await page.locator(".app-nav > div button").nth(5).click();
+  await page.getByRole("button", {name: "AI 助手", exact: true}).click();
   await page.locator(".assistant-memory-state.ready").waitFor({ state: "visible", timeout: 8000 });
   const restoredQuestionCount = await page.getByText(persistentQuestion, { exact: true }).count();
   const memoryLabelAfterReload = await page.locator(".assistant-memory-state").innerText();
@@ -608,13 +610,13 @@ async function main() {
     { timeout: 8000 },
   );
   const restoredQuestionCountAfterClear = await page.getByText(persistentQuestion, { exact: true }).count();
-  await page.locator(".app-nav > div button").nth(4).click();
+  await page.getByRole("button", {name: "成长规划", exact: true}).click();
   await page.locator(".growth-empty-page").waitFor({ state: "visible", timeout: 8000 });
   await browser.close();
 
   if (introStage !== 0) throw new Error("开场动画应已移除。");
-  if (navItemCount !== 6 || !title.includes("简历编辑")) {
-    throw new Error(`Expected 6 nav items and default resume-editor title, found nav=${navItemCount}, title=${title}`);
+  if (navItemCount !== 5 || !title.includes("简历工作台")) {
+    throw new Error(`Expected 5 nav items and default resume-editor title, found nav=${navItemCount}, title=${title}`);
   }
   if (!authHeroTitle.includes("孔明职配") || authCardSwap !== 1) {
     throw new Error(`Expected merged auth showcase, found hero=${authHeroTitle}, cardSwap=${authCardSwap}`);

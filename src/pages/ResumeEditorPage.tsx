@@ -9,6 +9,7 @@ import { findResumeHighlightRanges, RESUME_FIELD_LABELS, type ResumeFieldKey } f
 const ResumePdfPreview = lazy(() => import("./ResumePdfPreview"));
 
 type ResumeEditorPageProps = {
+  analysis: ReactNode;
   original: OriginalResumePreview;
   originalText: string;
   ocrDocument: OcrDocument | null;
@@ -311,7 +312,10 @@ function OriginalResume({
   );
 }
 
+const TexWorkspace = lazy(() => import("./TexWorkspace"));
+
 export default function ResumeEditorPage({
+  analysis,
   original,
   originalText,
   ocrDocument,
@@ -325,6 +329,8 @@ export default function ResumeEditorPage({
   hasResume,
 }: ResumeEditorPageProps) {
   const [activeField, setActiveField] = useState<ResumeFieldKey | null>(null);
+  const [view, setView] = useState<"edit" | "analysis" | "tex">("edit");
+  const [openedTex, setOpenedTex] = useState(false);
   const currentResume = resume ?? EMPTY_RESUME;
   const originalStatus = original.name || (originalText.trim() ? "文本简历" : "等待上传");
 
@@ -369,12 +375,20 @@ export default function ResumeEditorPage({
       <header className="resume-editor-page-head">
         <div>
           <span><FilePenLine size={16} /> Resume Studio</span>
-          <h1>简历编辑</h1>
+          <h1>简历工作台</h1>
         </div>
-        <p>上传简历或直接填写字段，编辑后可生成岗位推荐；点击字段可对照原文。</p>
+        <div className="studio-switch" aria-label="简历视图">
+          {([["edit", "文档与编辑"], ["analysis", "画像与建议"], ["tex", "LaTeX 工程"]] as const).map(([key, label]) =>
+            <button type="button" key={key} aria-pressed={view === key} onClick={() => {
+              setView(key);
+              if (key === "tex") setOpenedTex(true);
+            }}>{label}</button>)}
+        </div>
       </header>
 
-      <div className="resume-editor-grid">
+      <div className="studio-analysis" hidden={view !== "analysis"}>{analysis}</div>
+      {openedTex && <div className="studio-tex" hidden={view !== "tex"}><Suspense><TexWorkspace resume={currentResume} /></Suspense></div>}
+      <div className="resume-editor-grid" hidden={view !== "edit"}>
         <EditorColumn
           eyebrow="01"
           title="简历文档"
