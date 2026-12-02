@@ -82,6 +82,7 @@ async function main() {
     assert.equal(workspaceSaves, 0, "恢复时不应用首次空状态覆盖历史");
     await page.reload();
     await nav("岗位推荐").click();
+    await page.locator(".matching-page").waitFor();
     assert.equal(await page.locator(".job-card").count(), 2);
     assert.match(await page.locator(".job-card.active").innerText(), /自定义数据岗位/);
     assert.equal(modelCalls, 0);
@@ -103,6 +104,7 @@ async function main() {
     await page.locator('.workspace-save-state[data-status="saved"]').waitFor();
     await page.reload();
     await nav("岗位推荐").click();
+    await page.locator(".matching-page").waitFor();
     assert.equal(await page.getByLabel("目标岗位 JD").inputValue(), "修改后的 JD 草稿：Python 与 SQL");
     assert.equal(modelCalls, 0);
 

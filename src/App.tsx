@@ -1,8 +1,8 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import PageLoadingFallback from "./components/shared/PageLoadingFallback";
 import IdentityDialog from "./components/identity/IdentityDialog";
+import { ToastProvider } from "./components/lumina/ToastProvider";
 import { useIdentity } from "./features/identity/useIdentity";
-import "./styles/workspace.css";
 const AdminConsolePage = lazy(() => import("./pages/AdminConsolePage"));
 const AccountWorkspace = lazy(() => import("./AccountWorkspace"));
 
@@ -36,11 +36,11 @@ function App() {
   }, [identity.loading, identity.identity.authenticated, identity.identity.role, pathname]);
 
   return (
-    <>
+    <ToastProvider>
       {identity.identity.authenticated ? (
         pathname.startsWith("/console") ? identity.identity.role === "admin" ? (
           <Suspense fallback={<PageLoadingFallback />}><AdminConsolePage identity={identity.identity} onOpenProduct={() => navigate("/app")} onLogout={logout} /></Suspense>
-        ) : <main className="console-denied"><h1>当前账号没有控制台权限</h1><button onClick={() => navigate("/app")}>进入产品工作区</button></main> : (
+        ) : <main className="console-denied"><h1>当前账号没有控制台权限</h1><button type="button" className="ui-btn ui-btn--primary ui-btn--md" onClick={() => navigate("/app")}>进入产品工作区</button></main> : (
           <Suspense fallback={<PageLoadingFallback />}><AccountWorkspace key={identity.identity.userId} identity={identity.identity} onOpenIdentity={identity.openDialog} onOpenConsole={() => navigate("/console")} onRegisterFlush={flush => { workspaceFlushRef.current = flush; }} /></Suspense>
         )
       ) : null}
@@ -56,7 +56,7 @@ function App() {
         onLoginDemo={identity.loginDemo}
         onLogout={logout}
       />
-    </>
+    </ToastProvider>
   );
 }
 

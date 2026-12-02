@@ -306,9 +306,9 @@ async function main() {
   await page.getByRole("button", { name: "访客体验", exact: true }).click();
   await page.locator(".app-nav").waitFor({ state: "visible", timeout: 8000 });
 
-  const navItemCount = await page.locator(".app-nav > div button").count();
+  const navItemCount = await page.locator(".app-nav .nav-list button").count();
   const title = await page.locator("h1").first().innerText();
-  await page.getByRole("button", {name: "简历工作台", exact: true}).click();
+  await page.getByRole("button", { name: "简历工作台", exact: true }).click();
   const initialJobCards = await page.locator(".job-card").count();
   const uploadControl = await page.locator(".resume-editor-upload-control").count();
   const uploadedResume = [
@@ -326,30 +326,27 @@ async function main() {
     buffer: Buffer.from(uploadedResume, "utf8"),
   });
   await page.waitForFunction(() => document.body.innerText.includes("frontend-resume.txt"));
-  await page.waitForFunction(() => document.querySelectorAll(".job-card").length >= 6);
-
-  const jobCards = await page.locator(".job-card").count();
-  const activeJobCards = await page.locator(".job-card.active").count();
+  await page.waitForFunction(() => document.querySelectorAll(".studio-job-select option").length >= 6);
   const uploadMessage = await page.locator(".resume-original-upload-bar small").innerText();
-  await page.getByRole("button", {name: "简历工作台", exact: true}).click();
-  await page.getByRole("button", {name: "画像与建议", exact: true}).click();
+  await page.getByRole("tab", { name: "画像与建议", exact: true }).click();
+  await page.getByRole("tab", { name: "画像与完整度", exact: true }).click();
+  await page.waitForTimeout(160);
   const studentPortrait = await page.locator(".student-portrait-card p").innerText();
   const educationCard = await page.locator(".completeness-reasons article").filter({ hasText: "教育经历" }).innerText();
   const skillsCard = await page.locator(".completeness-reasons article").filter({ hasText: "专业技能" }).innerText();
   await page.screenshot({ path: screenshotPaths.resume, fullPage: false });
 
-  await page.getByRole("button", {name: "岗位推荐", exact: true}).click();
+  await page.getByRole("button", { name: "岗位推荐", exact: true }).click();
+  await page.waitForFunction(() => document.querySelectorAll(".job-card").length >= 6);
+  const jobCards = await page.locator(".job-card").count();
+  const activeJobCards = await page.locator(".job-card.active").count();
   const knowledgeJobCards = await page.locator(".job-card small").filter({ hasText: "职业知识库" }).count();
   const knowledgeJobLevels = await page.locator(".job-card p").allInnerTexts();
   const officialJobLink = await page.locator(".selected-job .apply-links a").first().getAttribute("href");
-  const abilityGraph = await page.locator("[data-testid='career-ability-graph']").count();
-  const abilityNodes = await page.locator(".ability-node").count();
+  const removedAbilityGraphCount = await page.locator("[data-testid='career-ability-graph']").count();
   const scoreEvidencePanel = await page.locator("[data-testid='score-evidence-panel']").count();
   const dimensionEvidenceCards = await page.locator(".dimension-evidence-card").count();
-  const scoreFormula = await page.locator(".score-method-card code").innerText();
-  const supportedAbilityNode = page.locator(".ability-node.matched, .ability-node.partial").first();
-  await supportedAbilityNode.click();
-  const abilityEvidenceDetail = await page.locator(".ability-node-detail").innerText();
+  const firstDimensionEvidenceText = await page.locator(".dimension-evidence-card").first().innerText();
   await page.screenshot({ path: screenshotPaths.matchingEvidence, fullPage: false });
   await page.locator(".jd-lab input").fill("用户研究实习生");
   await page.locator(".jd-textarea").fill("负责用户访谈、问卷研究、数据分析和用户洞察报告输出。");
@@ -358,8 +355,8 @@ async function main() {
   const customJobTitle = await page.locator(".custom-job-list article strong").innerText();
   const selectedJobTitle = await page.locator(".selected-job h2").innerText();
   const jdMessage = await page.locator(".jd-actions span").innerText();
-  await page.getByRole("button", {name: "简历工作台", exact: true}).click();
-  await page.getByRole("button", {name: "画像与建议", exact: true}).click();
+  await page.getByRole("button", { name: "简历工作台", exact: true }).click();
+  await page.getByRole("tab", { name: "画像与建议", exact: true }).click();
   await page.getByRole("button", { name: "复制优化稿" }).click();
   await page.getByRole("button", { name: "已复制" }).waitFor({ state: "visible" });
   const copyStatus = await page.getByRole("button", { name: "已复制" }).innerText();
@@ -461,15 +458,16 @@ async function main() {
   const assessmentDimensionCards = await page.locator(".assessment-dimension-card").count();
   const assessmentSummary = await page.locator(".assessment-report-head p").innerText();
   const assessmentMetricText = await page.locator(".assessment-metric-grid").innerText();
+  await page.waitForFunction(
+    () => document.querySelector("[data-testid='assessment-session-summary']")?.textContent?.includes("已存入历史记忆"),
+    null,
+    { timeout: 8000 },
+  );
   const assessmentSessionText = await page.locator("[data-testid='assessment-session-summary']").innerText();
-  const assessmentIntegrityText = await page.locator("[data-testid='assessment-integrity-panel']").innerText();
   const assessmentGrowthText = await page.locator("[data-testid='assessment-growth-comparison']").innerText();
-  const interviewScoreFormula = await page.locator(".assessment-score-formula").innerText();
   const interviewReportDownload = page.waitForEvent("download");
   await page.getByRole("button", { name: "下载报告" }).click();
   const interviewReportFilename = (await interviewReportDownload).suggestedFilename();
-  await page.locator(".assessment-grounding-panel em.saved").waitFor({ state: "visible", timeout: 8000 });
-  const assessmentGroundingText = await page.locator(".assessment-grounding-panel").innerText();
   const persistedInterviewMemoryCount = await page.evaluate(async () => {
     const response = await fetch("/api/memory", {
       method: "POST",
@@ -515,19 +513,15 @@ async function main() {
   const verifiedScoreAfterEvidence = Number((await page.locator(".growth-summary-grid article").nth(1).locator("strong").innerText()).replace(/\D/g, ""));
   const growthProgress = await page.locator(".growth-summary-grid article").nth(3).locator("strong").innerText();
   const evidenceReviewText = await page.locator(".growth-completed-evidence").first().innerText();
-  const scoreBoundaryText = await page.locator(".growth-score-boundary").innerText();
-  const growthResourceText = await page.locator(".growth-resource-panel").innerText();
-  const assessmentCountBefore = await page.locator(".growth-assessment-panel > article").count();
   await page.getByRole("button", { name: "重新计算实证分" }).click();
-  await page.waitForFunction(
-    (count) => document.querySelectorAll(".growth-assessment-panel > article").length === count + 1,
-    assessmentCountBefore,
-    { timeout: 8000 },
-  );
-  const assessmentCountAfter = await page.locator(".growth-assessment-panel > article").count();
+  await page.waitForFunction(() => {
+    const busy = document.querySelector('button[aria-busy="true"]');
+    const btn = Array.from(document.querySelectorAll("button")).find((el) => el.textContent?.includes("重新计算实证分"));
+    return !busy && Boolean(btn) && !btn.disabled;
+  });
   await page.locator(".growth-stage-tabs button").nth(1).click();
   const nextStageUnlocked = await page.locator(".growth-task-card textarea").first().isEnabled();
-  const adaptationText = await page.locator(".growth-adaptation-panel").innerText();
+  await page.waitForTimeout(160);
   await page.screenshot({ path: screenshotPaths.growth, fullPage: false });
 
   await page.getByRole("button", {name: "AI 助手", exact: true}).click();
@@ -676,11 +670,11 @@ async function main() {
   ].includes(new URL(officialJobLink).hostname)) {
     throw new Error(`Expected an official recruiting link, found ${officialJobLink}`);
   }
-  if (abilityGraph !== 1 || abilityNodes < 1 || scoreEvidencePanel !== 1 || dimensionEvidenceCards !== 5) {
-    throw new Error(`Expected ability graph and five score evidence cards, found graph=${abilityGraph}, nodes=${abilityNodes}, panel=${scoreEvidencePanel}, cards=${dimensionEvidenceCards}`);
+  if (removedAbilityGraphCount !== 0 || scoreEvidencePanel !== 1 || dimensionEvidenceCards !== 5) {
+    throw new Error(`Expected simplified score evidence without ability graph, found graph=${removedAbilityGraphCount}, panel=${scoreEvidencePanel}, cards=${dimensionEvidenceCards}`);
   }
-  if (!scoreFormula.includes("能力匹配") || !scoreFormula.includes("= ") || !abilityEvidenceDetail.includes("简历证据") || !abilityEvidenceDetail.includes("最强证据")) {
-    throw new Error(`Expected traceable score formula and ability evidence, found formula=${scoreFormula}, detail=${abilityEvidenceDetail}`);
+  if (!firstDimensionEvidenceText.includes("证据") && !firstDimensionEvidenceText.includes("分")) {
+    throw new Error(`Expected score evidence card details, found ${firstDimensionEvidenceText}`);
   }
   if (customJobTitle !== "用户研究实习生" || selectedJobTitle !== customJobTitle || jdMessage !== "意向岗位分析已完成") {
     throw new Error(`Expected analyzed custom job to become selected, found custom=${customJobTitle}, selected=${selectedJobTitle}, message=${jdMessage}`);
@@ -723,24 +717,16 @@ async function main() {
     || !assessmentMetricText.includes("考察覆盖")
     || !assessmentMetricText.includes("评估置信度")
     || !assessmentMetricText.includes("1 次")
-    || !assessmentMetricText.includes("回答一致性")
-    || !assessmentIntegrityText.includes("回答一致性核验")
-    || !assessmentIntegrityText.includes("待积累")
+    || !assessmentMetricText.includes("一致性")
     || !assessmentGrowthText.includes("跨次面试成长对比")
     || !assessmentGrowthText.includes("用户与问题洞察")
     || !assessmentGrowthText.includes("证据下降")
     || !assessmentGrowthText.includes("口径不同")
-    || !assessmentSessionText.includes("本报告不作为完整能力认证")
     || !assessmentSessionText.includes("有效回答 0/5")
     || !earlyExitDialogText.includes("当前证据还不足以生成正式报告")
     || !earlyExitDialogText.includes("有效维度")
     || !earlyExitDialogText.includes("0/4")
-    || !interviewScoreFormula.includes("× 65%")
-    || !interviewScoreFormula.includes("证据上限 22")
     || !interviewReportFilename.endsWith("阶段性诊断报告.md")
-    || !assessmentGroundingText.includes("岗位知识库 · 5 条")
-    || !assessmentGroundingText.includes("历史复测记忆 · 1 次")
-    || !assessmentGroundingText.includes("本次报告已写入长期记忆")
     || persistedInterviewMemoryCount < 2
   ) {
     throw new Error(
@@ -762,14 +748,8 @@ async function main() {
   if (projectedGrowthScore <= baseGrowthScore || verifiedScoreAfterEvidence !== baseGrowthScore || !growthProgress.includes("25") || !nextStageUnlocked) {
     throw new Error(`Expected audited evidence to improve only projection and unlock stage 2, found base=${baseGrowthScore}, verified=${verifiedScoreAfterEvidence}, projected=${projectedGrowthScore}, progress=${growthProgress}, unlocked=${nextStageUnlocked}`);
   }
-  if (!evidenceReviewText.includes("证据审核通过") || !scoreBoundaryText.includes("预测分与实证分已分离") || assessmentCountAfter !== assessmentCountBefore + 1) {
-    throw new Error(`Expected evidence review details and reassessment trail, found evidence=${evidenceReviewText}, boundary=${scoreBoundaryText}, assessments=${assessmentCountBefore}->${assessmentCountAfter}`);
-  }
-  if (!adaptationText.includes("已解锁第15-28天阶段") || !restoredGrowthProgress.includes("25")) {
-    throw new Error(`Expected adaptive plan and persistence, found adaptation=${adaptationText}, restored=${restoredGrowthProgress}`);
-  }
-  if (!growthResourceText.includes("哔哩哔哩") || !growthResourceText.includes("Datawhale")) {
-    throw new Error(`Expected domestic learning resources, found ${growthResourceText}`);
+  if (!evidenceReviewText.includes("证据审核通过") || !restoredGrowthProgress.includes("25")) {
+    throw new Error(`Expected evidence review details and persistence, found evidence=${evidenceReviewText}, restored=${restoredGrowthProgress}`);
   }
   if (assistantPage !== 1 || chatPanel !== 1 || chatComposer !== 1) {
     throw new Error(`Expected assistant page and chat panel, found page=${assistantPage}, panel=${chatPanel}, composer=${chatComposer}`);
@@ -825,12 +805,10 @@ async function main() {
     knowledgeJobLevels,
     knowledgeQueryCount: 1 + jobKnowledgeRequestBody.queries.length,
     officialJobLink,
-    abilityGraph,
-    abilityNodes,
+    removedAbilityGraphCount,
     scoreEvidencePanel,
     dimensionEvidenceCards,
-    scoreFormula,
-    abilityEvidenceDetail,
+    firstDimensionEvidenceText,
     customJobTitle,
     selectedJobTitle,
     jdMessage,
@@ -845,12 +823,9 @@ async function main() {
     assessmentSummary,
     assessmentMetricText,
     assessmentSessionText,
-    assessmentIntegrityText,
-    interviewScoreFormula,
     interviewReportFilename,
     interviewUiCheck,
     earlyExitDialogText,
-    assessmentGroundingText,
     persistedInterviewMemoryCount,
     growthTaskCount,
     growthStageCount,
@@ -863,8 +838,6 @@ async function main() {
     verifiedScoreAfterEvidence,
     projectedGrowthScore,
     growthProgress,
-    assessmentCountAfter,
-    domesticGrowthResources: ["哔哩哔哩", "Datawhale"],
     nextStageUnlocked,
     restoredGrowthProgress,
     assistantPage,

@@ -1,0 +1,311 @@
+/* ============================================================================
+ * LUMINA LIQUID GLASS DESIGN TOKENS — Light Studio Palette
+ * Adapted cleanly from pythc/lumina-agent-ui for Kongming Job Matching Agent
+ * ========================================================================== */
+
+@property --lumina-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+
+:root {
+  color-scheme: light;
+
+  /* Studio Canvas */
+  --bg-canvas: #f2f4f8;
+  --bg-canvas-accent-1: rgba(56, 189, 248, 0.16);
+  --bg-canvas-accent-2: rgba(99, 102, 241, 0.12);
+  --bg-canvas-accent-3: rgba(214, 174, 99, 0.11);
+  --bg-grid-dot: rgba(15, 23, 42, 0.055);
+
+  /* Ink Hierarchy */
+  --ink-primary: #0f172a;
+  --ink-brand: #1e3a5f;
+  --ink-secondary: #475569;
+  --ink-tertiary: #64748b;
+  --ink-inverse: #ffffff;
+
+  /* Liquid Glass Materials */
+  --glass-bg: rgba(255, 255, 255, 0.76);
+  --glass-bg-elevated: rgba(255, 255, 255, 0.9);
+  --glass-bg-subtle: rgba(255, 255, 255, 0.56);
+  --glass-bg-inset: rgba(15, 23, 42, 0.042);
+  --glass-bg-inset-hover: rgba(15, 23, 42, 0.072);
+  --glass-code-bg: rgba(15, 23, 42, 0.04);
+
+  /* Optical Rim & Specular Highlights */
+  --rim-outer: rgba(15, 23, 42, 0.085);
+  --rim-outer-strong: rgba(15, 23, 42, 0.15);
+  --rim-top-specular: rgba(255, 255, 255, 0.96);
+  --rim-bottom-refract: rgba(15, 23, 42, 0.06);
+  --dome-gloss-top: rgba(255, 255, 255, 0.44);
+  --dome-gloss-fade: rgba(255, 255, 255, 0);
+  --spot-color: rgba(255, 255, 255, 0.88);
+  --spot-rim-color: rgba(0, 122, 255, 0.22);
+
+  /* Elevation Shadows */
+  --shadow-floating:
+    0 0 0 0.5px var(--rim-outer),
+    inset 0 1px 0.5px var(--rim-top-specular),
+    inset 0 -1px 0.5px var(--rim-bottom-refract),
+    0 2px 4px -1px rgba(15, 23, 42, 0.05),
+    0 12px 28px -6px rgba(15, 23, 42, 0.08),
+    0 26px 52px -16px rgba(15, 23, 42, 0.1);
+
+  --shadow-floating-hover:
+    0 0 0 0.5px var(--rim-outer-strong),
+    inset 0 1px 0.5px var(--rim-top-specular),
+    inset 0 -1px 0.5px var(--rim-bottom-refract),
+    0 4px 10px -2px rgba(15, 23, 42, 0.08),
+    0 18px 36px -8px rgba(15, 23, 42, 0.12),
+    0 32px 60px -18px rgba(15, 23, 42, 0.14);
+
+  --shadow-pill:
+    0 0 0 0.5px rgba(15, 23, 42, 0.09),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    inset 0 -1px 1px rgba(15, 23, 42, 0.05),
+    0 2px 5px rgba(15, 23, 42, 0.05),
+    0 8px 18px -4px rgba(15, 23, 42, 0.07);
+
+  /* Primary Obsidian CTA */
+  --cta-bg: linear-gradient(180deg, #1e232c 0%, #0f1218 100%);
+  --cta-ink: #ffffff;
+  --cta-shadow:
+    0 0 0 0.5px rgba(0, 0, 0, 0.3),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    0 4px 12px -2px rgba(15, 23, 42, 0.3),
+    0 10px 22px -6px rgba(15, 23, 42, 0.2);
+
+  /* Semantic Status Accents */
+  --accent-blue: #007aff;
+  --accent-blue-soft: rgba(0, 122, 255, 0.1);
+  --accent-emerald: #10b981;
+  --accent-emerald-soft: rgba(16, 185, 129, 0.12);
+  --accent-amber: #d97706;
+  --accent-amber-soft: rgba(245, 158, 11, 0.12);
+  --accent-amber-border: rgba(217, 119, 6, 0.28);
+  --accent-rose: #e11d48;
+  --accent-rose-soft: rgba(225, 29, 72, 0.09);
+
+  /* Iridescent Accent Spectrum */
+  --irid-1: #0a84ff;
+  --irid-2: #5856d6;
+  --irid-3: #e84393;
+  --irid-4: #ff9500;
+  --irid-5: #14b8a6;
+
+  /* Typography & Motion */
+  --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-bounce: cubic-bezier(0.34, 1.45, 0.64, 1);
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter",
+    "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --font-mono: "SF Mono", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  font-family: var(--font-sans);
+  background:
+    radial-gradient(circle at 12% 8%, var(--bg-canvas-accent-1), transparent 34%),
+    radial-gradient(circle at 88% 12%, var(--bg-canvas-accent-2), transparent 30%),
+    radial-gradient(circle at 50% 96%, var(--bg-canvas-accent-3), transparent 38%),
+    var(--bg-canvas);
+  color: var(--ink-primary);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+button,
+input,
+textarea,
+select {
+  font-family: inherit;
+  color: inherit;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes lumina-spin {
+  to {
+    --lumina-angle: 360deg;
+  }
+}
+
+@keyframes lumina-fade-slide {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes lumina-icon-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes lumina-pulse-ring {
+  0% {
+    transform: scale(0.92);
+    opacity: 0.72;
+  }
+  70% {
+    transform: scale(1.75);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.75);
+    opacity: 0;
+  }
+}
+
+@keyframes rv-wave {
+  0%, 80%, 100% {
+    transform: scaleY(0.62);
+    opacity: 0.58;
+  }
+  40% {
+    transform: scaleY(1.25);
+    opacity: 1;
+  }
+}
+
+.spin-icon {
+  animation: lumina-icon-spin 1s linear infinite;
+}
+
+/* Core Floating Liquid Glass Surface */
+.lg-glass {
+  position: relative;
+  isolation: isolate;
+  background: var(--glass-bg);
+  backdrop-filter: blur(26px) saturate(185%);
+  -webkit-backdrop-filter: blur(26px) saturate(185%);
+  box-shadow: var(--shadow-floating);
+  transition:
+    box-shadow 0.32s var(--ease-spring),
+    transform 0.32s var(--ease-spring),
+    background-color 0.25s ease;
+}
+
+.lg-glass::before {
+  content: "";
+  position: absolute;
+  inset: 1px 1px auto 1px;
+  height: 40%;
+  border-radius: inherit;
+  background: linear-gradient(180deg, var(--dome-gloss-top) 0%, var(--dome-gloss-fade) 100%);
+  pointer-events: none;
+  z-index: -1;
+}
+
+.lg-spotlight {
+  position: relative;
+}
+
+.lg-spotlight::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: var(--spot-opacity, 0);
+  transition: opacity 0.26s ease;
+  background: radial-gradient(
+    240px circle at var(--mx, 50%) var(--my, 50%),
+    var(--spot-color),
+    transparent 65%
+  );
+  z-index: -1;
+}
+
+.lg-motion-card {
+  transform: perspective(900px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+  transition: transform 0.32s var(--ease-spring), box-shadow 0.32s var(--ease-spring);
+  will-change: transform;
+}
+
+.lg-irid-ring {
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1.5px;
+  pointer-events: none;
+  opacity: 0.55;
+  background: conic-gradient(
+    from var(--lumina-angle),
+    var(--irid-1),
+    var(--irid-2),
+    var(--irid-3),
+    var(--irid-4),
+    var(--irid-5),
+    var(--irid-1)
+  );
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  animation: lumina-spin 7s linear infinite;
+  z-index: 3;
+}
+
+.rv-thought-pulse {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2.5px;
+  height: 16px;
+  width: 16px;
+  color: var(--ink-secondary);
+  flex-shrink: 0;
+}
+
+.rv-thought-pulse.is-running {
+  color: var(--accent-blue);
+}
+
+.rv-thought-pulse i {
+  width: 2.5px;
+  height: 6px;
+  border-radius: 3px;
+  background: currentColor;
+}
+
+.rv-thought-pulse i:nth-child(2) {
+  height: 11px;
+}
+
+.rv-thought-pulse.is-running i {
+  animation: rv-wave 1.15s ease-in-out infinite;
+}
+.rv-thought-pulse.is-running i:nth-child(2) {
+  animation-delay: -0.86s;
+}
+.rv-thought-pulse.is-running i:nth-child(3) {
+  animation-delay: -0.65s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

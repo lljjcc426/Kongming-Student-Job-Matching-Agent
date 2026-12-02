@@ -30,8 +30,8 @@ export function ResumePipelineStatus({
     : Math.max(0, Math.min(100, Math.round((progressIndex / RESUME_STEPS.length) * 100)));
 
   return (
-    <section className={`inline-progress ${modelStatus}`}>
-      <div>
+    <section className={`lg-glass inline-progress ${modelStatus}`}>
+      <div className="inline-progress-head">
         <strong>简历分析进度</strong>
         <span>{modelStatus === "loading" ? "正在处理" : modelStatus === "ready" ? resumeSource : modelStatus === "error" ? "处理未完成" : "等待上传"}</span>
       </div>
@@ -76,8 +76,8 @@ export function JdPipelineStatus({ jdStatus, jdStep, jdMessage }: JdPipelineStat
     : Math.max(0, Math.min(100, Math.round((progressIndex / JD_STEPS.length) * 100)));
 
   return (
-    <section className={`inline-progress ${jdStatus}`}>
-      <div>
+    <section className={`lg-glass inline-progress ${jdStatus}`}>
+      <div className="inline-progress-head">
         <strong>岗位分析进度</strong>
         <span>{jdMessage}</span>
       </div>

@@ -41,8 +41,11 @@ type ResumeUploadContext = {
 const INITIAL_UPLOAD_MESSAGE = "支持 DOCX、PDF、图片及 TXT/Markdown，单个文件不超过 8MB；旧版 DOC 请先转换。";
 
 const textFromResumeFields = (resume: StructuredResume) => {
+  const hasSummaryInBasic = resume.basicInfo.some((line) => /^(个人简介|个人总结|自我评价|简介)\s*[:：]/.test(line));
+  const summaryLines = resume.summary && !hasSummaryInBasic ? [resume.summary] : [];
   const sections: Array<[string, string[]]> = [
     ["基础信息", resume.basicInfo],
+    ["个人总结", summaryLines],
     ["教育经历", resume.education],
     ["实习经历", resume.internships],
     ["项目经历", resume.projects],
@@ -111,13 +114,12 @@ export function useResumeProcessing(initial?: WorkspaceSnapshot["resume"]) {
     const text = textFromResumeFields(resume);
     setStructuredResume(resume);
     setResumeText(text);
-    setModelJobs([]);
     setModelInsight("");
-    setModelStatus("idle");
-    setPipelineStep("idle");
+    setModelStatus(text && modelJobs.length ? "ready" : "idle");
+    setPipelineStep(modelJobs.length ? "done" : "idle");
     setDocumentStatus(text ? "ready" : "idle");
-    setModelMessage("简历字段已更新，可生成岗位推荐或分析意向岗位。");
-    setUploadMessage("简历字段已更新，可生成岗位推荐或分析意向岗位。");
+    setModelMessage("简历字段已更新，可重新生成岗位推荐或分析意向岗位。");
+    setUploadMessage("简历字段已更新，可重新生成岗位推荐或分析意向岗位。");
     if (!originalResumePreview.name) setResumeSource("手动填写");
   };
 

@@ -1,5 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
-import ResumeEditorPage from "./pages/ResumeEditorPage";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import AppNav from "./components/layout/AppNav";
 import PageLoadingFallback from "./components/shared/PageLoadingFallback";
 import type { ActivePage } from "./app/types";
@@ -11,6 +10,7 @@ import { useGrowthPlan } from "./features/growth/useGrowthPlan";
 import type { AppIdentity } from "./features/identity/identityClient";
 import { loadWorkspace, type WorkspaceSnapshot } from "./features/workspace/workspaceClient";
 import { useWorkspacePersistence } from "./features/workspace/useWorkspacePersistence";
+import ResumeStudioPage from "./pages/ResumeStudioPage";
 
 const AIAssistantPage = lazy(() => import("./pages/AIAssistantPage"));
 const InterviewPage = lazy(() => import("./pages/InterviewPage"));
@@ -30,30 +30,64 @@ export default function AccountWorkspace(props: WorkspaceProps) {
   const [retry, setRetry] = useState(0);
   const [revision, setRevision] = useState(0);
   const [entryPage, setEntryPage] = useState<ActivePage>("resume");
+
   useEffect(() => {
     let active = true;
     setError("");
     void loadWorkspace(props.identity.userId)
-      .then(snapshot => { if (active) setLoaded({ snapshot }); })
-      .catch((loadError: unknown) => { if (active) setError(loadError instanceof Error ? loadError.message : "工作区读取失败。"); });
-    return () => { active = false; };
+      .then((snapshot) => {
+        if (active) setLoaded({ snapshot });
+      })
+      .catch((loadError: unknown) => {
+        if (active) setError(loadError instanceof Error ? loadError.message : "工作区读取失败。");
+      });
+    return () => {
+      active = false;
+    };
   }, [props.identity.userId, retry]);
-  if (error) return <main className="console-denied"><h1>工作区暂时无法读取</h1><p>{error}</p><button onClick={() => setRetry(value => value + 1)}>重新读取</button></main>;
+
+  if (error) {
+    return (
+      <main className="console-denied">
+        <h1>工作区暂时无法读取</h1>
+        <p>{error}</p>
+        <button type="button" className="ui-btn ui-btn--primary ui-btn--md" onClick={() => setRetry((value) => value + 1)}>
+          重新读取
+        </button>
+      </main>
+    );
+  }
   if (!loaded) return <PageLoadingFallback />;
-  return <Workspace {...props} key={revision} initialWorkspace={loaded.snapshot} initialPage={entryPage} onClearWorkspace={page => {
-    setLoaded({ snapshot: null });
-    setEntryPage(page);
-    setRevision(value => value + 1);
-  }} />;
+
+  return (
+    <Workspace
+      {...props}
+      key={revision}
+      initialWorkspace={loaded.snapshot}
+      initialPage={entryPage}
+      onClearWorkspace={(page) => {
+        setLoaded({ snapshot: null });
+        setEntryPage(page);
+        setRevision((value) => value + 1);
+      }}
+    />
+  );
 }
 
-function Workspace({ identity, onOpenIdentity, onOpenConsole, onRegisterFlush, initialWorkspace, initialPage, onClearWorkspace }: WorkspaceProps & {
+function Workspace({
+  identity,
+  onOpenIdentity,
+  onOpenConsole,
+  onRegisterFlush,
+  initialWorkspace,
+  initialPage,
+  onClearWorkspace,
+}: WorkspaceProps & {
   initialWorkspace: WorkspaceSnapshot | null;
   initialPage: ActivePage;
   onClearWorkspace: (page: ActivePage) => void;
 }) {
   const [activePage, setActivePage] = useState<ActivePage>(initialPage);
-  const profileColumnRef = useRef<HTMLElement | null>(null);
   const {
     resumeText,
     originalResumeText,
@@ -102,20 +136,40 @@ function Workspace({ identity, onOpenIdentity, onOpenConsole, onRegisterFlush, i
     profile: activeProfile,
     initial: initialWorkspace?.jobs,
   });
+
   const snapshot = useMemo<WorkspaceSnapshot>(() => ({
     version: 1,
     resume: {
-      text: resumeText, originalText: originalResumeText, structured: structuredResume,
-      modelJobs, insight: modelInsight, source: resumeSource,
+      text: resumeText,
+      originalText: originalResumeText,
+      structured: structuredResume,
+      modelJobs,
+      insight: modelInsight,
+      source: resumeSource,
       original: { kind: originalResumePreview.kind, name: originalResumePreview.name },
     },
     jobs: { customTitle, customJdText, customJobs, selectedJobId },
-  }), [resumeText, originalResumeText, structuredResume, modelJobs, modelInsight, resumeSource, originalResumePreview.kind, originalResumePreview.name, customTitle, customJdText, customJobs, selectedJobId]);
+  }), [
+    resumeText,
+    originalResumeText,
+    structuredResume,
+    modelJobs,
+    modelInsight,
+    resumeSource,
+    originalResumePreview.kind,
+    originalResumePreview.name,
+    customTitle,
+    customJdText,
+    customJobs,
+    selectedJobId,
+  ]);
+
   const persistence = useWorkspacePersistence(identity.userId, snapshot);
   useEffect(() => {
     onRegisterFlush(persistence.flush);
     return () => onRegisterFlush(null);
   }, [onRegisterFlush, persistence.flush]);
+
   const {
     optimizedDraft,
     careerOpsEvaluation,
@@ -128,6 +182,7 @@ function Workspace({ identity, onOpenIdentity, onOpenConsole, onRegisterFlush, i
     matchResult: result,
     resumeText,
   });
+
   const {
     messages: chatMessages,
     input: chatInput,
@@ -151,6 +206,7 @@ function Workspace({ identity, onOpenIdentity, onOpenConsole, onRegisterFlush, i
     matchResult: result,
     hasAnalysis,
   });
+
   const growth = useGrowthPlan({
     userId: identity.userId,
     profile: activeProfile,
@@ -159,64 +215,16 @@ function Workspace({ identity, onOpenIdentity, onOpenConsole, onRegisterFlush, i
     hasAnalysis,
   });
 
-  useEffect(() => {
-    if (activePage !== "resume" || !structuredResume) return;
-    window.requestAnimationFrame(() => {
-      profileColumnRef.current?.scrollTo({ top: 0, behavior: "smooth" });
+  const applySummaryDraft = () => {
+    if (!structuredResume) return;
+    const basicInfo = structuredResume.basicInfo.filter((item) => !/^(个人简介|个人总结|自我评价|简介)\s*[:：]/.test(item));
+    updateResumeFields({
+      ...structuredResume,
+      summary: optimizedDraft.summary,
+      basicInfo: [...basicInfo, `个人总结：${optimizedDraft.summary}`],
     });
-  }, [activePage, structuredResume]);
+  };
 
-  const matchingWorkspace = (
-    <MatchingWorkspacePage
-            activePage={activePage}
-            profileColumnRef={profileColumnRef}
-            resume={{
-              hasResume,
-              source: resumeSource,
-              status: modelStatus,
-              step: pipelineStep,
-              text: resumeText,
-              structured: structuredResume,
-            }}
-            jd={{
-              title: customTitle,
-              text: customJdText,
-              status: jdStatus,
-              step: jdStep,
-              message: jdMessage,
-              customJobs,
-              onTitleChange: setCustomTitle,
-              onTextChange: setCustomJdText,
-              onAnalyze: () => void analyzeCustomJob(),
-              onSelect: selectJob,
-              onDelete: deleteCustomJob,
-            }}
-            match={{
-              hasAnalysis,
-              profile: activeProfile,
-              rankedJobs,
-              selectedJob,
-              result,
-              careerOps: careerOpsEvaluation,
-              optimizedDraft,
-            }}
-            insight={{
-              modelStatus,
-              modelMessage,
-              modelInsight,
-              copyStatus,
-              onDownloadReport: downloadReport,
-              onRunModelAnalysis: () => void runMatchAnalysis({ selectedJob, matchResult: result, hasAnalysis }),
-              onCopyDraft: () => void copyOptimizedDraft(),
-              onApplySummary: () => {
-                if (!structuredResume) return;
-                const basicInfo = structuredResume.basicInfo.filter(item => !/^(个人简介|个人总结|自我评价|简介)\s*[:：]/.test(item));
-                updateResumeFields({...structuredResume, summary: optimizedDraft.summary,
-                  basicInfo: [...basicInfo, `个人总结：${optimizedDraft.summary}`]});
-              },
-            }}
-        />
-  );
   return (
     <main className="app-shell">
       <AppNav
@@ -228,79 +236,140 @@ function Workspace({ identity, onOpenIdentity, onOpenConsole, onRegisterFlush, i
         onOpenConsole={onOpenConsole}
       />
 
-      <Suspense fallback={<PageLoadingFallback />}>
-        {activePage === "resume" ? (
-          <ResumeEditorPage
-            analysis={matchingWorkspace}
-            original={originalResumePreview}
-            originalText={originalResumeText}
-            ocrDocument={resumeOcrDocument}
-            resume={structuredResume}
-            onChange={updateResumeFields}
-            onUpload={(file) => uploadResume(file, { jdText: customJdText })}
-            onGenerateRecommendations={() => void generateRecommendations({ jdText: customJdText })}
-            uploadMessage={uploadMessage}
-            isUploading={documentStatus === "loading"}
-            isGenerating={modelStatus === "loading"}
-            hasResume={hasResume}
-          />
-        ) : null}
-
-        {activePage === "jobs" && matchingWorkspace}
-
-        {activePage === "assistant" ? (
-          <section className="assistant-panel">
-            <AIAssistantPage
-              messages={chatMessages}
-              input={chatInput}
-              status={chatStatus}
-              statusMessage={chatStatus === "loading" ? "正在生成回复" : chatStatus === "listening" ? "正在收听" : chatMessage}
-              bodyRef={chatBodyRef}
-              memoryStatus={memoryStatus}
-              memoryCount={memoryCount}
-              memoryUpdatedAt={memoryUpdatedAt}
-              feedback={chatFeedback}
-              onInputChange={setChatInput}
-              onSend={() => void handleSendChat()}
-              onVoiceInput={handleChatSpeechInput}
-              onClearMemory={() => {
-                void persistence.suspend().then(handleClearChatMemory).then(cleared => {
-                  if (cleared) onClearWorkspace(activePage);
-                  else persistence.resume();
-                });
-              }}
-              onFeedback={handleChatFeedback}
+      <div className="workspace-main-viewport">
+        <Suspense fallback={<PageLoadingFallback />}>
+          {activePage === "resume" ? (
+            <ResumeStudioPage
+              userId={identity.userId}
+              original={originalResumePreview}
+              originalText={originalResumeText}
+              ocrDocument={resumeOcrDocument}
+              resume={structuredResume}
+              resumeText={resumeText}
+              hasResume={hasResume}
+              resumeSource={resumeSource}
+              modelStatus={modelStatus}
+              pipelineStep={pipelineStep}
+              uploadMessage={uploadMessage}
+              isUploading={documentStatus === "loading"}
+              isGenerating={modelStatus === "loading"}
+              rankedJobs={rankedJobs}
+              selectedJob={selectedJob}
+              matchResult={result}
+              optimizedDraft={optimizedDraft}
+              copyStatus={copyStatus}
+              onChange={updateResumeFields}
+              onUpload={(file) => uploadResume(file, { jdText: customJdText })}
+              onGenerateRecommendations={() => void generateRecommendations({ jdText: customJdText })}
+              onSelectJob={selectJob}
+              onCopyDraft={() => void copyOptimizedDraft()}
+              onApplySummary={applySummaryDraft}
+              onDownloadReport={downloadReport}
+              onOpenJobs={() => setActivePage("jobs")}
             />
-          </section>
-        ) : null}
+          ) : null}
 
-        {activePage === "interview" ? (
-          <InterviewPage
-            userId={identity.userId}
-            job={selectedJob}
-            profile={activeProfile}
-            resumeText={resumeText}
-            hasAnalysis={hasAnalysis}
-            onComplete={growth.completeInterview}
-            onOpenGrowthPlan={() => setActivePage("growth")}
-          />
-        ) : null}
+          {activePage === "jobs" ? (
+            <MatchingWorkspacePage
+              resume={{
+                hasResume,
+                source: resumeSource,
+                status: modelStatus,
+                step: pipelineStep,
+                text: resumeText,
+                structured: structuredResume,
+              }}
+              jd={{
+                title: customTitle,
+                text: customJdText,
+                status: jdStatus,
+                step: jdStep,
+                message: jdMessage,
+                customJobs,
+                onTitleChange: setCustomTitle,
+                onTextChange: setCustomJdText,
+                onAnalyze: () => void analyzeCustomJob(),
+                onSelect: selectJob,
+                onDelete: deleteCustomJob,
+              }}
+              match={{
+                hasAnalysis,
+                profile: activeProfile,
+                rankedJobs,
+                selectedJob,
+                result,
+                careerOps: careerOpsEvaluation,
+                optimizedDraft,
+              }}
+              insight={{
+                modelStatus,
+                modelMessage,
+                modelInsight,
+                copyStatus,
+                onDownloadReport: downloadReport,
+                onRunModelAnalysis: () => void runMatchAnalysis({ selectedJob, matchResult: result, hasAnalysis }),
+                onCopyDraft: () => void copyOptimizedDraft(),
+                onApplySummary: applySummaryDraft,
+              }}
+              onBackToResume={() => setActivePage("resume")}
+            />
+          ) : null}
 
-        {activePage === "growth" ? (
-          <GrowthPlanPage
-            plan={growth.plan}
-            status={growth.status}
-            message={growth.message}
-            progress={growth.progress}
-            isTargetCurrent={growth.isTargetCurrent}
-            onOpenInterview={() => setActivePage("interview")}
-            onUpdateTask={growth.updateTask}
-            onUpdateTargetDate={growth.updateTargetDate}
-            onRegenerate={growth.regenerate}
-            onReassess={growth.reassess}
-          />
-        ) : null}
-      </Suspense>
+          {activePage === "assistant" ? (
+            <section className="assistant-panel">
+              <AIAssistantPage
+                messages={chatMessages}
+                input={chatInput}
+                status={chatStatus}
+                statusMessage={chatStatus === "loading" ? "正在生成回复" : chatStatus === "listening" ? "正在收听" : chatMessage}
+                bodyRef={chatBodyRef}
+                memoryStatus={memoryStatus}
+                memoryCount={memoryCount}
+                memoryUpdatedAt={memoryUpdatedAt}
+                feedback={chatFeedback}
+                onInputChange={setChatInput}
+                onSend={() => void handleSendChat()}
+                onVoiceInput={handleChatSpeechInput}
+                onClearMemory={() => {
+                  void persistence.flush();
+                  void persistence.suspend().then(handleClearChatMemory).then((cleared) => {
+                    if (cleared) onClearWorkspace(activePage);
+                    else persistence.resume();
+                  });
+                }}
+                onFeedback={handleChatFeedback}
+              />
+            </section>
+          ) : null}
+
+          {activePage === "interview" ? (
+            <InterviewPage
+              userId={identity.userId}
+              job={selectedJob}
+              profile={activeProfile}
+              resumeText={resumeText}
+              hasAnalysis={hasAnalysis}
+              onComplete={growth.completeInterview}
+              onOpenGrowthPlan={() => setActivePage("growth")}
+            />
+          ) : null}
+
+          {activePage === "growth" ? (
+            <GrowthPlanPage
+              plan={growth.plan}
+              status={growth.status}
+              message={growth.message}
+              progress={growth.progress}
+              isTargetCurrent={growth.isTargetCurrent}
+              onOpenInterview={() => setActivePage("interview")}
+              onUpdateTask={growth.updateTask}
+              onUpdateTargetDate={growth.updateTargetDate}
+              onRegenerate={growth.regenerate}
+              onReassess={growth.reassess}
+            />
+          ) : null}
+        </Suspense>
+      </div>
     </main>
   );
 }

@@ -10,20 +10,18 @@ type JobCardProps = {
 
 export default function JobCard({ job, active, result, onSelect }: JobCardProps) {
   return (
-    <button className={`job-card ${active ? "active" : ""}`} onClick={onSelect} type="button">
+    <button className={`lg-glass job-card ${active ? "active" : ""}`} onClick={onSelect} type="button">
       <div className="job-card-top">
-        <span>{job.track}</span>
+        <span className="ui-badge ui-badge--info" style={{ padding: "2px 8px", fontSize: 11 }}>{job.track}</span>
         <small>
-          {job.knowledgeBase
-            ? `职业知识库 · ${job.knowledgeBase.source}`
-            : `优先级 ${job.priority}`}
+          {job.knowledgeBase ? `职业知识库 · ${job.knowledgeBase.source}` : `优先级 ${job.priority}`}
         </small>
       </div>
       <strong>{job.title}</strong>
       <p>{job.city} · {job.level} · {job.companyScenario}</p>
       <div className="job-card-bottom">
-        <b>{result.total}</b>
-        <i style={{ width: `${result.total}%` }} />
+        <b className="tabular">{result.total}</b>
+        <div className="job-card-bar"><i style={{ width: `${result.total}%` }} /></div>
       </div>
     </button>
   );

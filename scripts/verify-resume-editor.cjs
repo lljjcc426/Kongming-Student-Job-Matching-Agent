@@ -79,27 +79,35 @@ async function main() {
     assert.ok(editedRequests.every(body => body.resumeText.includes("分析 500 份问卷") && !body.resumeText.includes("手填测试人") && !body.resumeText.includes("分析 200 份问卷")));
     const upload = page.locator(".resume-editor-upload-control input");
     await upload.setInputFiles({ name: "简历测试.docx", mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", buffer: await docxFixture() });
+    await page.getByRole("tab", { name: "原文对照" }).click();
     await page.waitForFunction(() => document.querySelector(".resume-original-text")?.textContent.includes("DOCX测试人"));
+    await page.getByRole("tab", { name: "编辑字段" }).click();
     await page.waitForFunction(() => !document.querySelector(".resume-structured-form > button").disabled);
     const docxRequest = modelRequests.find(body => body.task === "resume-structure");
     assert.ok(docxRequest.resumeText.includes("DOCX测试人") && docxRequest.resumeText.includes("表格项目：整理 300 份问卷"));
     await page.locator(".resume-editor-upload-control input").setInputFiles({ name: "旧简历.doc", mimeType: "application/msword", buffer: Buffer.from("legacy document") });
     await page.locator(".resume-original-upload-bar small").filter({ hasText: "旧版 DOC 请另存为 DOCX、PDF 或 TXT" }).waitFor();
     assert.deepEqual(errors, []);
-    await page.getByRole("button", {name: "LaTeX 工程"}).click();
+    await page.getByRole("tab", { name: "LaTeX 工程" }).click();
+    await page.waitForFunction(() => Boolean(document.querySelector(".overleaf-pdf-object, .overleaf-a4-paper")));
+    await fs.mkdir(path.join("output", "verification", "ui"), { recursive: true });
+    await page.screenshot({ path: path.join("output", "verification", "ui", "check-overleaf-workbench.png"), fullPage: false });
     await page.locator('input[accept=".tex"]').setInputFiles({
-      name: "test.tex", mimeType: "text/plain", buffer: Buffer.from("Original source")
+      name: "test.tex", mimeType: "text/plain", buffer: Buffer.from("\\documentclass{article}\n\\begin{document}\nOriginal source\n\\end{document}")
     });
+    await page.locator(".overleaf-path-pill").filter({ hasText: "test.tex" }).waitFor();
     const source = page.getByLabel("LaTeX 源码");
-    await source.fill("Updated source");
-    await page.getByRole("button", {name: "画像与建议"}).click();
-    await page.getByRole("button", {name: "LaTeX 工程"}).click();
-    assert.equal(await source.inputValue(), "Updated source");
+    await source.fill("\\documentclass{article}\n\\begin{document}\nUpdated source\n\\end{document}");
+    await page.getByRole("tab", { name: "画像与建议" }).click();
+    await page.getByRole("tab", { name: "LaTeX 工程" }).click();
+    assert.ok((await source.inputValue()).includes("Updated source"));
+    await page.getByRole("button", { name: "编译 PDF" }).click();
+    await page.waitForFunction(() => Boolean(document.querySelector(".overleaf-pdf-object, .overleaf-a4-paper")));
     const download = page.waitForEvent("download");
-    await page.getByRole("button", {name: "下载工程"}).click();
+    await page.getByRole("button", { name: "下载工程" }).click();
     const zip = await JSZip.loadAsync(await fs.readFile(await (await download).path()));
-    assert.equal(await zip.file("test.tex").async("string"), "Updated source");
-    console.log("简历工作台验证通过：纯手填可分析、键入不调用模型、显式生成推荐、编辑后使用最新文本、清空身份字段、DOCX 段落/表格提取、旧 DOC 提示。");
+    assert.ok((await zip.file("test.tex").async("string")).includes("Updated source"));
+    console.log("简历工作台验证通过：纯手填可分析、键入不调用模型、显式生成推荐、编辑后使用最新文本、清空身份字段、DOCX 提取、旧 DOC 提示、LaTeX 工程编辑编译与打包。");
   } finally {
     await browser?.close();
     if (child.exitCode === null) { const exited = once(child, "exit"); child.kill(); await exited; }

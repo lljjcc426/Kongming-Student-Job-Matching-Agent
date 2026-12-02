@@ -10,6 +10,7 @@ import { resolveModelConnection } from "./modelProvider.js";
 import { runArkCompletion } from "./arkCore.js";
 import { runOcrRequest } from "./ocrCore.js";
 import { runJobKnowledgeSearch, runJobKnowledgeStatus } from "./jobKnowledgeCore.js";
+import { runLatexCompile } from "./latexCore.js";
 
 const DIST_PATH = fileURLToPath(new URL("../dist/", import.meta.url));
 
@@ -31,7 +32,14 @@ export function createApp({ distPath = DIST_PATH } = {}) {
   });
   api.use(monitorApiRequest);
   api.all("/memory", express.json({ limit: "2mb" }), handleMemoryRequest);
-  api.use(express.json({ limit: "8mb" }));
+  const defaultJson = express.json({ limit: "8mb" });
+  const latexJson = express.json({ limit: "12mb" });
+  api.use((request, response, next) => {
+    if (request.path === "/latex/compile" && request.method === "POST") {
+      return latexJson(request, response, next);
+    }
+    return defaultJson(request, response, next);
+  });
   api.get("/health", (_request, response) => response.json({ ok: true }));
   api.use((request, response, next) => {
     const account = authorizeRequest(request, response);
@@ -54,6 +62,10 @@ export function createApp({ distPath = DIST_PATH } = {}) {
     const result = await runOcrRequest(request.body || {}, { allowLocal: true });
     response.status(result.status).json(result.payload);
   });
+  api.post("/latex/compile", async (request, response) => {
+    const result = await runLatexCompile(request.body || {});
+    response.status(result.status).json(result.payload);
+  });
   api.get(["/jobs/search", "/jobs/status"], async (_request, response) => {
     const result = await runJobKnowledgeStatus({ allowLocal: allowLocalJobs });
     response.status(result.status).json(result.payload);
@@ -62,7 +74,7 @@ export function createApp({ distPath = DIST_PATH } = {}) {
     const result = await runJobKnowledgeSearch(request.body || {}, { allowLocal: allowLocalJobs });
     response.status(result.status).json(result.payload);
   });
-  api.all(["/tts", "/ark", "/ocr", "/jobs/search", "/jobs/status", "/health"], (_request, response) => {
+  api.all(["/tts", "/ark", "/ocr", "/latex/compile", "/jobs/search", "/jobs/status", "/health"], (_request, response) => {
     response.status(405).json({ ok: false, error: "请求方法不支持。" });
   });
   api.use((_request, response) => response.status(404).json({ ok: false, error: "接口不存在。" }));

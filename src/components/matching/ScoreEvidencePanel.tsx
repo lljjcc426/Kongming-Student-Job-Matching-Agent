@@ -1,4 +1,5 @@
 import type { MatchResult } from "../../matchEngine";
+import { StatusBadge } from "../lumina/GlassPrimitives";
 
 type ScoreEvidencePanelProps = {
   result: MatchResult;
@@ -9,62 +10,57 @@ export default function ScoreEvidencePanel({ result }: ScoreEvidencePanelProps) 
 
   return (
     <section className="score-evidence-panel" aria-labelledby="score-evidence-title" data-testid="score-evidence-panel">
-      <div className="score-method-card">
+      <div className="score-method-head">
         <div>
-          <span>Evidence-based score · {result.scoreExplanation.methodVersion}</span>
-          <h3 id="score-evidence-title">岗位匹配解释证据</h3>
-          <p>{result.scoreExplanation.note}</p>
+          <span className="studio-eyebrow">EVIDENCE · {result.scoreExplanation.methodVersion}</span>
+          <h3 id="score-evidence-title" style={{ margin: "2px 0 4px", fontSize: 15 }}>五维评分与简历引用</h3>
+          <p style={{ margin: 0, fontSize: 12, color: "var(--ink-secondary)" }}>
+            能力覆盖 {result.scoreExplanation.evidenceCoverage}% · 引用 {result.scoreExplanation.usedEvidenceCount} 条简历原文证据
+          </p>
         </div>
-        <div className="score-method-total">
-          <strong>{result.total}</strong>
-          <span>总分</span>
-        </div>
-        <code>{result.scoreExplanation.formula}</code>
-        <div className="score-method-meta">
-          <span>能力证据覆盖 {result.scoreExplanation.evidenceCoverage}%</span>
-          <span>引用 {result.scoreExplanation.usedEvidenceCount} 条证据</span>
-          <span>总权重 100%</span>
-        </div>
+        <StatusBadge tone={result.total >= 82 ? "success" : result.total >= 68 ? "info" : "warning"}>
+          总分 {result.total}
+        </StatusBadge>
       </div>
 
       <div className="dimension-evidence-list">
         {result.dimensions.map((dimension) => {
-          const citedEvidence = dimension.evidenceIds
-            .map((id) => evidenceById.get(id))
-            .filter(Boolean)
-            .slice(0, 4);
+          const cited = dimension.evidenceIds.map((id) => evidenceById.get(id)).filter(Boolean).slice(0, 3);
+          const tone = dimension.score >= 82 ? "strong" : dimension.score >= 68 ? "medium" : "weak";
           return (
-            <details key={dimension.id} className={`dimension-evidence-card ${dimension.score >= 82 ? "strong" : dimension.score >= 68 ? "medium" : "weak"}`} open={dimension.id === "ability"}>
+            <details key={dimension.id} className={`dimension-evidence-card ${tone}`} open={dimension.id === "ability"}>
               <summary>
                 <div>
-                  <span>{dimension.name} · 权重 {dimension.weight}% · 置信度 {dimension.confidence}</span>
-                  <strong>{dimension.description}</strong>
+                  <span style={{ fontSize: 11, color: "var(--ink-tertiary)" }}>
+                    {dimension.name} · 权重 {dimension.weight}% · 置信度 {dimension.confidence}
+                  </span>
+                  <strong style={{ display: "block", fontSize: 13 }}>{dimension.description}</strong>
                 </div>
-                <b>{dimension.score}<small>贡献 {dimension.contribution} 分</small></b>
+                <b className="tabular">{dimension.score} 分<small> · 贡献 {dimension.contribution}</small></b>
               </summary>
               <div className="dimension-evidence-body">
-                <code>{dimension.formula} = {dimension.score}</code>
-                <div className="factor-evidence-list">
-                  {dimension.factors.map((factor) => (
-                    <article key={factor.label}>
-                      <div>
-                        <strong>{factor.label}</strong>
-                        <span>{factor.score} 分 × {factor.weight}% = {factor.contribution}</span>
-                      </div>
-                      <div className="factor-score-track"><i style={{ width: `${factor.score}%` }} /></div>
-                      <p>{factor.explanation}</p>
-                    </article>
-                  ))}
-                </div>
-                <div className="dimension-citations">
-                  <h4>本维度引用</h4>
-                  {citedEvidence.length ? citedEvidence.map((item) => (
-                    <blockquote key={item!.id}>
-                      <span>{item!.label}</span>
-                      “{item!.text}”
-                    </blockquote>
-                  )) : <p>本维度没有可引用的简历证据，得分仅来自明确偏好字段或为 0。</p>}
-                </div>
+                {dimension.factors.map((factor) => (
+                  <div key={factor.label} className="factor-row">
+                    <div className="factor-row-top">
+                      <strong>{factor.label}</strong>
+                      <span className="tabular">{factor.score} 分 × {factor.weight}% = {factor.contribution}</span>
+                    </div>
+                    <div className="factor-score-track"><i style={{ width: `${factor.score}%` }} /></div>
+                    <p>{factor.explanation}</p>
+                  </div>
+                ))}
+                {cited.length ? (
+                  <div className="dimension-citations">
+                    {cited.map((item) => (
+                      <blockquote key={item!.id}>
+                        <span>{item!.label}</span>
+                        “{item!.text}”
+                      </blockquote>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="studio-muted-hint" style={{ margin: "6px 0 0" }}>暂无可直接引用的简历条目。</p>
+                )}
               </div>
             </details>
           );

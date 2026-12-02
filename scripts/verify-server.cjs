@@ -70,7 +70,48 @@ async function main() {
       method: "POST", headers: { "Content-Type": "application/json", Cookie: cookie }, body: JSON.stringify({ task: "invalid-task" }),
     });
     assert.equal(validation.status, 400);
-    console.log("生产 HTTP 服务验证通过：API 路由、SPA 刷新、媒体分段、私有文件隔离、请求错误处理。");
+
+    // 验证 /api/latex/compile 鉴权、路径安全校验与实时编译/降级边界
+    assert.equal((await fetch(`${base}/api/latex/compile`, { method: "POST" })).status, 401);
+    assert.equal((await fetch(`${base}/api/latex/compile`, { headers: { Cookie: cookie } })).status, 405);
+    const badPath = await fetch(`${base}/api/latex/compile`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: cookie },
+      body: JSON.stringify({ entry: "../evil.tex", files: [{ path: "../evil.tex", content: "hi" }] }),
+    });
+    assert.ok([400, 501].includes(badPath.status), `unexpected status for badPath: ${badPath.status}`);
+
+    const latexCompile = await fetch(`${base}/api/latex/compile`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: cookie },
+      body: JSON.stringify({
+        entry: "main.tex",
+        files: [
+          { path: "main.tex", content: "\\documentclass{article}\\begin{document}\\input{sections/intro}\\end{document}" },
+          { path: "sections/intro.tex", content: "Kongming LaTeX Compile Fixture" },
+        ],
+      }),
+    });
+    const latexBody = await latexCompile.json();
+    if (latexCompile.status === 200) {
+      assert.equal(latexBody.ok, true);
+      assert.equal(latexBody.available, true);
+      assert.ok(Buffer.from(latexBody.pdfBase64, "base64").subarray(0, 5).toString("ascii") === "%PDF-");
+      const brokenTex = await fetch(`${base}/api/latex/compile`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Cookie: cookie },
+        body: JSON.stringify({
+          entry: "main.tex",
+          files: [{ path: "main.tex", content: "\\documentclass{article}\\begin{document}\\undefinedcmd{\\end{document}" }],
+        }),
+      });
+      assert.equal(brokenTex.status, 422);
+    } else {
+      assert.equal(latexCompile.status, 501);
+      assert.equal(latexBody.available, false);
+    }
+
+    console.log("生产 HTTP 服务验证通过：API 路由、SPA 刷新、媒体分段、私有文件隔离、LaTeX 编译及请求错误处理。");
   } finally {
     await new Promise((resolve) => server.close(resolve));
     closeAgentMemoryStore();
