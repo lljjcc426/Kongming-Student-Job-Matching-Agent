@@ -737,7 +737,7 @@ def _bm25_scores(query_tokens, lexical_index, candidate_ids):
         tokens = tokens_by_id.get(job_id, [])
         if not tokens:
             continue
-        term_frequency = Counter(tokens)
+        term_frequency = tokens if isinstance(tokens, Counter) else Counter(tokens)
         document_length = document_lengths.get(job_id, len(tokens))
         score = 0.0
         for token, query_count in query_frequency.items():
@@ -815,14 +815,8 @@ def _normalize_search_queries(body):
     return primary_query, queries
 
 
-class JobKnowledgeBase:
+class SearchResultCache:
     def __init__(self):
-        self.index = None
-        self.qdrant_client = None
-        self.catalog = {}
-        self.lexical_index = None
-        self.manifest = None
-        self.loaded_at = None
         self.search_cache = OrderedDict()
         self.cache_hits = 0
         self.cache_misses = 0
@@ -838,10 +832,6 @@ class JobKnowledgeBase:
             minimum=0,
             maximum=86400,
         )
-        self.reranker = None
-        self.reranker_error = None
-        self.reranker_loaded_model = None
-        self.reranker_loaded_source = None
 
     def _cache_status(self):
         return {
@@ -855,6 +845,48 @@ class JobKnowledgeBase:
             "hits": self.cache_hits,
             "misses": self.cache_misses,
         }
+
+    def _cache_get(self, cache_key):
+        if self.cache_max_entries <= 0 or self.cache_ttl_seconds <= 0:
+            return None, 0
+        cached = self.search_cache.get(cache_key)
+        if cached is None:
+            self.cache_misses += 1
+            return None, 0
+        cached_at, response = cached
+        age_seconds = time.monotonic() - cached_at
+        if age_seconds > self.cache_ttl_seconds:
+            self.search_cache.pop(cache_key, None)
+            self.cache_misses += 1
+            return None, 0
+        self.search_cache.move_to_end(cache_key)
+        self.cache_hits += 1
+        return copy.deepcopy(response), round(age_seconds * 1000, 2)
+
+    def _cache_put(self, cache_key, response):
+        if self.cache_max_entries <= 0 or self.cache_ttl_seconds <= 0:
+            return
+        self.search_cache[cache_key] = (
+            time.monotonic(),
+            copy.deepcopy(response),
+        )
+        self.search_cache.move_to_end(cache_key)
+        while len(self.search_cache) > self.cache_max_entries:
+            self.search_cache.popitem(last=False)
+
+class JobKnowledgeBase(SearchResultCache):
+    def __init__(self):
+        super().__init__()
+        self.index = None
+        self.qdrant_client = None
+        self.catalog = {}
+        self.lexical_index = None
+        self.manifest = None
+        self.loaded_at = None
+        self.reranker = None
+        self.reranker_error = None
+        self.reranker_loaded_model = None
+        self.reranker_loaded_source = None
 
     def _reranker_status(self):
         model_path = _reranker_model_path()
@@ -905,34 +937,6 @@ class JobKnowledgeBase:
                 separators=(",", ":"),
             ).encode("utf-8")
         ).hexdigest()
-
-    def _cache_get(self, cache_key):
-        if self.cache_max_entries <= 0 or self.cache_ttl_seconds <= 0:
-            return None, 0
-        cached = self.search_cache.get(cache_key)
-        if cached is None:
-            self.cache_misses += 1
-            return None, 0
-        cached_at, response = cached
-        age_seconds = time.monotonic() - cached_at
-        if age_seconds > self.cache_ttl_seconds:
-            self.search_cache.pop(cache_key, None)
-            self.cache_misses += 1
-            return None, 0
-        self.search_cache.move_to_end(cache_key)
-        self.cache_hits += 1
-        return copy.deepcopy(response), round(age_seconds * 1000, 2)
-
-    def _cache_put(self, cache_key, response):
-        if self.cache_max_entries <= 0 or self.cache_ttl_seconds <= 0:
-            return
-        self.search_cache[cache_key] = (
-            time.monotonic(),
-            copy.deepcopy(response),
-        )
-        self.search_cache.move_to_end(cache_key)
-        while len(self.search_cache) > self.cache_max_entries:
-            self.search_cache.popitem(last=False)
 
     def _load_reranker(self):
         if self.reranker is not None:
@@ -1588,6 +1592,9 @@ class LexicalJobKnowledgeBase:
         root = _index_root()
         self.version = _read_json(root / "active-index.json")["version_id"]
         self.index = _read_json(root / "versions" / self.version / "lexical-index.json")
+        terms = self.index["tokens_by_id"]
+        for key, tokens in terms.items():
+            terms[key] = Counter(tokens)
         self.jobs = {job["id"]: job for job in _load_records(_data_path())}
 
     def status(self):

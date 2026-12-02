@@ -1,10 +1,11 @@
+import { memo } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
-export default function ModelInsightMarkdown({ content }: { content: string }) {
+export default memo(function ModelInsightMarkdown({ content, className = "model-insight-markdown" }: { content: string; className?: string }) {
   return (
-    <div className="model-insight-markdown">
+    <div className={className}>
       <ReactMarkdown remarkPlugins={[remarkGfm]}>{content}</ReactMarkdown>
     </div>
   );
-}
+});

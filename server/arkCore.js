@@ -141,7 +141,7 @@ const buildTextPrompt = (body) => {
       "你是一个面向学生求职准备的模拟面试评估智能体。",
       "请基于目标岗位和候选人的回答，输出结构化、克制、可执行的反馈。",
       "输出包含：总体评分、回答亮点、主要风险、下一轮改进建议。",
-      `目标岗位：${JSON.stringify(job, null, 2)}`,
+      `目标岗位：${JSON.stringify(job)}`,
       `候选人回答：${asText(body.interviewAnswer, MAX_INTERVIEW_CHARS)}`,
     ].join("\n\n");
   }
@@ -217,7 +217,7 @@ const buildTextPrompt = (body) => {
       "8. 不要返回完全相同的岗位标题；实习岗位和正式岗位可以分别保留。",
       "9. 不要输出企业名单或招聘链接；企业入口由后续搜索智能体根据岗位标题、方向和关键词实时检索。",
       "10. companyScenario 只描述岗位常见组织场景，不要写具体企业名，不要默认推荐单一行业企业。",
-      `简历结构：${JSON.stringify(body.resumeProfile || {}, null, 2)}`,
+      `简历结构：${JSON.stringify(body.resumeProfile || {})}`,
       `简历文本：${asText(body.resumeText, MAX_RESUME_CHARS)}`,
       `目标 JD：${asText(body.jdText, 5000)}`,
     ].join("\n\n");
@@ -238,7 +238,7 @@ const buildTextPrompt = (body) => {
       "7. companyScenario 只描述岗位常见组织场景，不要写具体企业名，不要默认推荐单一行业企业。",
       `岗位名称：${asText(body.jobTitle, 120)}`,
       `岗位 JD：${asText(body.jdText, 5000)}`,
-      `简历结构：${JSON.stringify(body.resumeProfile || {}, null, 2)}`,
+      `简历结构：${JSON.stringify(body.resumeProfile || {})}`,
       `简历文本：${asText(body.resumeText, MAX_RESUME_CHARS)}`,
     ].join("\n\n");
   }
@@ -252,8 +252,8 @@ const buildTextPrompt = (body) => {
     "3. 列出3条简历优化动作。",
     "4. 列出2个模拟面试追问。",
     "5. 不承诺真实筛选结果，不使用夸张或不专业表达。",
-    `目标岗位：${JSON.stringify(job, null, 2)}`,
-    `本地规则评分：${JSON.stringify(match, null, 2)}`,
+    `目标岗位：${JSON.stringify(job)}`,
+    `本地规则评分：${JSON.stringify(match)}`,
     `简历文本：${asText(body.resumeText, MAX_RESUME_CHARS)}`,
   ].join("\n\n");
 };
@@ -363,7 +363,7 @@ const attachRecruitingLinks = async (content, task) => {
     }
   });
 
-  return JSON.stringify(Array.isArray(parsed) ? jobs : jobs[0], null, 2);
+  return JSON.stringify(Array.isArray(parsed) ? jobs : jobs[0]);
 };
 
 export async function runArkCompletion(body) {

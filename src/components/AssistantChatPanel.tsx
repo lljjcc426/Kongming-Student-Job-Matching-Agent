@@ -1,7 +1,6 @@
 import { ArrowUp, Bot, Database, Mic, ThumbsDown, ThumbsUp, Trash2 } from "./shared/KongmingIcons";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import ReactMarkdown from "react-markdown";
-import remarkGfm from "remark-gfm";
+import ModelInsightMarkdown from "./model/ModelInsightMarkdown";
 import type { RefObject } from "react";
 import type {
   AgentFeedback,
@@ -46,14 +45,6 @@ const statusText: Record<AssistantChatStatus, string> = {
   ready: "在线分析中",
   error: "需要重试",
 };
-
-function AssistantMarkdownMessage({ content }: { content: string }) {
-  return (
-    <div className="assistant-markdown-message">
-      <ReactMarkdown remarkPlugins={[remarkGfm]}>{content}</ReactMarkdown>
-    </div>
-  );
-}
 
 export default function AssistantChatPanel({
   messages,
@@ -182,7 +173,7 @@ export default function AssistantChatPanel({
               )}
               {message.role === "assistant" ? (
                 <div className="assistant-message-content">
-                  <AssistantMarkdownMessage content={message.content} />
+                  <ModelInsightMarkdown className="assistant-markdown-message" content={message.content} />
                   <div className="assistant-feedback-row" aria-label="评价这条回答">
                     <span>这条建议是否有帮助？</span>
                     <button

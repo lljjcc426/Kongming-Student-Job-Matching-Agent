@@ -8,7 +8,7 @@ const port = Number(process.env.PORT || 3000);
 initializeAgentMemoryStore();
 const server = createApp().listen(port, host, () => {
   console.info(`[http] listening on http://${host}:${server.address().port}`);
-  if (process.env.JOB_RAG_DATA_PATH && process.env.JOB_RAG_SKIP_WARMUP !== "true") {
+  if (process.env.JOB_RAG_BACKEND !== "remote" && process.env.JOB_RAG_DATA_PATH && process.env.JOB_RAG_SKIP_WARMUP !== "true") {
     warmLocalJobKnowledge().catch(() => console.warn("[job-rag] 岗位知识库预热失败"));
   }
 });
