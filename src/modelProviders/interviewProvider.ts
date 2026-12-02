@@ -30,34 +30,10 @@ export interface InterviewModelProvider {
   generateFeedback(input: InterviewModelInput): Promise<InterviewFeedbackReport>;
 }
 
-const interviewRulesOf = (type: InterviewType) => {
-  if (type === "技术面") {
-    return [
-      "当前模式：技术面。必须明显区别于综合面和 HR 面。",
-      "核心目标：验证学生是否真的理解技术/专业内容，是否具备工程落地、问题定位和方案表达能力。",
-      "优先追问：技术选型依据、方案结构、数据/接口/工具链、调试排障、性能或稳定性、边界条件、上线交付、复盘改进。",
-      "追问风格：要求学生讲清楚“为什么这样做、还有什么替代方案、如何验证有效、遇到异常如何定位”。",
-      "禁止偏移：不要长时间问求职动机、价值观、稳定性、泛泛团队协作；除非学生回答与技术交付直接相关。",
-    ].join("\n");
-  }
-
-  if (type === "HR面") {
-    return [
-      "当前模式：HR 面。必须明显区别于综合面，不能只问岗位匹配和经历贡献。",
-      "核心目标：判断学生的求职动机是否真实、岗位认知是否充分、职业目标是否稳定、沟通协作和压力应对是否成熟。",
-      "优先追问：为什么选择该岗位/行业、为什么选择当前城市或组织类型、职业规划、稳定性、价值观匹配、冲突处理、压力应对、失败复盘、团队协作、期望管理。",
-      "追问风格：围绕真实情境观察一致性和成熟度；可以追问“当时怎么沟通、你怎么看待对方立场、如果重来会怎么做”。",
-      "禁止偏移：不要深挖代码实现、技术细节或项目架构；不要把 HR 面变成技术评审，也不要只重复综合面的岗位匹配问题。",
-    ].join("\n");
-  }
-
-  return [
-    "当前模式：综合面。必须明显区别于 HR 面：不是单纯考察性格、价值观和稳定性，而是围绕目标岗位做整体适配判断。",
-    "核心目标：验证学生的简历经历是否真实、能力能否迁移到目标岗位、岗位动机是否与经历形成闭环。",
-    "优先追问：自我介绍、目标岗位理解、简历中的项目/实习/校园经历、个人贡献、结果证据、能力迁移、学习能力、岗位适配短板。",
-    "追问风格：从学生回答中抽取一个经历证据继续追问，要求说明“做了什么、为什么做、结果如何、和岗位有什么关系”。",
-    "禁止偏移：不要像技术面一样连续深挖底层实现；也不要像 HR 面一样集中问稳定性、价值观、压力承受或薪酬期待。",
-  ].join("\n");
+const interviewFocus = {
+  技术面: "可从实现细节、取舍或验证方法切入。",
+  HR面: "可从动机、协作或沟通经历切入。",
+  综合面: "可从经历、个人贡献或岗位适配切入。",
 };
 
 const groundedQuestionSeed = (
@@ -148,13 +124,7 @@ export class RemoteInterviewProvider implements InterviewModelProvider {
       selectedSources,
       input.grounding,
     );
-    const latestStudent = [...input.messages].reverse().find((message) => message.role === "student")?.content;
-    if (decision.integrityRisk) {
-      return { question: fallbackQuestion, decision };
-    }
-    if (!latestStudent && input.currentRound <= 1 && !selectedSources.length && !memoryReferences.length) {
-      return { question: fallbackQuestion, decision };
-    }
+    if (decision.integrityRisk) return { question: fallbackQuestion, decision };
 
     const response = await callArkAgent(
       {
@@ -163,16 +133,16 @@ export class RemoteInterviewProvider implements InterviewModelProvider {
           "你是一名专业、克制、真实的 AI 面试官。请只输出面试官下一句话。",
           "每次只问一个问题；学生回答后优先基于回答内容追问，不要生硬跳题。",
           "如果回答过短，要求学生举例说明；如果回答有漏洞，温和指出并追问。",
-          "三种面试模式必须有明显差异，不能用同一套通用问题套用所有模式。",
+          "结合学生本轮回答灵活选取切入点，可调整追问角度和措辞。",
           `目标岗位：${input.jobTarget?.title || "目标岗位待确认"}`,
           `岗位方向：${input.jobTarget?.track || "综合能力"}`,
           `面试类型：${input.interviewType}`,
-          `面试模式规则：\n${interviewRulesOf(input.interviewType)}`,
+          `面试侧重点：${interviewFocus[input.interviewType]}`,
           `岗位胜任力模型：${decision.modelName}`,
           `本轮考察维度：${decision.targetCompetencyName}`,
           `追问策略：${decision.strategy}`,
           `决策理由：${decision.rationale}`,
-          `必须保持的问题核心：${decision.questionSeed}`,
+          `可选问题线索：${decision.questionSeed}`,
           `上一回答结构化评估：${JSON.stringify(decision.previousAssessment, null, 2)}`,
           `一致性核验信号：${JSON.stringify(decision.integrityRisk, null, 2)}`,
           "如存在一致性核验信号，必须围绕该信号核对事实口径；使用中性措辞，不得直接指责候选人撒谎。",
@@ -180,7 +150,7 @@ export class RemoteInterviewProvider implements InterviewModelProvider {
           `本轮RAG岗位依据（只能基于这些内容，不得编造）：${JSON.stringify(selectedSources, null, 2)}`,
           `相关历史面试记忆（用于复测短板，不得当作候选人本轮已证明的能力）：${JSON.stringify(memoryReferences, null, 2)}`,
           `用户长期偏好与纠正（只用于尊重偏好，不得直接计分）：${JSON.stringify(input.grounding?.userNotes ?? [], null, 2)}`,
-          "接地规则：问题要体现岗位依据或历史复测目标，但不要向候选人朗读检索分数、内部记忆ID和数据库字段；历史结论必须通过本轮回答重新验证。",
+          "接地规则：可按需参考岗位依据或历史复测目标，但不要向候选人朗读检索分数、内部记忆ID和数据库字段；历史结论必须通过本轮回答重新验证。",
           `当前轮次：${input.currentRound}`,
           `简历摘要：${input.resumeSummary || "暂无结构化摘要，请围绕通用项目经历和职业动机提问。"}`,
           `历史对话：${JSON.stringify(input.messages.slice(-10), null, 2)}`,
@@ -248,7 +218,7 @@ export class RemoteInterviewProvider implements InterviewModelProvider {
           "如存在历史面试，只能描述本次相对历史短板是否获得新证据；不得在缺少同维度证据时声称能力提升。",
           `目标岗位：${input.jobTarget?.title || "目标岗位待确认"}`,
           `面试类型：${input.interviewType}`,
-          `面试模式规则：\n${interviewRulesOf(input.interviewType)}`,
+          `面试侧重点：${interviewFocus[input.interviewType]}`,
           `简历摘要：${input.resumeSummary || "暂无"}`,
           `面试记录：${JSON.stringify(input.turns, null, 2)}`,
         ].join("\n\n"),

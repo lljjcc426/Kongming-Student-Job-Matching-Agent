@@ -219,6 +219,9 @@ const openDatabase = () => {
   if (!interviewColumns.has("dimensions_json")) {
     database.exec("ALTER TABLE agent_interview_memories ADD COLUMN dimensions_json TEXT NOT NULL DEFAULT '[]';");
   }
+  if (!interviewColumns.has("review_json")) {
+    database.exec("ALTER TABLE agent_interview_memories ADD COLUMN review_json TEXT NOT NULL DEFAULT '{}';");
+  }
   migrateAdminConsole(database);
   // Revoke sessions issued for the former shared demo account.
   database.prepare("DELETE FROM agent_sessions WHERE user_id = ?").run(DEMO_USER_ID);
@@ -361,7 +364,7 @@ const listFeedback = (db, userId, limit = 20) =>
     LIMIT ?
   `).all(userId, limit).reverse();
 
-const listInterviewMemories = (db, userId, limit = 12) =>
+const listInterviewMemories = (db, userId, limit = 12, includeReview = false) =>
   db.prepare(`
     SELECT interview_id AS id, job_id AS jobId, job_title AS jobTitle,
            model_track AS modelTrack, interview_type AS interviewType,
@@ -370,6 +373,7 @@ const listInterviewMemories = (db, userId, limit = 12) =>
            coverage_score AS coverageScore, integrity_score AS integrityScore,
            evidence_stats_json AS evidenceStatsJson,
            dimensions_json AS dimensionsJson, summary,
+           ${includeReview ? "review_json" : "NULL"} AS reviewJson,
            weak_dimensions_json AS weakDimensionsJson, created_at AS createdAt
     FROM agent_interview_memories
     WHERE user_id = ?
@@ -395,6 +399,7 @@ const listInterviewMemories = (db, userId, limit = 12) =>
     dimensions: parseJson(item.dimensionsJson, []),
     summary: item.summary,
     weakDimensions: parseJson(item.weakDimensionsJson, []),
+    ...(includeReview ? { review: parseJson(item.reviewJson, {}) } : {}),
     createdAt: item.createdAt,
   })).reverse();
 
@@ -823,6 +828,13 @@ const sanitizeInterviewMemory = (value) => {
     integrityScore: clampScore(report.integrityEvaluation?.score),
     evidenceStatsJson,
     dimensionsJson,
+    reviewJson: JSON.stringify({
+      turns: (Array.isArray(value.turns) ? value.turns : []).slice(0, 30).map(turn => ({
+        question: String(turn?.question ?? "").slice(0, 2000),
+        answer: String(turn?.answer ?? "").slice(0, 8000),
+      })),
+      improvements: (Array.isArray(report.improvements) ? report.improvements : []).slice(0, 8).map(item => String(item).slice(0, 800)),
+    }),
     summary,
     weakDimensionsJson,
   };
@@ -839,8 +851,8 @@ const saveInterviewMemory = (db, userId, body) => {
     INSERT INTO agent_interview_memories (
       user_id, interview_id, job_id, job_title, model_track, interview_type,
       report_kind, overall_score, confidence_score, coverage_score, integrity_score,
-      evidence_stats_json, dimensions_json, summary, weak_dimensions_json, created_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      evidence_stats_json, dimensions_json, summary, weak_dimensions_json, created_at, review_json
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT(user_id, interview_id) DO UPDATE SET
       job_id = excluded.job_id,
       job_title = excluded.job_title,
@@ -854,6 +866,7 @@ const saveInterviewMemory = (db, userId, body) => {
       evidence_stats_json = excluded.evidence_stats_json,
       dimensions_json = excluded.dimensions_json,
       summary = excluded.summary,
+      review_json = excluded.review_json,
       weak_dimensions_json = excluded.weak_dimensions_json
   `).run(
     userId,
@@ -872,6 +885,7 @@ const saveInterviewMemory = (db, userId, body) => {
     interview.summary,
     interview.weakDimensionsJson,
     createdAt,
+    interview.reviewJson,
   );
   db.prepare(`
     DELETE FROM agent_interview_memories
@@ -1016,6 +1030,9 @@ export const runAgentMemoryRequest = async (body = {}, requestContext = {}) => {
     }
     if (body.action === "save-interview") {
       return saveInterviewMemory(db, userId, body);
+    }
+    if (body.action === "interview-history") {
+      return { status: 200, payload: { ok: true, interviews: listInterviewMemories(db, userId, 20, true).reverse() } };
     }
     if (body.action === "load-growth") {
       return { status: 200, payload: growthPlanPayload(db, userId) };

@@ -529,7 +529,7 @@ async function main() {
   await page.screenshot({ path: screenshotPaths.growth, fullPage: false });
 
   await page.locator(".app-nav > div button").nth(5).click();
-  await page.waitForSelector(".particle-galaxy-core canvas", { timeout: 8000 });
+  await page.waitForSelector(".assistant-chat-panel", { timeout: 8000 });
   const assistantPage = await page.locator(".ai-assistant-page").count();
   const chatPanel = await page.locator(".assistant-chat-panel").count();
   const chatComposer = await page.locator(".assistant-chat-panel textarea[aria-label='AI 助手输入']").count();
@@ -793,8 +793,8 @@ async function main() {
   if (composerIconButtons !== 2 || composerButtonText.join("").trim() !== "") {
     throw new Error(`Expected two icon-only composer buttons, found count=${composerIconButtons}, text=${composerButtonText.join("|")}`);
   }
-  if (assistantGalaxy !== 1 || galaxyCanvas !== 1 || galaxyLabel !== 1) {
-    throw new Error(`Expected Three.js assistant galaxy visual, found galaxy=${assistantGalaxy}, canvas=${galaxyCanvas}, label=${galaxyLabel}`);
+  if (assistantGalaxy !== 0 || galaxyCanvas !== 0 || galaxyLabel !== 0) {
+    throw new Error(`Expected chat-only assistant page, found galaxy=${assistantGalaxy}, canvas=${galaxyCanvas}, label=${galaxyLabel}`);
   }
   if (!chatPanelRadius || chatPanelRadius === "0px") {
     throw new Error(`Expected rounded assistant chat panel, found radius=${chatPanelRadius}`);

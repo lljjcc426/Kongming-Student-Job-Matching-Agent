@@ -87,6 +87,7 @@ async function main() {
       userId,
       interview: {
         interviewId: "interview-memory-001",
+        turns: [{ question: "怎么验证效果？", answer: "用留出集比较。" }],
         jobId: "llm-algorithm-intern",
         jobTitle: "大模型算法实习生",
         interviewType: "技术面",
@@ -121,6 +122,8 @@ async function main() {
     assert.equal(savedInterview.payload.memory.interviews[0].dimensions.length, 3);
 
     closeAgentMemoryStore();
+    const archive = await runAgentMemoryRequest({ action: "interview-history", userId });
+    assert.equal(archive.payload.interviews[0].review.turns[0].answer, "用留出集比较。");
     const restoredInterview = await runAgentMemoryRequest({ action: "load", userId });
     assert.equal(restoredInterview.payload.memory.interviews[0].jobTitle, "大模型算法实习生");
     assert.equal(restoredInterview.payload.memory.interviews[0].reportKind, "formal");

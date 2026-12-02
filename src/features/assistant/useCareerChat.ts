@@ -181,22 +181,15 @@ export function useCareerChat({
       ...(resumeProfile ? { resumeProfile } : {}),
       ...(hasAnalysis ? { targetJob: selectedJob, matchResult } : {}),
     };
-    const persistentMemory = buildAgentMemoryPrompt(
-      memoryRef.current,
-      message,
-      memoryContext,
-    );
     setMessages(history);
     setInput("");
     setStatus("loading");
     setStatusMessage("正在生成回复");
-    void saveAgentMemory(userId, [nextUserMessage], memoryContext)
-      .then((storedMemory) => {
-        memoryRef.current = storedMemory;
-        setMemory(storedMemory);
-        setMemoryStatus("ready");
-      })
-      .catch(() => setMemoryStatus("error"));
+    const storedMemory = await saveAgentMemory(userId, [nextUserMessage], memoryContext).catch(() => {
+      setMemoryStatus("error");
+      return memoryRef.current;
+    });
+    const persistentMemory = buildAgentMemoryPrompt(storedMemory, message, memoryContext);
 
     const response = await callArkAgent(
       {

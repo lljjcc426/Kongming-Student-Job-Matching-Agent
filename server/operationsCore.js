@@ -6,7 +6,7 @@ import { initializeAgentMemoryStore, resolveAgentMemoryPath } from "./agentMemor
 
 let inFlight = 0;
 const startedAt = new Date().toISOString();
-const knownTasks = new Set(["match-analysis", "resume-vision", "resume-structure", "job-recommendations", "jd-analysis", "career-chat", "auth-status", "login", "register", "login-demo", "logout", "recover-account", "load", "save", "clear", "save-feedback", "save-interview", "load-growth", "save-growth"]);
+const knownTasks = new Set(["match-analysis", "resume-vision", "resume-structure", "job-recommendations", "jd-analysis", "career-chat", "auth-status", "login", "register", "login-demo", "logout", "recover-account", "load", "save", "clear", "save-feedback", "save-interview", "interview-history", "load-growth", "save-growth"]);
 
 export function monitorApiRequest(request, response, next) {
   if (request.path === "/health" || request.path.startsWith("/admin")) return next();

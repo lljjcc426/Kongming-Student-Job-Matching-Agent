@@ -43,6 +43,7 @@ export type AgentMemoryContext = {
 
 export type AgentMemoryPromptContext = {
   summary: string;
+  interviewResults: string[];
   relevantMessages: Array<Pick<ChatMessage, "role" | "content">>;
   feedback: Array<Pick<AgentFeedback, "rating" | "correction" | "responseExcerpt">>;
   resumeProfile: Partial<StructuredResume>;
@@ -126,6 +127,7 @@ export const saveInterviewMemory = (userId: string, input: {
   jobId: string;
   jobTitle: string;
   interviewType: InterviewType;
+  turns: Array<{ question: string; answer: string }>;
   report: InterviewFeedbackReport;
 }) => requestMemory(userId, { action: "save-interview", interview: input });
 
@@ -171,6 +173,10 @@ export const buildAgentMemoryPrompt = (
 
   return {
     summary: memory.summary,
+    interviewResults: memory.interviews.slice(-3).reverse().map(record =>
+      [record.createdAt, record.jobTitle, record.interviewType, record.reportKind === "formal" ? "正式报告" : "阶段报告",
+        record.summary, ...record.dimensions.filter(d => d.attempts > 0).map(d => d.name + " " + d.score + "分")].join(" · ")
+    ),
     relevantMessages: [...relevant, ...recent].map(({ role, content }) => ({ role, content })),
     feedback: memory.feedback.slice(-10).map(({ rating, correction, responseExcerpt }) => ({
       rating,
@@ -185,3 +191,17 @@ export const buildAgentMemoryPrompt = (
 };
 
 export const createEmptyAgentMemory = emptyMemory;
+
+export type InterviewReview = InterviewMemoryReference & {
+  review: { turns?: Array<{question: string; answer: string}>; improvements?: string[] };
+};
+
+export async function loadInterviewHistory(userId: string): Promise<InterviewReview[]> {
+  const response = await fetch(memoryEndpoint(), {
+    method: "POST", credentials: "include", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ action: "interview-history", userId }),
+  });
+  const data = await response.json();
+  if (!response.ok || !data.ok) throw new Error("面试记录加载失败");
+  return data.interviews;
+}

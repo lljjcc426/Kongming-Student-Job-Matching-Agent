@@ -12374,3 +12374,12 @@ body:has(.resume-editor-page) {
   width: clamp(80px, 12vh, 132px);
   height: auto;
 }
+
+.ai-assistant-page { grid-template-columns: minmax(0, 1fr); }
+.interview-history-button { margin-inline-start: auto; }
+.interview-history { width: min(640px, 94vw); max-height: 78dvh; overflow: auto; color: #193755; border: 1px solid #c5def2; border-radius: 16px; padding: 20px; }
+.interview-history::backdrop { background: rgb(20 39 63 / 35%); }
+.interview-history header { display: flex; align-items: center; justify-content: space-between; }
+.interview-history details { padding: 14px 0; border-top: 1px solid #dfeafa; overflow-wrap: anywhere; }
+.interview-history summary { cursor: pointer; font-weight: 600; }
+.interview-history details p { white-space: pre-wrap; }

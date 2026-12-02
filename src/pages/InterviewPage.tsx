@@ -21,6 +21,7 @@ import type {
   InterviewTurn,
   InterviewType,
 } from "../types/interview";
+import InterviewHistory from "../components/interview/InterviewHistory";
 import InterviewDots from "../components/interview/InterviewDots";
 import InterviewAssessmentReport from "../components/interview/InterviewAssessmentReport";
 import InterviewExitDialog from "../components/interview/InterviewExitDialog";
@@ -349,6 +350,7 @@ export default function InterviewPage({ userId, job, profile, resumeText, hasAna
         jobTitle: job.title,
         interviewType,
         report,
+        turns: finalTurns.map(({ question, answer }) => ({ question, answer })),
       }).then(() => setInterviewMemoryStatus("saved")).catch(() => setInterviewMemoryStatus("error"));
       setGrowthPlanStatus("saving");
       try {
@@ -407,6 +409,7 @@ export default function InterviewPage({ userId, job, profile, resumeText, hasAna
             <div>
               <h2>AI 模拟面试</h2>
             </div>
+            <InterviewHistory key={userId} userId={userId} />
             <button
               type="button"
               className="primary-action compact-action"
