@@ -1,4 +1,4 @@
-import { ArrowUpRight, CheckCircle2 } from "lucide-react";
+import { ArrowUpRight, CheckCircle2 } from "./KongmingIcons";
 import type { ReactNode } from "react";
 
 export function EmptyState({ title, text }: { title: string; text: string }) {

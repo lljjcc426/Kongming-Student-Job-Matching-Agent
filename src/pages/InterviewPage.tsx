@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowUp, Brain, Code2, Mic, MicOff, RotateCcw, SkipForward, Square, UsersRound, Play } from "lucide-react";
+import { ArrowUp, Brain, Code2, Mic, MicOff, RotateCcw, SkipForward, Square, UsersRound, Play } from "../components/shared/KongmingIcons";
 import type { Job, StudentProfile } from "../data";
 import { getCompetencyModel } from "../features/interview/competencyModels";
 import { createEmptyInterviewGrounding, prepareInterviewGrounding } from "../features/interview/interviewContext";

@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { CheckCircle2, Radar as RadarIcon } from "lucide-react";
+import { CheckCircle2, Radar as RadarIcon } from "./shared/KongmingIcons";
 import {
   PolarAngleAxis,
   PolarGrid,

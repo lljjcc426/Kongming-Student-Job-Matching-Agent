@@ -1,4 +1,4 @@
-import { FileWarning, PlayCircle, ShieldAlert } from "lucide-react";
+import { FileWarning, PlayCircle, ShieldAlert } from "../shared/KongmingIcons";
 import { useEffect, useRef } from "react";
 import type { InterviewSessionEvaluation } from "../../types/interview";
 

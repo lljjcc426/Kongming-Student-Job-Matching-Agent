@@ -1,4 +1,3 @@
-import { faWandMagicSparkles } from "@fortawesome/free-solid-svg-icons";
 import {
   ArrowDownToLine,
   BriefcaseBusiness,
@@ -8,7 +7,7 @@ import {
   Plus,
   Search,
   Trash2,
-} from "lucide-react";
+} from "../components/shared/KongmingIcons";
 import type { RefObject } from "react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { ActivePage, AsyncStatus, JdPipelineStep, PipelineStep } from "../app/types";
@@ -17,7 +16,7 @@ import JobCard from "../components/jobs/JobCard";
 import CareerAbilityGraph from "../components/matching/CareerAbilityGraph";
 import ScoreEvidencePanel from "../components/matching/ScoreEvidencePanel";
 import ModelInsightMarkdown from "../components/model/ModelInsightMarkdown";
-import FontAwesomeShapeIcon from "../components/shared/FontAwesomeShapeIcon";
+import { AiInsight } from "../components/shared/KongmingIcons";
 import { BulletList, EmptyState, InfoBlock, Panel, TagList } from "../components/shared/ContentPrimitives";
 import { JdPipelineStatus, ResumePipelineStatus } from "../components/status/PipelineStatus";
 import ResumeProfileAnalysis from "../components/ResumeProfileAnalysis";
@@ -337,7 +336,7 @@ function InsightColumn({
               onClick={insight.onRunModelAnalysis}
               disabled={insight.modelStatus === "loading" || !resume.hasResume || !match.hasAnalysis}
             >
-              <FontAwesomeShapeIcon icon={faWandMagicSparkles} size={16} />
+              <AiInsight size={16} />
               {insight.modelStatus === "loading" ? "模型分析中" : "模型增强分析"}
             </button>
 
@@ -425,7 +424,7 @@ function InsightColumn({
           <div>
             <EmptyState title="等待分析" text="当前没有简历或岗位输入。上传简历后，这里会生成匹配结论、关键词覆盖、优化动作和投递清单。" />
             <button type="button" className="secondary-action" onClick={insight.onRunModelAnalysis}>
-              <FontAwesomeShapeIcon icon={faWandMagicSparkles} size={16} />
+              <AiInsight size={16} />
               模型增强分析
             </button>
             {insight.modelMessage ? (

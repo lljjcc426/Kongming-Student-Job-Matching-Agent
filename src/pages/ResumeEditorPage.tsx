@@ -1,4 +1,4 @@
-import { BriefcaseBusiness, FilePenLine, FileText, ScanText, Upload } from "lucide-react";
+import { BriefcaseBusiness, FilePenLine, FileText, ScanText, Upload } from "../components/shared/KongmingIcons";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent, type ReactNode } from "react";
 import type { OriginalResumePreview } from "../features/resume/types";
 import type { StructuredResume } from "../modelParsers";

@@ -14,7 +14,7 @@ import {
   Sparkles,
   Target,
   TrendingUp,
-} from "lucide-react";
+} from "../components/shared/KongmingIcons";
 import { useEffect, useMemo, useState } from "react";
 import type { GrowthPlan, GrowthPlanStatus, GrowthStageDays, GrowthTask } from "../features/growth/types";
 import { growthDateAfterDays } from "../features/growth/growthEngine";

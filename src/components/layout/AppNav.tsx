@@ -1,4 +1,4 @@
-import { Bot, BriefcaseBusiness, FilePenLine, FileText, Sprout, LayoutDashboard, UserRound, Video } from "lucide-react";
+import { NavChevron, Bot, BriefcaseBusiness, FilePenLine, FileText, Sprout, LayoutDashboard, UserRound, Video } from "../shared/KongmingIcons";
 import type { ReactNode } from "react";
 import type { ActivePage } from "../../app/types";
 import type { AppIdentity } from "../../features/identity/identityClient";
@@ -46,6 +46,7 @@ export default function AppNav({ activePage, identity, saveState, onChange, onOp
           >
             {item.icon}
             {item.label}
+            <NavChevron className="nav-chevron" />
           </button>
         ))}
       </div>

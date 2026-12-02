@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { ArrowUpRight, BriefcaseBusiness, Check, CheckCircle2, FileSearch, Lightbulb, Radar, UserRound } from "lucide-react";
+import { ArrowUpRight, BriefcaseBusiness, Check, CheckCircle2, FileSearch, Lightbulb, Radar, UserRound } from "../shared/KongmingIcons";
 import gsap from "gsap";
 
 type JobItem = {

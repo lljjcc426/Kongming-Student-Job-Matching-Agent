@@ -1,4 +1,4 @@
-import { ArrowUp, Bot, Database, Mic, ThumbsDown, ThumbsUp, Trash2 } from "lucide-react";
+import { ArrowUp, Bot, Database, Mic, ThumbsDown, ThumbsUp, Trash2 } from "./shared/KongmingIcons";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";

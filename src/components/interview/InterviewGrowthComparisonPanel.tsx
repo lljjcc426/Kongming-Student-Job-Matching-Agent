@@ -1,4 +1,4 @@
-import { ArrowDownRight, ArrowUpRight, History, Minus, Sparkles } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, History, Minus, Sparkles } from "../shared/KongmingIcons";
 import type {
   InterviewDimensionGrowthTrend,
   InterviewFeedbackReport,

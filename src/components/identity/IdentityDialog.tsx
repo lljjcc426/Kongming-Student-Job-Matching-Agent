@@ -1,4 +1,4 @@
-import { ArrowRight, Check, Compass, Copy, Eye, EyeOff, KeyRound, LockKeyhole, LogIn, LogOut, ShieldCheck, UserPlus, UserRound, X } from "lucide-react";
+import { ArrowRight, Check, Compass, Copy, Eye, EyeOff, KeyRound, LockKeyhole, LogIn, LogOut, ShieldCheck, UserPlus, UserRound, X } from "../shared/KongmingIcons";
 import { useEffect, useState } from "react";
 import AuthLayout from "./AuthLayout";
 import type { AppIdentity } from "../../features/identity/identityClient";

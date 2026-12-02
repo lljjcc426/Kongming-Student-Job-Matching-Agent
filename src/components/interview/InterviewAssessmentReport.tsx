@@ -1,4 +1,4 @@
-import { Database, Download, FileCheck2, Fingerprint, History, ShieldCheck, Target, TrendingUp } from "lucide-react";
+import { Database, Download, FileCheck2, Fingerprint, History, ShieldCheck, Target, TrendingUp } from "../shared/KongmingIcons";
 import type { CSSProperties } from "react";
 import {
   PolarAngleAxis,

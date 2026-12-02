@@ -163,8 +163,8 @@ input {
   flex: 0 0 auto;
 }
 
-.app-nav > div button::after {
-  content: "›";
+.app-nav > div button .nav-chevron {
+  pointer-events: none;
   position: absolute;
   right: 16px;
   color: #93c5fd;
@@ -186,8 +186,8 @@ input {
   transform: translateX(2px);
 }
 
-.app-nav > div button:hover::after,
-.app-nav > div button.active::after {
+.app-nav > div button:hover .nav-chevron,
+.app-nav > div button.active .nav-chevron {
   color: #98753c;
   transform: translateX(3px);
 }
@@ -8167,7 +8167,7 @@ input {
     height: 15px;
   }
 
-  .app-nav > div button::after {
+  .app-nav > div button .nav-chevron {
     right: 12px;
     font-size: 20px;
   }
@@ -8301,7 +8301,7 @@ input {
     height: 17px;
   }
 
-  .app-nav > div button::after {
+  .app-nav > div button .nav-chevron {
     display: none;
   }
 
@@ -9743,7 +9743,7 @@ body:has(.resume-editor-page) {
     height: clamp(15px, 1.9dvh, 18px);
   }
 
-  .app-nav > div button::after {
+  .app-nav > div button .nav-chevron {
     right: clamp(10px, 1.2vw, 18px);
     font-size: clamp(18px, 2.5dvh, 24px);
   }
@@ -10016,7 +10016,7 @@ body:has(.resume-editor-page) {
     height: 16px;
   }
 
-  .app-nav > div button::after {
+  .app-nav > div button .nav-chevron {
     display: none;
   }
 
@@ -12383,3 +12383,9 @@ body:has(.resume-editor-page) {
 .interview-history details { padding: 14px 0; border-top: 1px solid #dfeafa; overflow-wrap: anywhere; }
 .interview-history summary { cursor: pointer; font-weight: 600; }
 .interview-history details p { white-space: pre-wrap; }
+
+svg .km-tint { fill: currentColor; opacity: .13; stroke: none; }
+svg .km-accent { fill: #38bdf8; opacity: .28; stroke: none; }
+svg .km-gold { fill: #9e701c; stroke: none; }
+svg .km-gold-s { stroke: #9e701c; }
+svg .km-hi { stroke: #0284c7; }
