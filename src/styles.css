@@ -12362,3 +12362,15 @@ body:has(.resume-editor-page) {
     gap: 3px;
   }
 }
+
+.interview-dots {
+  display: grid;
+  justify-items: center;
+  flex: none;
+  color: #365d7b;
+  font-size: 12px;
+}
+.interview-dots canvas {
+  width: clamp(80px, 12vh, 132px);
+  height: auto;
+}

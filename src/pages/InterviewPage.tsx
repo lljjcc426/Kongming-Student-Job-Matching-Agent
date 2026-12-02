@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowUp, Brain, Code2, Mic, MicOff, RotateCcw, SkipForward, Sparkles, Square, UsersRound, Video } from "lucide-react";
+import { ArrowUp, Brain, Code2, Mic, MicOff, RotateCcw, SkipForward, Square, UsersRound, Play } from "lucide-react";
 import type { Job, StudentProfile } from "../data";
 import { getCompetencyModel } from "../features/interview/competencyModels";
 import { createEmptyInterviewGrounding, prepareInterviewGrounding } from "../features/interview/interviewContext";
@@ -21,11 +21,9 @@ import type {
   InterviewTurn,
   InterviewType,
 } from "../types/interview";
-import ParticleGalaxyCore from "../components/ParticleGalaxyCore";
+import InterviewDots from "../components/interview/InterviewDots";
 import InterviewAssessmentReport from "../components/interview/InterviewAssessmentReport";
 import InterviewExitDialog from "../components/interview/InterviewExitDialog";
-import StudentCameraPreview from "../components/interview/StudentCameraPreview";
-import { useStudentCamera } from "../components/interview/useStudentCamera";
 
 type InterviewPageProps = {
   userId: string;
@@ -37,10 +35,10 @@ type InterviewPageProps = {
   onOpenGrowthPlan: () => void;
 };
 
-const interviewTypes: Array<{ value: InterviewType; label: string; description: string; icon: typeof Brain }> = [
-  { value: "综合面", label: "综合面", description: "经历、动机、能力迁移", icon: Brain },
-  { value: "技术面", label: "技术面", description: "专业能力、方案表达", icon: Code2 },
-  { value: "HR面", label: "HR面", description: "稳定性、协作与规划", icon: UsersRound },
+const interviewTypes: Array<{ value: InterviewType; label: string; icon: typeof Brain }> = [
+  { value: "综合面", label: "综合面", icon: Brain },
+  { value: "技术面", label: "技术面", icon: Code2 },
+  { value: "HR面", label: "HR面", icon: UsersRound },
 ];
 
 const createMessage = (role: InterviewMessage["role"], content: string, inputMode?: InterviewInputMode): InterviewMessage => ({
@@ -106,7 +104,6 @@ export default function InterviewPage({ userId, job, profile, resumeText, hasAna
   const sttRef = useRef<BrowserSpeechRecognitionAdapter | null>(null);
   const ttsRef = useRef(new ServerSpeechAdapter());
   const isFinalizingRef = useRef(false);
-  const camera = useStudentCamera();
   const modelProvider = useMemo(() => getInterviewModelProvider(), []);
   const competencyModel = useMemo(() => getCompetencyModel(job), [job]);
   const resumeSummary = profile.resumeText || resumeText || profile.experiences.map((item) => item.evidence).join("；");
@@ -405,33 +402,9 @@ export default function InterviewPage({ userId, job, profile, resumeText, hasAna
 
   return (
     <section className="interview-panel">
-      <div className="interview-page-grid">
-        <aside className="interview-visual-column">
-          <section className={`interview-core-card ${avatarState}`} aria-label="AI 面试官实时感知核心">
-            <div className="avatar-panel-top">
-              <span>AI 面试官 · {interviewType}</span>
-              <strong className={avatarState}>{statusLabel[status]}</strong>
-            </div>
-            <ParticleGalaxyCore
-              eyebrow="Career Intelligence Core"
-              title="多维职业匹配引擎"
-              state={avatarState}
-              ariaLabel="AI 模拟面试核心视觉"
-            />
-          </section>
-
-          <StudentCameraPreview
-            status={camera.status}
-            videoRef={camera.videoRef}
-            onStart={() => void camera.startCamera()}
-            onStop={camera.stopCamera}
-          />
-        </aside>
-
         <section className="interview-console">
           <div className="interview-console-head">
             <div>
-              <span>AI Mock Interview</span>
               <h2>AI 模拟面试</h2>
             </div>
             <button
@@ -440,7 +413,7 @@ export default function InterviewPage({ userId, job, profile, resumeText, hasAna
               onClick={() => void handleStart()}
               disabled={status === "thinking" || status === "feedback"}
             >
-              <Video size={16} />
+              <Play size={16} />
               {status === "idle" || status === "finished" ? "开始面试" : "重新开始"}
             </button>
           </div>
@@ -460,7 +433,6 @@ export default function InterviewPage({ userId, job, profile, resumeText, hasAna
                 >
                   <Icon size={16} />
                   <span>{type.label}</span>
-                  <small>{type.description}</small>
                 </button>
               );
             })}
@@ -485,8 +457,9 @@ export default function InterviewPage({ userId, job, profile, resumeText, hasAna
             </article>
           </div>
 
+          <InterviewDots state={avatarState} label={statusLabel[status]} answer={answer} />
           <div className="interview-dialogue" ref={chatRef} aria-live="polite">
-            {messages.length ? messages.map((message) => (
+            {messages.map((message) => (
               <article key={message.id} className={message.role}>
                 <header>
                   <span>{message.role === "student" ? "学生" : message.role === "system" ? "系统" : "AI 面试官"}</span>
@@ -494,13 +467,7 @@ export default function InterviewPage({ userId, job, profile, resumeText, hasAna
                 </header>
                 <p>{message.content}</p>
               </article>
-            )) : (
-              <div className="interview-empty">
-                <span className="interview-empty-icon"><Sparkles size={22} /></span>
-                <strong>开始一场真实感模拟面试</strong>
-                <p>选择综合面、技术面或 HR 面，点击右上角“开始面试”，系统将结合目标岗位与简历持续追问。</p>
-              </div>
-            )}
+            ))}
 
             {status === "thinking" ? (
               <article className="interviewer pending">
@@ -535,7 +502,7 @@ export default function InterviewPage({ userId, job, profile, resumeText, hasAna
                     void handleSendAnswer("text");
                   }
                 }}
-                placeholder="输入你的回答，或点击语音按钮完成转写后再发送（Enter 发送，Shift + Enter 换行）"
+                placeholder="输入回答…"
                 aria-label="模拟面试回答"
                 disabled={inputDisabled}
               />
@@ -578,7 +545,6 @@ export default function InterviewPage({ userId, job, profile, resumeText, hasAna
             </div>
           ) : null}
         </section>
-      </div>
       {finishDialogOpen ? (
         <InterviewExitDialog
           evaluation={sessionEvaluation}

@@ -274,7 +274,7 @@ async function main() {
   const identityDialog = await page.locator(".identity-dialog").count();
   const identityLoginTitle = await page.getByRole("heading", { name: "登录孔明职配" }).count();
   const identityDemoAction = await page.getByRole("button", { name: "访客体验", exact: true }).count();
-  const authHeroTitle = await page.locator(".auth-hero h1").innerText();
+  const authHeroTitle = await page.locator(".auth-brand strong").innerText();
   const authCardSwap = await page.locator(".auth-card-stage .card-swap-showcase").count();
   const authDesktopLayout = await page.evaluate(() => ({
     viewportWidth: document.documentElement.clientWidth,
@@ -367,7 +367,7 @@ async function main() {
 
   await page.locator(".app-nav > div button").nth(3).click();
   await page.getByLabel("模拟面试回答").waitFor({ state: "visible", timeout: 8000 });
-  await page.waitForSelector(".interview-core-card .particle-galaxy-core canvas", { timeout: 8000 });
+  await page.waitForSelector(".interview-dots canvas", { timeout: 8000 });
   const interviewInput = await page.getByLabel("模拟面试回答").count();
   const seededInterviewMemory = await page.evaluate(async () => {
     await fetch("/api/memory", {
@@ -414,7 +414,7 @@ async function main() {
   await page.waitForFunction(() => document.querySelectorAll(".interview-dialogue article.interviewer:not(.pending)").length >= 2, null, { timeout: 8000 });
   await page.screenshot({ path: path.join(UI_ARTIFACT_DIR, "verify-interview-live.png"), fullPage: false });
   const interviewUiCheck = await page.evaluate(() => {
-    const core = document.querySelector(".interview-core-card .particle-galaxy-core canvas");
+    const core = document.querySelector(".interview-dots canvas");
     const cameraCard = document.querySelector(".student-camera-card");
     const dialogue = document.querySelector(".interview-dialogue");
     const sendBtn = document.querySelector(".interview-send-btn");
@@ -700,7 +700,7 @@ async function main() {
   }
   if (
     interviewUiCheck.coreCanvasCount !== 1
-    || interviewUiCheck.cameraCardCount !== 1
+    || interviewUiCheck.cameraCardCount !== 0
     || interviewUiCheck.cameraInsideCore
     || interviewUiCheck.live2dCount !== 0
     || interviewUiCheck.removedHudCount !== 0
