@@ -50,6 +50,7 @@ type ResumeStudioPageProps = {
   hasResume: boolean;
   resumeSource: string;
   modelStatus: AsyncStatus;
+  modelMessage?: string;
   pipelineStep: PipelineStep;
   uploadMessage: string;
   isUploading: boolean;

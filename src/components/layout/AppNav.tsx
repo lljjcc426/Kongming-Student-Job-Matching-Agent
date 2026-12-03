@@ -5,6 +5,8 @@ import {
   ChevronRight,
   FilePenLine,
   LayoutDashboard,
+  PanelLeftClose,
+  PanelLeftOpen,
   Sprout,
   UserRound,
   Video,
@@ -14,11 +16,11 @@ import type { AppIdentity } from "../../features/identity/identityClient";
 import ProductAvatar from "../brand/ProductAvatar";
 
 const NAV_ITEMS: Array<{ id: ActivePage; label: string; icon: ReactNode }> = [
-  { id: "resume", label: "简历工作台", icon: <FilePenLine size={16} /> },
-  { id: "jobs", label: "岗位推荐", icon: <BriefcaseBusiness size={16} /> },
-  { id: "interview", label: "模拟面试", icon: <Video size={16} /> },
-  { id: "growth", label: "成长规划", icon: <Sprout size={16} /> },
-  { id: "assistant", label: "AI 助手", icon: <Bot size={16} /> },
+  { id: "resume", label: "简历工作台", icon: <FilePenLine size={17} /> },
+  { id: "jobs", label: "岗位推荐", icon: <BriefcaseBusiness size={17} /> },
+  { id: "interview", label: "模拟面试", icon: <Video size={17} /> },
+  { id: "growth", label: "成长规划", icon: <Sprout size={17} /> },
+  { id: "assistant", label: "AI 助手", icon: <Bot size={17} /> },
 ];
 
 type WorkspaceSaveState = {
@@ -31,26 +33,61 @@ type AppNavProps = {
   activePage: ActivePage;
   identity: AppIdentity;
   saveState?: WorkspaceSaveState;
+  expanded?: boolean;
+  onToggleExpand?: () => void;
+  onNavigateDone?: () => void;
   onChange: (page: ActivePage) => void;
   onOpenIdentity: () => void;
   onOpenConsole: () => void;
 };
 
+/**
+ * Primary navigation rail defaulting to pythc/agent-hub's 64px icon-first layout
+ * while keeping accessible labels in DOM for screen readers and Playwright matchers.
+ */
 export default function AppNav({
   activePage,
   identity,
   saveState,
+  expanded = false,
+  onToggleExpand,
+  onNavigateDone,
   onChange,
   onOpenIdentity,
   onOpenConsole,
 }: AppNavProps) {
   return (
-    <nav className="lg-glass app-nav" aria-label="页面导航">
-      <button type="button" className="nav-brand" onClick={() => onChange("resume")}>
-        <ProductAvatar compact />
-        <span className="brand-name">孔明职配</span>
-        <small>学生求职智能工作台</small>
-      </button>
+    <nav className="app-nav" aria-label="页面导航">
+      <div className="nav-top-row">
+        <button
+          type="button"
+          className="nav-brand"
+          aria-label="孔明职配"
+          data-tooltip="孔明职配"
+          onClick={() => {
+            onChange("resume");
+            onNavigateDone?.();
+          }}
+        >
+          <ProductAvatar compact />
+          <span className="brand-meta">
+            <span className="brand-name">孔明职配</span>
+            <small>学生求职智能工作台</small>
+          </span>
+        </button>
+
+        {onToggleExpand ? (
+          <button
+            type="button"
+            className="nav-rail-toggle"
+            aria-label={expanded ? "收起导航栏" : "展开导航栏"}
+            title={expanded ? "收起导航栏" : "展开导航栏"}
+            onClick={onToggleExpand}
+          >
+            {expanded ? <PanelLeftClose size={16} /> : <PanelLeftOpen size={16} />}
+          </button>
+        ) : null}
+      </div>
 
       <div className="nav-list">
         {NAV_ITEMS.map((item) => (
@@ -58,7 +95,12 @@ export default function AppNav({
             key={item.id}
             type="button"
             className={activePage === item.id ? "active" : ""}
-            onClick={() => onChange(item.id)}
+            aria-label={item.label}
+            data-tooltip={item.label}
+            onClick={() => {
+              onChange(item.id);
+              onNavigateDone?.();
+            }}
           >
             {item.icon}
             <span className="nav-item-label">{item.label}</span>
@@ -69,13 +111,31 @@ export default function AppNav({
 
       <div className="nav-footer">
         {identity.role === "admin" ? (
-          <button type="button" className="nav-console" onClick={onOpenConsole}>
-            <LayoutDashboard size={15} />
-            <span>服务控制台</span>
+          <button
+            type="button"
+            className="nav-console"
+            aria-label="服务控制台"
+            data-tooltip="服务控制台"
+            onClick={() => {
+              onOpenConsole();
+              onNavigateDone?.();
+            }}
+          >
+            <LayoutDashboard size={16} />
+            <span className="nav-console-label">服务控制台</span>
           </button>
         ) : null}
 
-        <button type="button" className="nav-identity" onClick={onOpenIdentity}>
+        <button
+          type="button"
+          className="nav-identity"
+          aria-label={identity.registered ? identity.nickname : "访客体验"}
+          data-tooltip={identity.registered ? identity.nickname : "访客体验"}
+          onClick={() => {
+            onOpenIdentity();
+            onNavigateDone?.();
+          }}
+        >
           <span className="nav-identity-avatar">
             <UserRound size={15} />
           </span>
@@ -90,17 +150,26 @@ export default function AppNav({
             className="workspace-save-state"
             data-status={saveState.status}
             role={saveState.status === "error" ? "alert" : "status"}
+            title={
+              saveState.status === "error"
+                ? saveState.error || "工作区保存失败"
+                : saveState.status === "saving"
+                  ? "正在保存…"
+                  : identity.accountKind === "demo"
+                    ? "临时工作区"
+                    : "工作区已保存"
+            }
           >
             <i className="save-dot" aria-hidden="true" />
             {saveState.status === "error" ? (
               <>
-                <span>{saveState.error || "工作区保存失败"}</span>
+                <span className="save-text-detail">{saveState.error || "工作区保存失败"}</span>
                 <button type="button" onClick={saveState.onRetry}>重试保存</button>
               </>
             ) : saveState.status === "saving" ? (
-              <span>正在保存…</span>
+              <span className="save-text-detail">正在保存…</span>
             ) : (
-              <span>{identity.accountKind === "demo" ? "临时工作区" : "工作区已保存"}</span>
+              <span className="save-text-detail">{identity.accountKind === "demo" ? "临时工作区" : "工作区已保存"}</span>
             )}
           </aside>
         ) : null}

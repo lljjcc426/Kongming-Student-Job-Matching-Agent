@@ -78,12 +78,15 @@ async function main() {
     await page.locator(".console-stat-grid").waitFor();
     await page.setViewportSize({ width: 390, height: 844 });
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
-    await page.getByRole("button", { name: "打开产品工作区" }).waitFor({ state: "visible" });
     await page.screenshot({ path: path.join(output, "console-mobile.png"), fullPage: true });
+    await page.locator(".mobile-menu").click();
+    await page.getByRole("button", { name: "打开产品工作区" }).waitFor({ state: "visible" });
     await page.getByRole("button", { name: "打开产品工作区" }).click();
     await page.waitForURL("**/app");
+    await page.locator(".mobile-menu").click();
     await page.locator(".nav-console").click();
     await page.waitForURL("**/console");
+    await page.locator(".mobile-menu").click();
     await page.getByRole("button", { name: "退出控制台" }).click();
     await page.getByRole("heading", { name: "登录孔明职配" }).waitFor();
     assert.deepEqual(errors, []);

@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import AppNav from "./components/layout/AppNav";
+import WorkbenchShell from "./components/layout/WorkbenchShell";
 import PageLoadingFallback from "./components/shared/PageLoadingFallback";
 import type { ActivePage } from "./app/types";
 import { useCareerChat } from "./features/assistant/useCareerChat";
@@ -225,18 +226,37 @@ function Workspace({
     });
   };
 
-  return (
-    <main className="app-shell">
-      <AppNav
-        activePage={activePage}
-        identity={identity}
-        saveState={{ status: persistence.status, error: persistence.error, onRetry: persistence.retry }}
-        onChange={setActivePage}
-        onOpenIdentity={onOpenIdentity}
-        onOpenConsole={onOpenConsole}
-      />
+  const pageTitles: Record<ActivePage, { title: string; subtitle?: string }> = {
+    resume: { title: "简历工作台", subtitle: hasAnalysis ? selectedJob.title : undefined },
+    jobs: { title: "岗位推荐", subtitle: hasAnalysis ? selectedJob.title : undefined },
+    interview: { title: "模拟面试", subtitle: hasAnalysis ? selectedJob.title : undefined },
+    growth: { title: "成长规划", subtitle: growth.plan ? `目标日期 ${growth.plan.targetDate}` : undefined },
+    assistant: { title: "AI 助手" },
+  };
+  const currentHeader = pageTitles[activePage];
 
-      <div className="workspace-main-viewport">
+  return (
+    <WorkbenchShell
+      nav={({ expanded, toggleExpanded, closeMobileNav }) => (
+        <AppNav
+          activePage={activePage}
+          identity={identity}
+          saveState={{ status: persistence.status, error: persistence.error, onRetry: persistence.retry }}
+          expanded={expanded}
+          onToggleExpand={toggleExpanded}
+          onNavigateDone={closeMobileNav}
+          onChange={setActivePage}
+          onOpenIdentity={onOpenIdentity}
+          onOpenConsole={onOpenConsole}
+        />
+      )}
+      header={{
+        rootLabel: "孔明职配",
+        title: currentHeader.title,
+        subtitle: currentHeader.subtitle,
+      }}
+    >
+      <div className="workspace-main-viewport" style={{ display: "flex", flexDirection: "column", flex: 1, minHeight: 0 }}>
         <Suspense fallback={<PageLoadingFallback />}>
           {activePage === "resume" ? (
             <ResumeStudioPage
@@ -249,6 +269,7 @@ function Workspace({
               hasResume={hasResume}
               resumeSource={resumeSource}
               modelStatus={modelStatus}
+              modelMessage={modelMessage}
               pipelineStep={pipelineStep}
               uploadMessage={uploadMessage}
               isUploading={documentStatus === "loading"}
@@ -370,6 +391,6 @@ function Workspace({
           ) : null}
         </Suspense>
       </div>
-    </main>
+    </WorkbenchShell>
   );
 }

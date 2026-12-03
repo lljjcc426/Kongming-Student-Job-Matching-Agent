@@ -23,7 +23,9 @@ import {
 } from "lucide-react";
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import ProductAvatar from "../components/brand/ProductAvatar";
+import WorkbenchShell from "../components/layout/WorkbenchShell";
 import { StatusBadge } from "../components/lumina/GlassPrimitives";
+import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import type { AppIdentity } from "../features/identity/identityClient";
 import {
   changeAccount,
@@ -166,79 +168,113 @@ export default function AdminConsolePage({
   };
 
   return (
-    <main className="console-app">
-      <aside className="lg-glass console-sidebar">
-        <a href="/console" className="console-brand">
-          <ProductAvatar compact />
-          <span>
-            <strong>孔明职配</strong>
-            <small>服务控制台</small>
-          </span>
-        </a>
-
-        <span className="console-nav-label">工作空间</span>
-        <nav aria-label="控制台导航" className="console-nav-list">
-          {VIEWS.map(({ id, label, icon: Icon }) => (
+    <WorkbenchShell
+      nav={({ expanded, toggleExpanded, closeMobileNav }) => (
+        <nav className="app-nav" aria-label="控制台导航">
+          <div className="nav-top-row">
+            <a href="/console" className="nav-brand" aria-label="孔明职配 服务控制台" data-tooltip="服务控制台">
+              <ProductAvatar compact />
+              <span className="brand-meta">
+                <span className="brand-name">孔明职配</span>
+                <small>服务控制台</small>
+              </span>
+            </a>
             <button
-              key={id}
               type="button"
-              className={id === view ? "active" : ""}
+              className="nav-rail-toggle"
+              aria-label={expanded ? "收起导航栏" : "展开导航栏"}
+              title={expanded ? "收起导航栏" : "展开导航栏"}
+              onClick={toggleExpanded}
+            >
+              {expanded ? <PanelLeftClose size={16} /> : <PanelLeftOpen size={16} />}
+            </button>
+          </div>
+
+          <div className="nav-list">
+            {VIEWS.map(({ id, label, icon: Icon }) => (
+              <button
+                key={id}
+                type="button"
+                className={id === view ? "active" : ""}
+                aria-label={label}
+                data-tooltip={label}
+                onClick={() => {
+                  setView(id);
+                  setPage(1);
+                  setNotice("");
+                  closeMobileNav();
+                }}
+              >
+                <Icon size={17} />
+                <span className="nav-item-label">{label}</span>
+              </button>
+            ))}
+          </div>
+
+          <div className="nav-footer">
+            <button
+              type="button"
+              className="nav-console"
+              aria-label="打开产品工作区"
+              data-tooltip="打开产品工作区"
               onClick={() => {
-                setView(id);
-                setPage(1);
-                setNotice("");
+                closeMobileNav();
+                onOpenProduct();
               }}
             >
-              <Icon size={16} />
-              <span>{label}</span>
+              <ExternalLink size={16} />
+              <span className="nav-console-label">打开产品工作区</span>
             </button>
-          ))}
+
+            <div className="nav-identity" title={`${identity.nickname} · 管理员`}>
+              <span className="nav-identity-avatar">
+                {identity.nickname.slice(0, 1).toUpperCase()}
+              </span>
+              <span className="nav-identity-text">
+                <strong>{identity.nickname}</strong>
+                <small><ShieldCheck size={10} /> 管理员</small>
+              </span>
+            </div>
+
+            <button
+              type="button"
+              className="nav-console"
+              aria-label="退出控制台"
+              data-tooltip="退出控制台"
+              onClick={() => {
+                closeMobileNav();
+                void onLogout();
+              }}
+            >
+              <LogOut size={16} />
+              <span className="nav-console-label">退出控制台</span>
+            </button>
+          </div>
         </nav>
-
-        <div className="console-sidebar-bottom">
-          <button type="button" className="ui-btn ui-btn--secondary ui-btn--sm" onClick={onOpenProduct}>
-            <ExternalLink size={14} />
-            <span>打开产品工作区</span>
-          </button>
-          <div className="console-admin-identity">
-            <span className="console-admin-avatar">{identity.nickname.slice(0, 1).toUpperCase()}</span>
-            <div>
-              <strong>{identity.nickname}</strong>
-              <small><ShieldCheck size={11} /> 管理员</small>
-            </div>
-            <button type="button" className="ui-btn ui-btn--quiet ui-btn--sm" onClick={() => void onLogout()} aria-label="退出控制台">
-              <LogOut size={15} />
+      )}
+      header={{
+        rootLabel: "服务控制台",
+        title: current.label,
+        subtitle: current.description,
+        actions: (
+          <>
+            <StatusBadge tone="success" dot>运行中</StatusBadge>
+            {view === "overview" ? (
+              <select aria-label="统计范围" className="entry-select" value={range} onChange={(e) => setRange(e.target.value)}>
+                <option value="24h">最近 24 小时</option>
+                <option value="7d">最近 7 天</option>
+              </select>
+            ) : null}
+            <button type="button" className="ui-btn ui-btn--secondary ui-btn--sm" disabled={loading} onClick={() => void refresh()}>
+              <RefreshCw size={14} className={loading ? "spin-icon" : undefined} />
+              <span>{loading ? "读取中" : "刷新数据"}</span>
             </button>
-          </div>
-        </div>
-      </aside>
-
-      <section className="console-workspace">
-        <header className="lg-glass console-topbar">
-          <span>工作空间 / <strong>{current.label}</strong></span>
-          <StatusBadge tone="success" dot>管理员工作区</StatusBadge>
-        </header>
-
-        <div className="console-content">
-          <div className="console-page-heading">
-            <div>
-              <span className="studio-eyebrow">KONGMING / OPERATIONS</span>
-              <h1>{current.label}</h1>
-              <p>{current.description}</p>
-            </div>
-            <div className="console-heading-actions">
-              {view === "overview" ? (
-                <select aria-label="统计范围" className="entry-select" value={range} onChange={(e) => setRange(e.target.value)}>
-                  <option value="24h">最近 24 小时</option>
-                  <option value="7d">最近 7 天</option>
-                </select>
-              ) : null}
-              <button type="button" className="ui-btn ui-btn--secondary ui-btn--sm" disabled={loading} onClick={() => void refresh()}>
-                <RefreshCw size={14} className={loading ? "spin-icon" : undefined} />
-                <span>{loading ? "读取中" : "刷新数据"}</span>
-              </button>
-            </div>
-          </div>
+          </>
+        ),
+      }}
+    >
+      <section className="console-workspace" aria-label={current.label}>
+        <div className="console-main-content">
 
           {error ? (
             <div className="console-alert" role="alert">
@@ -510,6 +546,6 @@ export default function AdminConsolePage({
           </footer>
         </div>
       </section>
-    </main>
+    </WorkbenchShell>
   );
 }
