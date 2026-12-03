@@ -17,7 +17,9 @@ import JobCard from "../components/jobs/JobCard";
 import ScoreEvidencePanel from "../components/matching/ScoreEvidencePanel";
 import ModelInsightMarkdown from "../components/model/ModelInsightMarkdown";
 import { JdPipelineStatus } from "../components/status/PipelineStatus";
-import { GlassButton, GlassCard, StatusBadge } from "../components/lumina/GlassPrimitives";
+import { WorkbenchHeaderActions } from "../components/layout/WorkbenchShell";
+import { FoldSection } from "../components/lumina/PorcelainPrimitives";
+import { GlassButton, StatusBadge } from "../components/lumina/GlassPrimitives";
 import type { Job, StudentProfile } from "../data";
 import { analyzeMatch, type MatchResult } from "../matchEngine";
 import type { StructuredResume } from "../modelParsers";
@@ -73,6 +75,10 @@ const toneOf = (score: number): "success" | "info" | "warning" => {
   return "warning";
 };
 
+/**
+ * Porcelain Job Matching Workbench: persistent secondary job/JD list rail paired with a clean
+ * single-column point-to-point AI adaptation report canvas.
+ */
 export default function MatchingWorkspacePage({
   resume,
   jd,
@@ -84,62 +90,56 @@ export default function MatchingWorkspacePage({
 
   return (
     <section className="matching-page" aria-label="岗位推荐与匹配分析">
-      <header className="lg-glass studio-header">
-        <div>
-          <span className="studio-eyebrow">JOB MATCHING · RAG</span>
-          <h1>岗位推荐</h1>
-        </div>
-        <div className="studio-header-actions">
-          <GlassButton
-            size="sm"
-            icon={<ChevronDown size={14} style={{ transform: jdOpen ? "rotate(180deg)" : "none", transition: "transform 0.2s" }} />}
-            onClick={() => setJdOpen((v) => !v)}
-          >
-            {jdOpen ? "收起自定义 JD" : "添加自定义 JD"}
-          </GlassButton>
-          <GlassButton size="sm" icon={<ArrowDownToLine size={14} />} onClick={insight.onDownloadReport} disabled={!resume.hasResume || !match.hasAnalysis}>
-            下载分析报告
-          </GlassButton>
-          <GlassButton
-            tone="primary"
-            size="sm"
-            icon={<Sparkles size={14} />}
-            busy={insight.modelStatus === "loading"}
-            onClick={insight.onRunModelAnalysis}
-            disabled={!resume.hasResume || !match.hasAnalysis}
-          >
-            {insight.modelStatus === "loading" ? "模型分析中" : "模型增强分析"}
-          </GlassButton>
-        </div>
-      </header>
+      <WorkbenchHeaderActions>
+        <GlassButton
+          size="sm"
+          icon={<ChevronDown size={14} style={{ transform: jdOpen ? "rotate(180deg)" : "none", transition: "transform 0.2s" }} />}
+          onClick={() => setJdOpen((v) => !v)}
+        >
+          {jdOpen ? "收起自定义 JD" : "添加自定义 JD"}
+        </GlassButton>
+        <GlassButton
+          size="sm"
+          icon={<ArrowDownToLine size={14} />}
+          onClick={insight.onDownloadReport}
+          disabled={!resume.hasResume || !match.hasAnalysis}
+        >
+          下载分析报告
+        </GlassButton>
+        <GlassButton
+          tone="primary"
+          size="sm"
+          icon={<Sparkles size={14} />}
+          busy={insight.modelStatus === "loading"}
+          onClick={insight.onRunModelAnalysis}
+          disabled={!resume.hasResume || !match.hasAnalysis}
+        >
+          {insight.modelStatus === "loading" ? "模型分析中" : "模型增强分析"}
+        </GlassButton>
+      </WorkbenchHeaderActions>
 
       <div className="matching-grid">
-        {/* Left pane: Custom JD + Job List */}
-        <aside className="matching-left-col">
-          {jdOpen ? (
-            <GlassCard className="glass-panel-pad jd-lab">
+        <aside className="matching-left-col" aria-label="推荐岗位清单">
+          <FoldSection open={jdOpen}>
+            <div className="jd-lab">
               <div className="glass-card-head">
-                <strong>意向岗位 JD 解析</strong>
-                <StatusBadge tone="neutral">{jd.message || "粘贴 JD 即时计算匹配度"}</StatusBadge>
+                <strong style={{ fontSize: 13 }}>意向岗位 JD 解析</strong>
+                <StatusBadge tone="neutral">{jd.message || "粘贴 JD 即时分析"}</StatusBadge>
               </div>
               <JdPipelineStatus jdStatus={jd.status} jdStep={jd.step} jdMessage={jd.message} />
-              <div className="ui-input-shell">
-                <input
-                  value={jd.title}
-                  placeholder="岗位名称（例如：前端开发实习生）"
-                  onChange={(e) => jd.onTitleChange(e.target.value)}
-                />
-              </div>
-              <div className="ui-input-shell is-textarea">
-                <textarea
-                  className="jd-textarea"
-                  rows={3}
-                  value={jd.text}
-                  onChange={(e) => jd.onTextChange(e.target.value)}
-                  aria-label="目标岗位 JD"
-                  placeholder="粘贴目标岗位 JD 描述或任职要求…"
-                />
-              </div>
+              <input
+                value={jd.title}
+                placeholder="岗位名称（例如：前端开发实习生）"
+                onChange={(e) => jd.onTitleChange(e.target.value)}
+              />
+              <textarea
+                className="jd-textarea"
+                rows={3}
+                value={jd.text}
+                onChange={(e) => jd.onTextChange(e.target.value)}
+                aria-label="目标岗位 JD"
+                placeholder="粘贴目标岗位 JD 描述或任职要求…"
+              />
               <div className="jd-actions">
                 <GlassButton
                   tone="primary"
@@ -152,21 +152,21 @@ export default function MatchingWorkspacePage({
                 </GlassButton>
                 <span>{jd.message}</span>
               </div>
-            </GlassCard>
-          ) : null}
+            </div>
+          </FoldSection>
 
           {jd.customJobs.length ? (
             <div className="custom-job-list">
               {jd.customJobs.map((job) => (
-                <article key={job.id} className="lg-glass glass-panel-pad custom-job-card">
-                  <div>
+                <article key={job.id} className="custom-job-card">
+                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 6 }}>
+                    <strong style={{ fontSize: 13 }}>{job.title}</strong>
                     <StatusBadge tone="info">{job.priority}优先级</StatusBadge>
-                    <strong style={{ display: "block", marginTop: 4 }}>{job.title}</strong>
-                    <p style={{ margin: "3px 0 0", fontSize: 12, color: "var(--ink-secondary)" }}>
-                      {job.jdAnalysis?.conclusion || job.summary}
-                    </p>
                   </div>
-                  <div style={{ display: "flex", gap: 6, marginTop: 8 }}>
+                  <p style={{ margin: "4px 0 8px", fontSize: 12, color: "var(--lg-ink-secondary)" }}>
+                    {job.jdAnalysis?.conclusion || job.summary}
+                  </p>
+                  <div style={{ display: "flex", gap: 6 }}>
                     <GlassButton size="sm" icon={<Search size={13} />} onClick={() => jd.onSelect(job.id)}>查看</GlassButton>
                     <GlassButton size="sm" tone="danger" icon={<Trash2 size={13} />} onClick={() => jd.onDelete(job.id)}>删除</GlassButton>
                   </div>
@@ -188,117 +188,119 @@ export default function MatchingWorkspacePage({
               ))}
             </div>
           ) : (
-            <GlassCard className="glass-panel-pad empty-state-card">
-              <BriefcaseBusiness size={24} style={{ color: "var(--accent-blue)" }} />
-              <strong>暂无岗位推荐</strong>
-              <p>先在简历工作台上传文档或完善字段后生成推荐，也可以直接上方粘贴 JD 分析。</p>
+            <div style={{ padding: 20, display: "flex", flexDirection: "column", gap: 8, alignItems: "flex-start" }}>
+              <BriefcaseBusiness size={22} style={{ color: "var(--lg-accent)" }} />
+              <strong style={{ fontSize: 13.5 }}>暂无推荐岗位</strong>
+              <p className="studio-muted-hint">先在简历工作台上传或填写内容生成推荐，也可以直接上方粘贴 JD 分析。</p>
               {onBackToResume ? (
                 <GlassButton size="sm" tone="primary" onClick={onBackToResume}>返回简历工作台</GlassButton>
               ) : null}
-            </GlassCard>
+            </div>
           )}
         </aside>
 
-        {/* Right pane: Focused Job Detail + Evidence + AI Rewrite */}
-        <section className="matching-right-col">
-          {match.hasAnalysis ? (
-            <>
-              <GlassCard spotlight className="glass-panel-pad selected-job">
-                <div className="selected-job-head">
-                  <div>
-                    <span className="studio-eyebrow">{match.selectedJob.companyScenario}</span>
-                    <h2>{match.selectedJob.title}</h2>
-                    <p>{match.selectedJob.summary}</p>
-                  </div>
-                  <div className={`studio-verdict-score tabular ${toneOf(match.result.total)}`}>
-                    {match.result.total}
-                  </div>
-                </div>
-
-                <div className="matching-lists-grid">
-                  <div>
-                    <h4>岗位核心职责</h4>
-                    <ul>{match.selectedJob.responsibilities.slice(0, 4).map((r) => <li key={r}>{r}</li>)}</ul>
-                  </div>
-                  <div>
-                    <h4>关键任职要求</h4>
-                    <ul>{match.selectedJob.requirements.slice(0, 4).map((r) => <li key={r}>{r}</li>)}</ul>
-                  </div>
-                </div>
-
-                {(match.selectedJob.applicationLinks?.length ?? 0) > 0 ? (
-                  <div className="apply-panel">
-                    {match.selectedJob.knowledgeBase ? (
-                      <small style={{ color: "var(--ink-secondary)" }}>
-                        官方岗位数据 · 来源：{match.selectedJob.knowledgeBase.source}
-                        {match.selectedJob.knowledgeBase.matchedTerms.length ? ` · 命中：${match.selectedJob.knowledgeBase.matchedTerms.slice(0, 5).join("、")}` : ""}
-                      </small>
-                    ) : null}
-                    <div className="apply-links">
-                      {(match.selectedJob.applicationLinks ?? []).map((link) => (
-                        <a key={`${match.selectedJob.id}-${link.company}`} href={link.url} target="_blank" rel="noreferrer" className="ui-btn ui-btn--secondary ui-btn--sm">
-                          <ExternalLink size={13} />
-                          <span>{link.note || link.company}</span>
-                        </a>
-                      ))}
+        <section className={`matching-right-col ${insight.modelStatus === "loading" ? "km-sheen-host" : ""}`}>
+          {insight.modelStatus === "loading" ? <span className="km-sheen-beam" aria-hidden="true" /> : null}
+          <div className="matching-canvas-inner">
+            {match.hasAnalysis ? (
+              <>
+                <header className="selected-job">
+                  <div className="selected-job-head">
+                    <div>
+                      <span style={{ fontSize: 11.5, fontWeight: 600, color: "var(--lg-ink-muted)", letterSpacing: "0.04em" }}>
+                        {match.selectedJob.companyScenario}
+                      </span>
+                      <h2>{match.selectedJob.title}</h2>
+                      <p>{match.selectedJob.summary}</p>
+                    </div>
+                    <div className={`studio-verdict-score tabular ${toneOf(match.result.total)}`}>
+                      {match.result.total}
                     </div>
                   </div>
-                ) : null}
-              </GlassCard>
 
-              <GlassCard className="glass-panel-pad">
+                  <div className="matching-lists-grid">
+                    <div>
+                      <h4>岗位核心职责</h4>
+                      <ul>{match.selectedJob.responsibilities.slice(0, 4).map((r) => <li key={r}>{r}</li>)}</ul>
+                    </div>
+                    <div>
+                      <h4>关键任职要求</h4>
+                      <ul>{match.selectedJob.requirements.slice(0, 4).map((r) => <li key={r}>{r}</li>)}</ul>
+                    </div>
+                  </div>
+
+                  {(match.selectedJob.applicationLinks?.length ?? 0) > 0 ? (
+                    <div className="apply-panel">
+                      {match.selectedJob.knowledgeBase ? (
+                        <small style={{ color: "var(--lg-ink-muted)" }}>
+                          官方岗位数据 · 来源：{match.selectedJob.knowledgeBase.source}
+                          {match.selectedJob.knowledgeBase.matchedTerms.length ? ` · 命中：${match.selectedJob.knowledgeBase.matchedTerms.slice(0, 5).join("、")}` : ""}
+                        </small>
+                      ) : null}
+                      <div className="apply-links">
+                        {(match.selectedJob.applicationLinks ?? []).map((link) => (
+                          <a key={`${match.selectedJob.id}-${link.company}`} href={link.url} target="_blank" rel="noreferrer" className="ui-btn ui-btn--secondary ui-btn--sm">
+                            <ExternalLink size={13} />
+                            <span>{link.note || link.company}</span>
+                          </a>
+                        ))}
+                      </div>
+                    </div>
+                  ) : null}
+                </header>
+
+                <div className="matching-fit-block">
+                  <div className="glass-card-head">
+                    <strong><Sparkles size={15} style={{ verticalAlign: "-2px" }} /> AI 点对点适配结论与简历改写建议</strong>
+                    <div style={{ display: "flex", gap: 6 }}>
+                      <GlassButton size="sm" icon={insight.copyStatus ? <Check size={13} /> : <Copy size={13} />} onClick={insight.onCopyDraft}>
+                        {insight.copyStatus || "复制优化稿"}
+                      </GlassButton>
+                      <GlassButton size="sm" tone="primary" onClick={insight.onApplySummary}>
+                        应用总结到简历
+                      </GlassButton>
+                    </div>
+                  </div>
+
+                  <div className="studio-tag-row">
+                    {match.result.coveredKeywords.map((kw) => <StatusBadge key={kw} tone="success" dot>{kw}</StatusBadge>)}
+                    {match.result.missingKeywords.map((kw) => <StatusBadge key={kw} tone="warning">待补：{kw}</StatusBadge>)}
+                  </div>
+
+                  <div className="matching-advice-cols">
+                    <div>
+                      <strong style={{ fontSize: 12.5 }}>核心优势与差距</strong>
+                      <ul className="compact-bullets">
+                        {match.result.strengths.slice(0, 2).map((s) => <li key={s}>[优势] {s}</li>)}
+                        {match.result.risks.slice(0, 2).map((r) => <li key={r}>[差距] {r}</li>)}
+                      </ul>
+                    </div>
+                    <div>
+                      <strong style={{ fontSize: 12.5 }}>优化后简历总结建议</strong>
+                      <p style={{ margin: "6px 0 0", fontSize: 13, color: "var(--lg-ink-secondary)", lineHeight: 1.6 }}>
+                        {match.optimizedDraft.summary}
+                      </p>
+                    </div>
+                  </div>
+
+                  {insight.modelMessage || insight.modelInsight ? (
+                    <div className="model-insight-box">
+                      {insight.modelMessage ? <strong style={{ display: "block", marginBottom: 6 }}>{insight.modelMessage}</strong> : null}
+                      {insight.modelInsight ? <ModelInsightMarkdown content={insight.modelInsight} /> : null}
+                    </div>
+                  ) : null}
+                </div>
+
                 <ScoreEvidencePanel result={match.result} />
-              </GlassCard>
-
-              <GlassCard className="glass-panel-pad">
-                <div className="glass-card-head">
-                  <strong><Sparkles size={15} /> 匹配差距与简历优化建议</strong>
-                  <div style={{ display: "flex", gap: 6 }}>
-                    <GlassButton size="sm" icon={insight.copyStatus ? <Check size={13} /> : <Copy size={13} />} onClick={insight.onCopyDraft}>
-                      {insight.copyStatus || "复制优化稿"}
-                    </GlassButton>
-                    <GlassButton size="sm" tone="primary" onClick={insight.onApplySummary}>
-                      应用总结到简历
-                    </GlassButton>
-                  </div>
-                </div>
-
-                <div className="studio-tag-row" style={{ marginBottom: 8 }}>
-                  {match.result.coveredKeywords.map((kw) => <StatusBadge key={kw} tone="success" dot>{kw}</StatusBadge>)}
-                  {match.result.missingKeywords.map((kw) => <StatusBadge key={kw} tone="warning">待补：{kw}</StatusBadge>)}
-                </div>
-
-                <div className="matching-advice-cols">
-                  <div>
-                    <strong style={{ fontSize: 12.5 }}>优势与差距</strong>
-                    <ul className="compact-bullets">
-                      {match.result.strengths.slice(0, 2).map((s) => <li key={s}>[优势] {s}</li>)}
-                      {match.result.risks.slice(0, 2).map((r) => <li key={r}>[差距] {r}</li>)}
-                    </ul>
-                  </div>
-                  <div>
-                    <strong style={{ fontSize: 12.5 }}>优化后总结参照</strong>
-                    <p style={{ margin: "6px 0 0", fontSize: 12.5, color: "var(--ink-secondary)", lineHeight: 1.6 }}>
-                      {match.optimizedDraft.summary}
-                    </p>
-                  </div>
-                </div>
-
-                {insight.modelMessage || insight.modelInsight ? (
-                  <div className="model-insight-box">
-                    {insight.modelMessage ? <strong>{insight.modelMessage}</strong> : null}
-                    {insight.modelInsight ? <ModelInsightMarkdown content={insight.modelInsight} /> : null}
-                  </div>
-                ) : null}
-              </GlassCard>
-            </>
-          ) : (
-            <GlassCard className="glass-panel-pad empty-state-card">
-              <Sparkles size={24} style={{ color: "var(--accent-blue)" }} />
-              <strong>等待匹配分析</strong>
-              <p>选择左侧任一推荐岗位，或先上传简历生成推荐列表。</p>
-            </GlassCard>
-          )}
+              </>
+            ) : (
+              <div style={{ padding: "40px 0", display: "flex", flexDirection: "column", gap: 8 }}>
+                <Sparkles size={22} style={{ color: "var(--lg-accent)" }} />
+                <strong style={{ fontSize: 15 }}>等待匹配分析</strong>
+                <p className="studio-muted-hint">选择左侧任一推荐岗位，或先上传简历生成推荐列表。</p>
+              </div>
+            )}
+          </div>
         </section>
       </div>
     </section>

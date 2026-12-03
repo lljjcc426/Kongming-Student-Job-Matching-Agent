@@ -5,6 +5,10 @@ type ScoreEvidencePanelProps = {
   result: MatchResult;
 };
 
+/**
+ * Point-to-point AI adaptation evidence panel without weight-multiplication formulas
+ * or mini score-track gauges.
+ */
 export default function ScoreEvidencePanel({ result }: ScoreEvidencePanelProps) {
   const evidenceById = new Map(result.evidence.map((item) => [item.id, item]));
 
@@ -12,14 +16,13 @@ export default function ScoreEvidencePanel({ result }: ScoreEvidencePanelProps) 
     <section className="score-evidence-panel" aria-labelledby="score-evidence-title" data-testid="score-evidence-panel">
       <div className="score-method-head">
         <div>
-          <span className="studio-eyebrow">EVIDENCE · {result.scoreExplanation.methodVersion}</span>
-          <h3 id="score-evidence-title" style={{ margin: "2px 0 4px", fontSize: 15 }}>五维评分与简历引用</h3>
-          <p style={{ margin: 0, fontSize: 12, color: "var(--ink-secondary)" }}>
-            能力覆盖 {result.scoreExplanation.evidenceCoverage}% · 引用 {result.scoreExplanation.usedEvidenceCount} 条简历原文证据
+          <h3 id="score-evidence-title">分维度适配诊断与简历原文证据</h3>
+          <p className="studio-muted-hint">
+            直接基于简历原文与岗位要求逐项对照（当前引用 {result.scoreExplanation.usedEvidenceCount} 条简历证据）
           </p>
         </div>
         <StatusBadge tone={result.total >= 82 ? "success" : result.total >= 68 ? "info" : "warning"}>
-          总分 {result.total}
+          综合匹配 {result.total} 分
         </StatusBadge>
       </div>
 
@@ -30,22 +33,21 @@ export default function ScoreEvidencePanel({ result }: ScoreEvidencePanelProps) 
           return (
             <details key={dimension.id} className={`dimension-evidence-card ${tone}`} open={dimension.id === "ability"}>
               <summary>
-                <div>
-                  <span style={{ fontSize: 11, color: "var(--ink-tertiary)" }}>
-                    {dimension.name} · 权重 {dimension.weight}% · 置信度 {dimension.confidence}
+                <div style={{ minWidth: 0 }}>
+                  <strong style={{ display: "block", fontSize: 13.5, color: "var(--lg-ink)" }}>{dimension.name}</strong>
+                  <span style={{ fontSize: 12.5, color: "var(--lg-ink-secondary)" }}>
+                    {dimension.description}（{cited.length ? `已定位 ${cited.length} 条原文证据` : "待补强对应证据"}）
                   </span>
-                  <strong style={{ display: "block", fontSize: 13 }}>{dimension.description}</strong>
                 </div>
-                <b className="tabular">{dimension.score} 分<small> · 贡献 {dimension.contribution}</small></b>
+                <b className="tabular" style={{ fontSize: 13.5, whiteSpace: "nowrap", color: "var(--lg-ink)" }}>
+                  {dimension.score} 分
+                </b>
               </summary>
+
               <div className="dimension-evidence-body">
                 {dimension.factors.map((factor) => (
                   <div key={factor.label} className="factor-row">
-                    <div className="factor-row-top">
-                      <strong>{factor.label}</strong>
-                      <span className="tabular">{factor.score} 分 × {factor.weight}% = {factor.contribution}</span>
-                    </div>
-                    <div className="factor-score-track"><i style={{ width: `${factor.score}%` }} /></div>
+                    <strong style={{ fontSize: 12.5, color: "var(--lg-ink)" }}>{factor.label}</strong>
                     <p>{factor.explanation}</p>
                   </div>
                 ))}
@@ -59,7 +61,7 @@ export default function ScoreEvidencePanel({ result }: ScoreEvidencePanelProps) 
                     ))}
                   </div>
                 ) : (
-                  <p className="studio-muted-hint" style={{ margin: "6px 0 0" }}>暂无可直接引用的简历条目。</p>
+                  <p className="studio-muted-hint">当前简历中暂未检索到可直接引用的对应条目。</p>
                 )}
               </div>
             </details>
