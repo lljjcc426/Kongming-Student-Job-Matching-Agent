@@ -39,6 +39,7 @@ import InterviewHistory from "../components/interview/InterviewHistory";
 import InterviewDots from "../components/interview/InterviewDots";
 import InterviewAssessmentReport from "../components/interview/InterviewAssessmentReport";
 import InterviewExitDialog from "../components/interview/InterviewExitDialog";
+import { WorkbenchHeaderActions } from "../components/layout/WorkbenchShell";
 import { SegmentedControl } from "../components/lumina/GlassPrimitives";
 
 type InterviewPageProps = {
@@ -121,6 +122,7 @@ export default function InterviewPage({
   const [grounding, setGrounding] = useState<InterviewGroundingContext>(createEmptyInterviewGrounding);
   const [interviewMemoryStatus, setInterviewMemoryStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [finishDialogOpen, setFinishDialogOpen] = useState(false);
+  const [reportPinned, setReportPinned] = useState(false);
 
   const chatRef = useRef<HTMLDivElement | null>(null);
   const sttRef = useRef<BrowserSpeechRecognitionAdapter | null>(null);
@@ -286,6 +288,7 @@ export default function InterviewPage({
     setActiveDecision(null);
     setInterviewMemoryStatus("idle");
     setFinishDialogOpen(false);
+    setReportPinned(false);
     isFinalizingRef.current = false;
     ttsRef.current.stop();
 
@@ -429,147 +432,170 @@ export default function InterviewPage({
 
   return (
     <section className="interview-panel" aria-label="AI 模拟面试">
-      <header className="lg-glass studio-header">
-        <div>
-          <span className="studio-eyebrow">VOICE MOCK INTERVIEW</span>
-          <h2>AI 模拟面试</h2>
+      <WorkbenchHeaderActions>
+        <div style={lockType ? { pointerEvents: "none", opacity: 0.55 } : undefined}>
+          <SegmentedControl
+            ariaLabel="面试类型选择"
+            value={interviewType}
+            onChange={(val) => !lockType && setInterviewType(val)}
+            options={interviewTypes}
+          />
         </div>
 
-        <div className="studio-header-actions">
-          <div style={lockType ? { pointerEvents: "none", opacity: 0.55 } : undefined}>
-            <SegmentedControl
-              ariaLabel="面试类型选择"
-              value={interviewType}
-              onChange={(val) => !lockType && setInterviewType(val)}
-              options={interviewTypes}
-            />
-          </div>
+        <button
+          type="button"
+          className="ui-btn ui-btn--secondary ui-btn--sm interview-tool-btn"
+          onClick={() => setVoiceOutputEnabled((v) => !v)}
+          title="开启或静音 AI 语音播报"
+        >
+          {voiceOutputEnabled ? <Volume2 size={14} /> : <VolumeX size={14} />}
+          <span>{voiceOutputEnabled ? "语音播报开" : "已静音"}</span>
+        </button>
 
-          <button
-            type="button"
-            className="ui-btn ui-btn--secondary ui-btn--sm interview-tool-btn"
-            onClick={() => setVoiceOutputEnabled((v) => !v)}
-            title="开启或静音 AI 语音播报"
-          >
-            {voiceOutputEnabled ? <Volume2 size={14} /> : <VolumeX size={14} />}
-            <span>{voiceOutputEnabled ? "语音播报开" : "已静音"}</span>
-          </button>
+        <InterviewHistory key={userId} userId={userId} />
 
-          <InterviewHistory key={userId} userId={userId} />
+        <button
+          type="button"
+          className="ui-btn ui-btn--primary ui-btn--sm"
+          onClick={() => void handleStart()}
+          disabled={status === "thinking" || status === "feedback"}
+        >
+          <Play size={14} />
+          <span>{status === "idle" || status === "finished" ? "开始面试" : "重新开始"}</span>
+        </button>
+      </WorkbenchHeaderActions>
 
-          <button
-            type="button"
-            className="ui-btn ui-btn--primary ui-btn--sm"
-            onClick={() => void handleStart()}
-            disabled={status === "thinking" || status === "feedback"}
-          >
-            <Play size={14} />
-            <span>{status === "idle" || status === "finished" ? "开始面试" : "重新开始"}</span>
-          </button>
+      <div className="interview-telemetry-bar">
+        <div className="interview-meta-grid">
+          <article><span>目标岗位</span><strong>{hasAnalysis ? job.title : "目标岗位待确认"}</strong></article>
+          <article><span>胜任力方向</span><strong>{competencyModel.name.replace("胜任力模型", "")}</strong></article>
+          <article><span>当前轮次</span><strong className="tabular">{Math.max(0, currentRound)} / {sessionEvaluation.policy.maximumRounds}</strong></article>
+          <article><span>已用时间</span><strong className="tabular">{formatSeconds(elapsedSeconds)} / {sessionEvaluation.policy.targetMinutes}:00</strong></article>
         </div>
-      </header>
 
-      <div className="interview-meta-grid">
-        <article className="lg-glass"><span>目标岗位</span><strong>{hasAnalysis ? job.title : "目标岗位待确认"}</strong></article>
-        <article className="lg-glass"><span>胜任力方向</span><strong>{competencyModel.name.replace("胜任力模型", "")}</strong></article>
-        <article className="lg-glass"><span>当前轮次</span><strong className="tabular">{Math.max(0, currentRound)} / {sessionEvaluation.policy.maximumRounds}</strong></article>
-        <article className="lg-glass"><span>已用时间</span><strong className="tabular">{formatSeconds(elapsedSeconds)} / {sessionEvaluation.policy.targetMinutes}:00</strong></article>
+        <InterviewDots state={avatarState} label={statusLabel[status]} answer={answer} />
       </div>
 
-      <section className="lg-glass interview-console">
-        <InterviewDots state={avatarState} label={statusLabel[status]} answer={answer} />
+      <div className={`interview-report-dock ${feedback && reportPinned ? "" : "is-inline"}`}>
+        <section className="interview-console">
+          <div className="interview-dialogue" ref={chatRef} aria-live="polite">
+            {messages.length === 0 ? (
+              <div className="ah-empty-wrap">
+                <div>
+                  <h2 className="ah-empty-greeting">准备好开始「{interviewType}」了吗？</h2>
+                  <p className="ah-empty-sub">点击右上角「开始面试」，AI 面试官将围绕 {hasAnalysis ? job.title : "你的简历经历"} 展开追问与评估。</p>
+                </div>
+              </div>
+            ) : null}
 
-        <div className="interview-dialogue" ref={chatRef} aria-live="polite">
-          {messages.map((message) => (
-            <article key={message.id} className={message.role}>
-              <header>
-                <span>{message.role === "student" ? "我的回答" : message.role === "system" ? "系统" : "AI 面试官"}</span>
-                {message.inputMode === "voice" ? <small>语音转写</small> : null}
-              </header>
-              <p>{message.content}</p>
-            </article>
-          ))}
+            {messages.map((message) => (
+              <article key={message.id} className={message.role}>
+                <header>
+                  <span>{message.role === "student" ? "我的回答" : message.role === "system" ? "系统" : "AI 面试官"}</span>
+                  {message.inputMode === "voice" ? <small>语音转写</small> : null}
+                </header>
+                <p>{message.content}</p>
+              </article>
+            ))}
 
-          {status === "thinking" ? (
-            <article className="interviewer pending">
-              <header><span>AI 面试官</span></header>
-              <p style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
-                <span className="rv-thought-pulse is-running" aria-hidden="true"><i /><i /><i /></span>
-                <span>正在结合岗位与简历整理追问…</span>
-              </p>
-            </article>
+            {status === "thinking" ? (
+              <article className="interviewer pending">
+                <header><span>AI 面试官</span></header>
+                <p style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+                  <span className="rv-thought-pulse is-running" aria-hidden="true"><i /><i /><i /></span>
+                  <span>正在结合岗位与简历整理追问…</span>
+                </p>
+              </article>
+            ) : null}
+
+            {feedback && !reportPinned ? (
+              <InterviewAssessmentReport
+                report={feedback}
+                growthPlanStatus={growthPlanStatus}
+                onOpenGrowthPlan={() => void handleGrowthAction()}
+                memoryStatus={interviewMemoryStatus}
+                pinned={false}
+                onTogglePin={() => setReportPinned(true)}
+              />
+            ) : null}
+          </div>
+
+          {!feedback ? (
+            <div className="interview-composer">
+              <div className="composer-shell">
+                <textarea
+                  value={answer}
+                  onChange={(e) => {
+                    setAnswer(e.target.value);
+                    setInputMode("text");
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && !e.shiftKey) {
+                      e.preventDefault();
+                      void handleSendAnswer("text");
+                    }
+                  }}
+                  placeholder={inputDisabled ? "点击右上角「开始面试」进入对话…" : "输入或点击下方「语音回答」开始作答…"}
+                  aria-label="模拟面试回答"
+                  disabled={inputDisabled}
+                />
+
+                <div className="interview-composer-actions">
+                  <div className="interview-composer-tools">
+                    <button
+                      type="button"
+                      className={`ui-btn ui-btn--secondary ui-btn--sm interview-tool-btn ${speechStatus === "recording" ? "is-recording" : ""}`}
+                      onClick={() => void handleVoice()}
+                      disabled={inputDisabled}
+                    >
+                      {speechStatus === "recording" ? <MicOff size={14} /> : <Mic size={14} />}
+                      <span>{speechStatus === "recording" ? "停止录音" : speechStatus === "recognizing" ? "正在识别" : "语音回答"}</span>
+                    </button>
+                    <button type="button" className="ui-btn ui-btn--quiet ui-btn--sm interview-tool-btn" onClick={() => { setAnswer(""); setInputMode("text"); }} disabled={inputDisabled}>
+                      <RotateCcw size={14} />
+                      <span>清空重答</span>
+                    </button>
+                    <button type="button" className="ui-btn ui-btn--quiet ui-btn--sm interview-tool-btn" onClick={() => void handleSkip()} disabled={inputDisabled}>
+                      <SkipForward size={14} />
+                      <span>跳过</span>
+                    </button>
+                    <button type="button" className="ui-btn ui-btn--danger ui-btn--sm interview-tool-btn" onClick={handleFinish} disabled={inputDisabled || turns.length === 0}>
+                      <Square size={13} />
+                      <span>结束面试</span>
+                    </button>
+                  </div>
+
+                  <button
+                    type="button"
+                    className="ui-btn ui-btn--primary ui-btn--sm interview-send-btn"
+                    onClick={() => void handleSendAnswer(inputMode)}
+                    disabled={!answer.trim() || inputDisabled}
+                  >
+                    <ArrowUp size={15} />
+                    <span>发送</span>
+                  </button>
+                </div>
+
+                {speechStatus === "unsupported" ? <p className="interview-hint">当前浏览器不支持 Web Speech API，请直接使用文字作答。</p> : null}
+                {speechStatus === "error" ? <p className="interview-hint error">语音识别未获取到音频，请重试或改用文字作答。</p> : null}
+              </div>
+            </div>
           ) : null}
+        </section>
 
-          {feedback ? (
+        {feedback && reportPinned ? (
+          <aside className="interview-report-drawer" aria-label="评估报告对照栏">
             <InterviewAssessmentReport
               report={feedback}
               growthPlanStatus={growthPlanStatus}
               onOpenGrowthPlan={() => void handleGrowthAction()}
               memoryStatus={interviewMemoryStatus}
+              pinned
+              onTogglePin={() => setReportPinned(false)}
             />
-          ) : null}
-        </div>
-
-        {!feedback ? (
-          <div className="interview-composer">
-            <textarea
-              value={answer}
-              onChange={(e) => {
-                setAnswer(e.target.value);
-                setInputMode("text");
-              }}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && !e.shiftKey) {
-                  e.preventDefault();
-                  void handleSendAnswer("text");
-                }
-              }}
-              placeholder={inputDisabled ? "点击右上角「开始面试」进入对话…" : "输入或点击下方「语音回答」开始作答…"}
-              aria-label="模拟面试回答"
-              disabled={inputDisabled}
-            />
-
-            <div className="interview-composer-actions">
-              <div className="interview-composer-tools">
-                <button
-                  type="button"
-                  className={`ui-btn ui-btn--secondary ui-btn--sm interview-tool-btn ${speechStatus === "recording" ? "is-recording" : ""}`}
-                  onClick={() => void handleVoice()}
-                  disabled={inputDisabled}
-                >
-                  {speechStatus === "recording" ? <MicOff size={14} /> : <Mic size={14} />}
-                  <span>{speechStatus === "recording" ? "停止录音" : speechStatus === "recognizing" ? "正在识别" : "语音回答"}</span>
-                </button>
-                <button type="button" className="ui-btn ui-btn--quiet ui-btn--sm interview-tool-btn" onClick={() => { setAnswer(""); setInputMode("text"); }} disabled={inputDisabled}>
-                  <RotateCcw size={14} />
-                  <span>清空重答</span>
-                </button>
-                <button type="button" className="ui-btn ui-btn--quiet ui-btn--sm interview-tool-btn" onClick={() => void handleSkip()} disabled={inputDisabled}>
-                  <SkipForward size={14} />
-                  <span>跳过</span>
-                </button>
-                <button type="button" className="ui-btn ui-btn--danger ui-btn--sm interview-tool-btn" onClick={handleFinish} disabled={inputDisabled || turns.length === 0}>
-                  <Square size={13} />
-                  <span>结束面试</span>
-                </button>
-              </div>
-
-              <button
-                type="button"
-                className="ui-btn ui-btn--primary ui-btn--sm interview-send-btn"
-                onClick={() => void handleSendAnswer(inputMode)}
-                disabled={!answer.trim() || inputDisabled}
-              >
-                <ArrowUp size={15} />
-                <span>发送</span>
-              </button>
-            </div>
-
-            {speechStatus === "unsupported" ? <p className="interview-hint">当前浏览器不支持 Web Speech API，请直接使用文字作答。</p> : null}
-            {speechStatus === "error" ? <p className="interview-hint error">语音识别未获取到音频，请重试或改用文字作答。</p> : null}
-          </div>
+          </aside>
         ) : null}
-      </section>
+      </div>
 
       {finishDialogOpen ? (
         <InterviewExitDialog

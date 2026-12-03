@@ -8,6 +8,7 @@ type InterviewExitDialogProps = {
   onGenerateStageReport: () => void;
 };
 
+/** Porcelain modal checking interview readiness before early exit. */
 export default function InterviewExitDialog({ evaluation, onContinue, onGenerateStageReport }: InterviewExitDialogProps) {
   const continueRef = useRef<HTMLButtonElement | null>(null);
 
@@ -22,13 +23,13 @@ export default function InterviewExitDialog({ evaluation, onContinue, onGenerate
 
   return (
     <div className="ui-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) onContinue(); }}>
-      <section className="lg-glass ui-modal interview-exit-dialog" role="dialog" aria-modal="true" aria-labelledby="interview-exit-title" data-testid="interview-exit-dialog">
+      <section className="ui-modal interview-exit-dialog" role="dialog" aria-modal="true" aria-labelledby="interview-exit-title" data-testid="interview-exit-dialog">
         <header style={{ display: "grid", gap: 6 }}>
-          <span className="studio-eyebrow" style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
-            <ShieldAlert size={14} /> EVIDENCE CHECK
+          <span style={{ fontSize: 11.5, fontWeight: 600, color: "var(--lg-ink-muted)", display: "inline-flex", alignItems: "center", gap: 5 }}>
+            <ShieldAlert size={14} /> 结束面试确认
           </span>
-          <h3 id="interview-exit-title" style={{ margin: 0, fontSize: 17 }}>当前证据还不足以生成正式报告</h3>
-          <p style={{ margin: 0, fontSize: 13, color: "var(--ink-secondary)" }}>
+          <h3 id="interview-exit-title" style={{ margin: 0, fontSize: 16.5 }}>当前证据还不足以生成正式报告</h3>
+          <p style={{ margin: 0, fontSize: 13, color: "var(--lg-ink-secondary)" }}>
             你可以继续完成核心考察，或先生成一份明确标注为“阶段性”的诊断报告。
           </p>
         </header>
