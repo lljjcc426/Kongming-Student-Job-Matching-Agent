@@ -260,7 +260,7 @@ export default function OverleafWorkbench({ userId, resume }: OverleafWorkbenchP
 
   return (
     <section className="overleaf-workbench" aria-label="LaTeX 工程编辑器">
-      <div className="lg-glass overleaf-toolbar">
+      <div className="overleaf-toolbar">
         <div className="overleaf-toolbar-group">
           <GlassButton size="sm" onClick={() => setTreeCollapsed((v) => !v)}>
             {treeCollapsed ? "展开文件树" : "收起文件树"}
@@ -316,7 +316,7 @@ export default function OverleafWorkbench({ userId, resume }: OverleafWorkbenchP
 
       <div className={`overleaf-grid ${treeCollapsed ? "is-tree-collapsed" : ""}`}>
         {!treeCollapsed ? (
-          <aside className="lg-glass overleaf-tree-col">
+          <aside className="overleaf-tree-col">
             <div className="overleaf-pane-head">
               <strong>工程文件 ({sortedPaths.length})</strong>
               <div style={{ display: "flex", gap: 4 }}>
@@ -372,7 +372,7 @@ export default function OverleafWorkbench({ userId, resume }: OverleafWorkbenchP
           </aside>
         ) : null}
 
-        <section className="lg-glass overleaf-editor-col">
+        <section className="overleaf-editor-col">
           <div className="overleaf-pane-head">
             <span className="overleaf-path-pill"><FileText size={13} /> {activePath}</span>
             <small>{activeLines} 行 · UTF-8</small>
@@ -407,7 +407,7 @@ export default function OverleafWorkbench({ userId, resume }: OverleafWorkbenchP
           )}
         </section>
 
-        <section className="lg-glass overleaf-preview-col">
+        <section className="overleaf-preview-col">
           <div className="overleaf-pane-head">
             <strong>{serverPdfUrl && compileStatus !== "fallback" ? "XeLaTeX PDF 成品预览" : "轻量 A4 排版预览"}</strong>
             <small>{serverPdfUrl ? "真实引擎渲染" : "客户端结构预览"}</small>

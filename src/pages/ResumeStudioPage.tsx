@@ -1,5 +1,6 @@
 import {
-  useEffect,
+  lazy,
+  Suspense,
   useMemo,
   useRef,
   useState,
@@ -12,12 +13,12 @@ import {
   Download,
   FileCode2,
   FileText,
+  PanelRight,
   RotateCcw,
   ScanText,
   Sparkles,
   Upload,
 } from "lucide-react";
-import { Suspense, lazy } from "react";
 import type { AsyncStatus, PipelineStep } from "../app/types";
 import type { Job } from "../data";
 import type { MatchResult } from "../matchEngine";
@@ -27,13 +28,10 @@ import { findOcrHighlightRects } from "../ocrHighlight";
 import type { OcrDocument } from "../ocrTypes";
 import { findResumeHighlightRanges, RESUME_FIELD_LABELS, type ResumeFieldKey } from "../resumeHighlight";
 import type { OptimizedResumeDraft } from "../resumeOptimizer";
-import {
-  GlassButton,
-  GlassCard,
-  SegmentedControl,
-  StatusBadge,
-} from "../components/lumina/GlassPrimitives";
+import { GlassButton, SegmentedControl, StatusBadge } from "../components/lumina/GlassPrimitives";
+import { WorkbenchDrawer } from "../components/lumina/PorcelainPrimitives";
 import { useToast } from "../components/lumina/ToastProvider";
+import { WorkbenchHeaderActions } from "../components/layout/WorkbenchShell";
 import ResumeProfileAnalysis from "../components/ResumeProfileAnalysis";
 import OverleafWorkbench from "../components/resume/OverleafWorkbench";
 import { ResumePipelineStatus } from "../components/status/PipelineStatus";
@@ -73,6 +71,7 @@ type ResumeStudioPageProps = {
 type ListField = ResumeFieldKey;
 type StudioMode = "normal" | "tex";
 type LeftViewTab = "portrait" | "edit" | "original";
+type InspectorTab = "tailor" | "proof";
 
 const EMPTY_RESUME: StructuredResume = {
   basicInfo: [],
@@ -97,12 +96,12 @@ const EDITOR_FIELDS: Array<{
   placeholder: string;
   rows: number;
 }> = [
-  { key: "basicInfo", label: "基础信息", placeholder: "每行填写一项，例如：姓名：张明", rows: 5 },
-  { key: "education", label: "教育经历", placeholder: "每行填写一段教育经历", rows: 4 },
+  { key: "basicInfo", label: "基础信息", placeholder: "每行填写一项，例如：姓名：张明", rows: 4 },
+  { key: "education", label: "教育经历", placeholder: "每行填写一段教育经历", rows: 3 },
   { key: "projects", label: "项目经历", placeholder: "每行填写一段项目经历", rows: 5 },
   { key: "competitions", label: "竞赛经历", placeholder: "每行填写一段竞赛经历", rows: 3 },
-  { key: "certificates", label: "证书认证", placeholder: "每行填写一项证书或认证", rows: 3 },
-  { key: "languages", label: "语言能力", placeholder: "每行填写一种语言及熟练度", rows: 3 },
+  { key: "certificates", label: "证书认证", placeholder: "每行填写一项证书或认证", rows: 2 },
+  { key: "languages", label: "语言能力", placeholder: "每行填写一种语言及熟练度", rows: 2 },
 ];
 
 function HighlightedOriginalText({
@@ -169,9 +168,9 @@ function OriginalComparisonView({
         onDragLeave={() => setDragging(false)}
         onDrop={handleDrop}
       >
-        <FileText size={26} style={{ color: "var(--accent-blue)" }} />
+        <FileText size={24} style={{ color: "var(--lg-accent)" }} />
         <strong>暂无原件</strong>
-        <p style={{ margin: 0, fontSize: 12.5, color: "var(--ink-secondary)" }}>{uploadMessage}</p>
+        <p style={{ margin: 0, fontSize: 12.5, color: "var(--lg-ink-secondary)" }}>{uploadMessage}</p>
       </div>
     );
   }
@@ -182,8 +181,8 @@ function OriginalComparisonView({
         <ScanText size={14} />
         <span>
           {activeField
-            ? `正在定位对照「${RESUME_FIELD_LABELS[activeField]}」原文位置`
-            : "点击或聚焦左侧任意编辑框，可在这里同步高亮对应原文段落。"}
+            ? `正在对照「${RESUME_FIELD_LABELS[activeField]}」原文位置`
+            : "点击或聚焦任意编辑字段，可同步定位高亮原文段落。"}
         </span>
       </div>
       {original.kind === "pdf" && original.url ? (
@@ -194,7 +193,7 @@ function OriginalComparisonView({
       {original.kind === "image" && original.url ? (
         <div className="resume-original-media">
           <div className="resume-image-stage">
-            <img src={original.url} alt={original.name || "简历图片"} />
+            <img className="resume-original-image" src={original.url} alt={original.name || "简历图片"} />
             {imageRects.length ? (
               <div className="resume-ocr-overlay" aria-hidden="true">
                 {imageRects.map((rect, idx) => (
@@ -213,6 +212,10 @@ function OriginalComparisonView({
   );
 }
 
+/**
+ * Porcelain Resume Studio: left document pane + docked right `.ah-workbench` inspector
+ * drawer (target job tailoring + side-by-side original verification) + edge-to-edge LaTeX IDE.
+ */
 export default function ResumeStudioPage({
   userId,
   original,
@@ -223,6 +226,7 @@ export default function ResumeStudioPage({
   hasResume,
   resumeSource,
   modelStatus,
+  modelMessage,
   pipelineStep,
   uploadMessage,
   isUploading,
@@ -244,15 +248,26 @@ export default function ResumeStudioPage({
   const [studioMode, setStudioMode] = useState<StudioMode>("normal");
   const [openedTex, setOpenedTex] = useState(false);
   const [leftTab, setLeftTab] = useState<LeftViewTab>("edit");
+  const [inspectorOpen, setInspectorOpen] = useState(true);
+  const [inspectorTab, setInspectorTab] = useState<InspectorTab>("tailor");
   const [activeField, setActiveField] = useState<ResumeFieldKey | null>(null);
   const [undoSnapshot, setUndoSnapshot] = useState<StructuredResume | null>(null);
   const [newSkill, setNewSkill] = useState("");
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const { pushToast } = useToast();
 
-  useEffect(() => {
-    if (studioMode === "tex") setOpenedTex(true);
-  }, [studioMode]);
+  const handleModeChange = (mode: StudioMode) => {
+    setStudioMode(mode);
+    if (mode === "tex") setOpenedTex(true);
+  };
+
+  const handleInspectorTabChange = (next: InspectorTab) => {
+    setInspectorTab(next);
+    // Keep only one original viewer instance mounted in DOM when inspecting side-by-side
+    if (next === "proof" && leftTab === "original") {
+      setLeftTab("edit");
+    }
+  };
 
   const currentResume = resume ?? EMPTY_RESUME;
 
@@ -326,27 +341,24 @@ export default function ResumeStudioPage({
     });
   };
 
+  const hasOriginalDocument = Boolean(originalText.trim() || original.url);
+
   return (
     <section className="studio-page" aria-label="智能简历工作台">
-      <header className="lg-glass studio-header">
-        <div>
-          <span className="studio-eyebrow">RESUME STUDIO</span>
-          <h1>简历工作台</h1>
-        </div>
+      <WorkbenchHeaderActions>
+        <SegmentedControl
+          ariaLabel="工作台模式"
+          value={studioMode}
+          onChange={handleModeChange}
+          options={[
+            { value: "normal", label: "画像与建议", icon: <FileText size={14} /> },
+            { value: "tex", label: "LaTeX 工程", icon: <FileCode2 size={14} /> },
+          ]}
+        />
 
-        <div className="studio-header-actions">
-          <SegmentedControl
-            ariaLabel="工作台模式"
-            value={studioMode}
-            onChange={setStudioMode}
-            options={[
-              { value: "normal", label: "画像与建议", icon: <FileText size={14} /> },
-              { value: "tex", label: "LaTeX 工程", icon: <FileCode2 size={14} /> },
-            ]}
-          />
-
-          {studioMode === "normal" ? (
-            <label className="ui-btn ui-btn--secondary ui-btn--md resume-editor-upload-control" style={{ cursor: "pointer" }}>
+        {studioMode === "normal" ? (
+          <>
+            <label className="ui-btn ui-btn--secondary ui-btn--sm resume-editor-upload-control" style={{ cursor: "pointer" }}>
               <Upload size={14} />
               <span>{isUploading ? "解析中…" : "上传简历"}</span>
               <input
@@ -362,162 +374,205 @@ export default function ResumeStudioPage({
                 }}
               />
             </label>
-          ) : null}
-        </div>
-      </header>
+            <GlassButton
+              size="sm"
+              tone={inspectorOpen ? "secondary" : "quiet"}
+              icon={<PanelRight size={14} />}
+              onClick={() => setInspectorOpen((v) => !v)}
+            >
+              {inspectorOpen ? "收起检查面板" : "检查面板"}
+            </GlassButton>
+          </>
+        ) : null}
+      </WorkbenchHeaderActions>
 
       {openedTex ? (
-        <div hidden={studioMode !== "tex"}>
+        <div hidden={studioMode !== "tex"} style={{ display: studioMode === "tex" ? "flex" : "none", flex: 1, minHeight: 0, flexDirection: "column" }}>
           <OverleafWorkbench userId={userId} resume={resume} />
         </div>
       ) : null}
 
-      <div className="studio-normal-body" hidden={studioMode === "tex"}>
-          <ResumePipelineStatus
-            hasResume={hasResume}
-            resumeSource={resumeSource}
-            modelStatus={modelStatus}
-            pipelineStep={pipelineStep}
-          />
+      <div className={`studio-normal-body ${inspectorOpen ? "" : "is-inspector-closed"}`} hidden={studioMode === "tex"}>
+        <div className="studio-editor-pane">
+          <div className="studio-status-strip">
+            <div className="resume-original-upload-bar">
+              <strong>{original.name || "简历解析状态"}</strong>
+              <small>{uploadMessage}</small>
+            </div>
 
-          <div className="lg-glass resume-original-upload-bar">
-            <strong>{original.name || "简历解析状态"}</strong>
-            <small>{uploadMessage}</small>
+            <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+              <ResumePipelineStatus
+                hasResume={hasResume}
+                resumeSource={resumeSource}
+                modelStatus={modelStatus}
+                pipelineStep={pipelineStep}
+              />
+              {modelStatus === "error" ? (
+                <div style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+                  {modelMessage ? <small style={{ color: "var(--lg-rose)" }}>{modelMessage}</small> : null}
+                  <GlassButton size="sm" onClick={onGenerateRecommendations} disabled={!hasResume || isGenerating}>
+                    重试生成推荐
+                  </GlassButton>
+                </div>
+              ) : null}
+            </div>
           </div>
 
-          <div className="studio-two-col">
-            {/* Left column: Segmented Portrait / Fields / Original */}
-            <GlassCard className="studio-col glass-panel-pad">
-              <div className="studio-col-head">
-                <strong>简历内容与原件</strong>
-                <SegmentedControl
-                  ariaLabel="左侧视图切换"
-                  value={leftTab}
-                  onChange={setLeftTab}
-                  options={[
-                    { value: "edit", label: "编辑字段" },
-                    { value: "portrait", label: "画像与完整度" },
-                    { value: "original", label: "原文对照" },
-                  ]}
-                />
-              </div>
+          <div className="studio-pane-bar">
+            <SegmentedControl
+              ariaLabel="左侧视图切换"
+              value={leftTab}
+              onChange={(tab) => {
+                setLeftTab(tab);
+                if (tab === "original" && inspectorTab === "proof") {
+                  setInspectorTab("tailor");
+                }
+              }}
+              options={[
+                { value: "edit", label: "编辑字段" },
+                { value: "portrait", label: "画像与完整度" },
+                { value: "original", label: "原文对照" },
+              ]}
+            />
+          </div>
 
-              {leftTab === "portrait" ? (
-                <ResumeProfileAnalysis
-                  resume={resume}
-                  resumeText={resumeText}
-                  onSelectDimension={() => setLeftTab("edit")}
-                />
-              ) : null}
+          {leftTab === "portrait" ? (
+            <ResumeProfileAnalysis
+              resume={resume}
+              resumeText={resumeText}
+              onSelectDimension={() => setLeftTab("edit")}
+            />
+          ) : null}
 
-              {leftTab === "edit" ? (
-                <div className="studio-edit-area">
-                  {!hasResume ? (
-                    <div
-                      className="ui-dropzone"
-                      role="button"
-                      tabIndex={0}
-                      onClick={() => fileInputRef.current?.click()}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter" || e.key === " ") {
-                          e.preventDefault();
-                          fileInputRef.current?.click();
-                        }
-                      }}
-                    >
-                      <Upload size={22} style={{ color: "var(--accent-blue)" }} />
-                      <strong>点击或右侧上方上传 DOCX / PDF / MD / 图片</strong>
-                      <span>{uploadMessage}</span>
-                    </div>
-                  ) : null}
-
-                  <form className="resume-structured-form" onSubmit={(e) => e.preventDefault()}>
-                    {EDITOR_FIELDS.map((field) => (
-                      <label
-                        key={field.key}
-                        className={`ui-field ${activeField === field.key ? "is-active" : ""}`}
-                        onClick={() => setActiveField(field.key)}
-                      >
-                        <span className="ui-field-label">
-                          <span>{field.label}</span>
-                          <small>每行一项</small>
-                        </span>
-                        <span className="ui-input-shell is-textarea">
-                          <textarea
-                            rows={field.rows}
-                            value={valueOf(field.key)}
-                            placeholder={field.placeholder}
-                            onFocus={() => setActiveField(field.key)}
-                            onChange={(e) => updateListField(field.key, e.target.value)}
-                          />
-                        </span>
-                      </label>
-                    ))}
-
-                    <div className="studio-skill-chips">
-                      <span className="ui-field-label">
-                        <span>已识别技能标签（可补充或删除）</span>
-                      </span>
-                      <div className="studio-tag-row">
-                        {currentResume.skills.map((skill) => (
-                          <span key={skill} className="ui-tag">
-                            <span>{skill}</span>
-                            <button type="button" aria-label={`删除 ${skill}`} onClick={() => removeSkillChip(skill)}>×</button>
-                          </span>
-                        ))}
-                        <div className="studio-inline-add">
-                          <input
-                            value={newSkill}
-                            placeholder="手动加技能词"
-                            onChange={(e) => setNewSkill(e.target.value)}
-                            onKeyDown={(e) => {
-                              if (e.key === "Enter") {
-                                e.preventDefault();
-                                addSkillChip(newSkill);
-                                setNewSkill("");
-                              }
-                            }}
-                          />
-                          <GlassButton size="sm" onClick={() => { addSkillChip(newSkill); setNewSkill(""); }}>
-                            添加
-                          </GlassButton>
-                        </div>
-                      </div>
-                    </div>
-
-                    <button
-                      type="button"
-                      className="ui-btn ui-btn--primary ui-btn--lg primary-action"
-                      onClick={onGenerateRecommendations}
-                      disabled={!hasResume || isUploading || isGenerating}
-                    >
-                      <BriefcaseBusiness size={16} />
-                      <span>{isGenerating ? "正在生成推荐…" : "生成岗位推荐"}</span>
-                    </button>
-                  </form>
+          {leftTab === "edit" ? (
+            <>
+              {!hasResume ? (
+                <div
+                  className="ui-dropzone"
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => fileInputRef.current?.click()}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      fileInputRef.current?.click();
+                    }
+                  }}
+                >
+                  <Upload size={22} style={{ color: "var(--lg-accent)" }} />
+                  <strong>点击或右上角上传 DOCX / PDF / MD / 图片</strong>
+                  <span>{uploadMessage}</span>
                 </div>
               ) : null}
 
-              {leftTab === "original" ? (
-                <OriginalComparisonView
-                  original={original}
-                  originalText={originalText}
-                  ocrDocument={ocrDocument}
-                  onUpload={onUpload}
-                  uploadMessage={uploadMessage}
-                  isUploading={isUploading}
-                  activeField={activeField}
-                  resume={currentResume}
-                />
-              ) : null}
-            </GlassCard>
+              <form className="resume-structured-form" onSubmit={(e) => e.preventDefault()}>
+                {EDITOR_FIELDS.map((field) => (
+                  <div
+                    key={field.key}
+                    className={`resume-form-field ${activeField === field.key ? "is-active" : ""}`}
+                    onClick={() => setActiveField(field.key)}
+                  >
+                    <div className="resume-form-field-head">
+                      <label htmlFor={`resume-field-${field.key}`}>{field.label}</label>
+                      <span>每行一项</span>
+                    </div>
+                    <textarea
+                      id={`resume-field-${field.key}`}
+                      rows={field.rows}
+                      value={valueOf(field.key)}
+                      placeholder={field.placeholder}
+                      onFocus={() => setActiveField(field.key)}
+                      onChange={(e) => updateListField(field.key, e.target.value)}
+                    />
+                  </div>
+                ))}
 
-            {/* Right column: Compact RAG Keywords & AI Suggestion */}
-            <GlassCard className="studio-col glass-panel-pad">
-              <div className="studio-col-head">
-                <strong>AI 匹配与优化建议</strong>
-                {rankedJobs.length ? (
+                <div className="resume-form-field">
+                  <div className="resume-form-field-head">
+                    <label>已识别技能标签（可直接补充或删改）</label>
+                    <span>{currentResume.skills.length} 项</span>
+                  </div>
+                  <div className="resume-skill-tags-row">
+                    {currentResume.skills.map((skill) => (
+                      <span key={skill} className="ui-tag">
+                        <span>{skill}</span>
+                        <button type="button" aria-label={`删除 ${skill}`} onClick={() => removeSkillChip(skill)}>×</button>
+                      </span>
+                    ))}
+                  </div>
+                  <div className="resume-skill-adder">
+                    <input
+                      value={newSkill}
+                      placeholder="手动添加技能词，例如 React / SQL"
+                      onChange={(e) => setNewSkill(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          addSkillChip(newSkill);
+                          setNewSkill("");
+                        }
+                      }}
+                    />
+                    <GlassButton size="sm" onClick={() => { addSkillChip(newSkill); setNewSkill(""); }}>
+                      添加
+                    </GlassButton>
+                  </div>
+                </div>
+
+                {/* Single direct-child button inside .resume-structured-form for E2E & clean single CTA semantics */}
+                <button
+                  type="button"
+                  className="ui-btn ui-btn--primary ui-btn--lg primary-action"
+                  onClick={onGenerateRecommendations}
+                  disabled={!hasResume || isUploading || isGenerating}
+                >
+                  <BriefcaseBusiness size={16} />
+                  <span>{isGenerating ? "正在生成推荐…" : "生成岗位推荐"}</span>
+                </button>
+              </form>
+            </>
+          ) : null}
+
+          {leftTab === "original" ? (
+            <OriginalComparisonView
+              original={original}
+              originalText={originalText}
+              ocrDocument={ocrDocument}
+              onUpload={onUpload}
+              uploadMessage={uploadMessage}
+              isUploading={isUploading}
+              activeField={activeField}
+              resume={currentResume}
+            />
+          ) : null}
+        </div>
+
+        <WorkbenchDrawer
+          open={inspectorOpen}
+          ariaLabel="简历检查与靶向优化"
+          onClose={() => setInspectorOpen(false)}
+          headerExtra={
+            <SegmentedControl
+              ariaLabel="检查抽屉模式"
+              value={inspectorTab}
+              onChange={handleInspectorTabChange}
+              options={[
+                { value: "tailor", label: "岗位靶向优化" },
+                { value: "proof", label: hasOriginalDocument ? "原件校对 · 已就绪" : "原件校对" },
+              ]}
+            />
+          }
+        >
+          {inspectorTab === "tailor" ? (
+            <>
+              {rankedJobs.length ? (
+                <div className="ui-field">
+                  <label className="ui-field-label" htmlFor="studio-target-job">
+                    <span>对照岗位</span>
+                    <span className="tabular" style={{ color: "var(--lg-accent)" }}>匹配度 {matchResult.total} 分</span>
+                  </label>
                   <select
+                    id="studio-target-job"
                     aria-label="对照岗位"
                     className="studio-job-select"
                     value={selectedJob.id}
@@ -527,12 +582,12 @@ export default function ResumeStudioPage({
                       <option key={job.id} value={job.id}>{job.title}</option>
                     ))}
                   </select>
-                ) : null}
-              </div>
+                </div>
+              ) : null}
 
               {undoSnapshot ? (
                 <div className="studio-undo-banner">
-                  <span>已更新技能或摘要</span>
+                  <span>已更新技能或个人总结</span>
                   <GlassButton
                     size="sm"
                     icon={<RotateCcw size={13} />}
@@ -549,9 +604,8 @@ export default function ResumeStudioPage({
 
               <div className={`studio-verdict-banner ${matchResult.total >= 82 ? "strong" : ""}`}>
                 <div>
-                  <small>匹配结论 · {selectedJob.title}</small>
+                  <small>AI 靶向结论 · {selectedJob.title}</small>
                   <strong>{matchResult.verdict}</strong>
-                  <p>基于简历文本与目标岗位关键词要求生成，详细五维依据可在岗位推荐页查看。</p>
                 </div>
                 <div className="studio-verdict-score tabular">{matchResult.total}</div>
               </div>
@@ -571,7 +625,7 @@ export default function ResumeStudioPage({
                   )}
                 </div>
 
-                <div className="studio-subhead" style={{ marginTop: 10 }}>
+                <div className="studio-subhead" style={{ marginTop: 12 }}>
                   <strong>待补强关键词（点击补入技能栏）</strong>
                   <span>{matchResult.missingKeywords.length} 项</span>
                 </div>
@@ -593,39 +647,53 @@ export default function ResumeStudioPage({
                 </div>
               </div>
 
-              <div className="studio-ai-draft-card">
+              <div className="ah-delivery-card">
                 <div className="studio-subhead">
-                  <strong><Sparkles size={14} /> 可复用个人总结优化稿</strong>
-                  <div style={{ display: "flex", gap: 6 }}>
-                    <GlassButton size="sm" icon={copyStatus === "已复制" ? <Check size={13} /> : <Copy size={13} />} onClick={onCopyDraft}>
-                      {copyStatus || "复制优化稿"}
-                    </GlassButton>
-                    <GlassButton
-                      size="sm"
-                      tone="primary"
-                      onClick={() => {
-                        setUndoSnapshot(currentResume);
-                        onApplySummary();
-                        pushToast("已应用优化后的个人总结", "success");
-                      }}
-                    >
-                      写入总结
-                    </GlassButton>
-                  </div>
+                  <strong><Sparkles size={14} style={{ verticalAlign: "-2px" }} /> AI 个人总结优化对比</strong>
                 </div>
                 <p>{optimizedDraft.summary}</p>
+                <div className="ah-delivery-actions">
+                  <GlassButton size="sm" icon={copyStatus === "已复制" ? <Check size={13} /> : <Copy size={13} />} onClick={onCopyDraft}>
+                    {copyStatus || "复制优化稿"}
+                  </GlassButton>
+                  <GlassButton
+                    size="sm"
+                    tone="primary"
+                    onClick={() => {
+                      setUndoSnapshot(currentResume);
+                      onApplySummary();
+                      pushToast("已应用优化后的个人总结", "success");
+                    }}
+                  >
+                    写入总结
+                  </GlassButton>
+                </div>
               </div>
 
-              <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: "auto" }}>
-                <GlassButton icon={<Download size={14} />} onClick={onDownloadReport}>
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap", paddingTop: 4 }}>
+                <GlassButton size="sm" icon={<Download size={14} />} onClick={onDownloadReport}>
                   下载分析报告
                 </GlassButton>
-                <GlassButton tone="primary" icon={<BriefcaseBusiness size={14} />} onClick={onOpenJobs}>
+                <GlassButton size="sm" tone="primary" icon={<BriefcaseBusiness size={14} />} onClick={onOpenJobs}>
                   前往岗位匹配详情
                 </GlassButton>
               </div>
-            </GlassCard>
-          </div>
+            </>
+          ) : leftTab === "original" ? (
+            <p className="studio-muted-hint">已在左侧主视图展开原件全文，点击上方「编辑字段」可切换为左改右对照视图。</p>
+          ) : (
+            <OriginalComparisonView
+              original={original}
+              originalText={originalText}
+              ocrDocument={ocrDocument}
+              onUpload={onUpload}
+              uploadMessage={uploadMessage}
+              isUploading={isUploading}
+              activeField={activeField}
+              resume={currentResume}
+            />
+          )}
+        </WorkbenchDrawer>
       </div>
     </section>
   );

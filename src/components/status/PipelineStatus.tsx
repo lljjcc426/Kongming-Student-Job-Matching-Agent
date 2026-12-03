@@ -14,34 +14,39 @@ const RESUME_STEPS = [
   { id: "analysis", label: "匹配建议" },
 ] as const;
 
+/**
+ * Compact 1-line inline pipeline status shown only during active processing or failure
+ * so idle workspaces stay uncluttered.
+ */
 export function ResumePipelineStatus({
   hasResume,
   resumeSource,
   modelStatus,
   pipelineStep,
 }: ResumePipelineStatusProps) {
+  if (modelStatus !== "loading" && modelStatus !== "error") {
+    return null;
+  }
+
   const progressIndex = pipelineStep === "done"
     ? RESUME_STEPS.length
     : pipelineStep === "error"
       ? 1
       : RESUME_STEPS.findIndex((step) => step.id === pipelineStep) + 1;
-  const progress = !hasResume && pipelineStep === "idle"
-    ? 0
-    : Math.max(0, Math.min(100, Math.round((progressIndex / RESUME_STEPS.length) * 100)));
 
   return (
-    <section className={`lg-glass inline-progress ${modelStatus}`}>
-      <div className="inline-progress-head">
-        <strong>简历分析进度</strong>
-        <span>{modelStatus === "loading" ? "正在处理" : modelStatus === "ready" ? resumeSource : modelStatus === "error" ? "处理未完成" : "等待上传"}</span>
-      </div>
-      <div className="pipeline-bar" aria-label="简历分析进度" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress} role="progressbar">
-        <i style={{ width: `${progress}%` }} />
-      </div>
-      <div className="pipeline-steps">
+    <div
+      className={`inline-progress km-sheen-host ${modelStatus}`}
+      role="status"
+      aria-label="简历分析进度"
+    >
+      {modelStatus === "loading" ? <span className="km-sheen-beam" aria-hidden="true" /> : null}
+      <span className="rv-thought-pulse is-running" aria-hidden="true"><i /><i /><i /></span>
+      <strong>{modelStatus === "loading" ? "AI 解析处理中" : "解析未完成"}</strong>
+      <div className="inline-progress-steps">
         {RESUME_STEPS.map((step, index) => {
           const active = step.id === pipelineStep;
-          const done = pipelineStep === "done" || index < progressIndex - 1;
+          const done = hasResume && index < progressIndex - 1;
           return (
             <span key={step.id} className={active ? "active" : done ? "done" : ""}>
               {step.label}
@@ -49,7 +54,8 @@ export function ResumePipelineStatus({
           );
         })}
       </div>
-    </section>
+      {resumeSource ? <small style={{ color: "var(--lg-ink-muted)" }}>{resumeSource}</small> : null}
+    </div>
   );
 }
 
@@ -61,33 +67,29 @@ type JdPipelineStatusProps = {
 
 const JD_STEPS = [
   { id: "parse", label: "解析 JD" },
-  { id: "evaluate", label: "评估优先级" },
-  { id: "links", label: "生成入口" },
+  { id: "evaluate", label: "评估适配" },
+  { id: "links", label: "整理入口" },
 ] as const;
 
+/** Compact inline progress indicator shown only while a custom JD analysis is running or errored. */
 export function JdPipelineStatus({ jdStatus, jdStep, jdMessage }: JdPipelineStatusProps) {
+  if (jdStatus !== "loading" && jdStatus !== "error") {
+    return null;
+  }
+
   const progressIndex = jdStep === "done"
     ? JD_STEPS.length
     : jdStep === "error"
       ? 1
       : JD_STEPS.findIndex((step) => step.id === jdStep) + 1;
-  const progress = jdStep === "idle"
-    ? 0
-    : Math.max(0, Math.min(100, Math.round((progressIndex / JD_STEPS.length) * 100)));
 
   return (
-    <section className={`lg-glass inline-progress ${jdStatus}`}>
-      <div className="inline-progress-head">
-        <strong>岗位分析进度</strong>
-        <span>{jdMessage}</span>
-      </div>
-      <div className="pipeline-bar" aria-label="意向岗位分析进度" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress} role="progressbar">
-        <i style={{ width: `${progress}%` }} />
-      </div>
-      <div className="pipeline-steps three">
+    <div className={`inline-progress km-sheen-host ${jdStatus}`} role="status">
+      {jdStatus === "loading" ? <span className="km-sheen-beam" aria-hidden="true" /> : null}
+      <div className="inline-progress-steps">
         {JD_STEPS.map((step, index) => {
           const active = step.id === jdStep;
-          const done = jdStep === "done" || index < progressIndex - 1;
+          const done = index < progressIndex - 1;
           return (
             <span key={step.id} className={active ? "active" : done ? "done" : ""}>
               {step.label}
@@ -95,6 +97,7 @@ export function JdPipelineStatus({ jdStatus, jdStep, jdMessage }: JdPipelineStat
           );
         })}
       </div>
-    </section>
+      {jdMessage ? <span>{jdMessage}</span> : null}
+    </div>
   );
 }
