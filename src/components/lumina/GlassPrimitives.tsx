@@ -1,6 +1,4 @@
 import {
-  useEffect,
-  useLayoutEffect,
   useRef,
   useState,
   type ButtonHTMLAttributes,
@@ -9,24 +7,17 @@ import {
   type ReactNode,
   type TextareaHTMLAttributes,
 } from "react";
-import { createPortal } from "react-dom";
-import { Loader2, UploadCloud, X } from "lucide-react";
-import { useSpotlight } from "./useMotion";
+import { Loader2, UploadCloud } from "lucide-react";
+import { PorcelainModal, PorcelainSegmentedControl } from "./PorcelainPrimitives";
 
+/** Porcelain container card preserving legacy `.lg-glass` hooks cleanly without frosted blur. */
 export function GlassCard({
-  spotlight = false,
   className = "",
   children,
   ...props
 }: HTMLAttributes<HTMLDivElement> & { spotlight?: boolean }) {
-  const spot = useSpotlight();
   return (
-    <div
-      {...props}
-      onPointerMove={spotlight ? (e) => { spot.onPointerMove(e); props.onPointerMove?.(e); } : props.onPointerMove}
-      onPointerLeave={spotlight ? (e) => { spot.onPointerLeave(e); props.onPointerLeave?.(e); } : props.onPointerLeave}
-      className={`lg-glass ${spotlight ? "lg-spotlight" : ""} ${className}`.trim()}
-    >
+    <div {...props} className={`lg-glass ${className}`.trim()}>
       {children}
     </div>
   );
@@ -141,28 +132,22 @@ export function SegmentedControl<T extends string>({
   value,
   onChange,
   ariaLabel,
+  variant = "pill",
 }: {
   options: readonly { value: T; label: string; icon?: ReactNode }[];
   value: T;
   onChange: (value: T) => void;
   ariaLabel: string;
+  variant?: "pill" | "underline";
 }) {
   return (
-    <div className="ui-seg-track" role="tablist" aria-label={ariaLabel}>
-      {options.map((opt) => (
-        <button
-          key={opt.value}
-          type="button"
-          role="tab"
-          aria-selected={opt.value === value}
-          className="ui-seg-item"
-          onClick={() => onChange(opt.value)}
-        >
-          {opt.icon}
-          <span>{opt.label}</span>
-        </button>
-      ))}
-    </div>
+    <PorcelainSegmentedControl
+      options={options}
+      value={value}
+      onChange={onChange}
+      ariaLabel={ariaLabel}
+      variant={variant}
+    />
   );
 }
 
@@ -238,9 +223,9 @@ export function FileDropzone({
           if (!disabled && dropped) onFile(dropped);
         }}
       >
-        <UploadCloud size={22} style={{ color: dragOver ? "var(--accent-blue)" : "var(--ink-secondary)" }} />
+        <UploadCloud size={22} style={{ color: dragOver ? "var(--lg-accent)" : "var(--lg-ink-secondary)" }} />
         <strong style={{ fontSize: 13 }}>{title}</strong>
-        <span style={{ fontSize: 11.5, color: "var(--ink-tertiary)" }}>{hint}</span>
+        <span style={{ fontSize: 11.5, color: "var(--lg-ink-muted)" }}>{hint}</span>
       </div>
     </div>
   );
@@ -259,31 +244,9 @@ export function GlassModal({
   onClose: () => void;
   children: ReactNode;
 }) {
-  useEffect(() => {
-    if (!open) return undefined;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
-
-  if (!open || typeof document === "undefined") return null;
-
-  return createPortal(
-    <div className="ui-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
-      <section className="lg-glass ui-modal" role="dialog" aria-modal="true" aria-label={ariaLabel || title}>
-        <div style={{ position: "relative", zIndex: 2, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
-          <strong style={{ fontSize: 16, letterSpacing: "-0.02em" }}>{title}</strong>
-          <GlassIconButton label="关闭" tone="quiet" onClick={onClose}>
-            <X size={16} />
-          </GlassIconButton>
-        </div>
-        <div style={{ position: "relative", zIndex: 2, display: "flex", flexDirection: "column", gap: 12 }}>
-          {children}
-        </div>
-      </section>
-    </div>,
-    document.body,
+  return (
+    <PorcelainModal open={open} title={title} ariaLabel={ariaLabel} onClose={onClose}>
+      {children}
+    </PorcelainModal>
   );
 }

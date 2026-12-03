@@ -1,0 +1,256 @@
+/* ============================================================================
+ * KONGMING LIGHT SOLID PORCELAIN DESIGN TOKENS
+ * Adapted strictly from pythc/agent-hub Porcelain Light system (no dark mode)
+ * ========================================================================== */
+
+:root {
+  color-scheme: light;
+
+  /* Light Solid Porcelain Surfaces (100% opaque, zero backdrop blur) */
+  --lg-canvas: #f3f5f8;
+  --lg-glass: #ffffff;
+  --lg-glass-elevated: #ffffff;
+  --lg-glass-rail: #f7f8fb;
+  --lg-glass-subtle: #f7f9fc;
+  --lg-glass-inset: #eef1f6;
+  --lg-glass-inset-hover: #e5eaf2;
+  --lg-glass-code: #f4f6fa;
+  --lg-blur: none;
+
+  /* Borders & Specular Highlight */
+  --lg-rim: #e2e6ef;
+  --lg-rim-strong: #cfd6e3;
+  --lg-specular: rgba(255, 255, 255, 0.96);
+
+  /* Ink Hierarchy */
+  --lg-ink: #111827;
+  --lg-ink-secondary: #475569;
+  --lg-ink-muted: #64748b;
+  --lg-ink-inverse: #ffffff;
+
+  /* Brand & Semantic Accents */
+  --lg-accent: #007aff;
+  --lg-accent-soft: #e8f2ff;
+  --lg-accent-border: #b8d7ff;
+  --lg-emerald: #10b981;
+  --lg-emerald-soft: rgba(16, 185, 129, 0.12);
+  --lg-amber: #d97706;
+  --lg-amber-soft: rgba(245, 158, 11, 0.12);
+  --lg-rose: #e11d48;
+  --lg-rose-soft: rgba(225, 29, 72, 0.1);
+
+  /* User Message & Primary CTA */
+  --lg-user-bubble-bg: linear-gradient(180deg, #e8f3ff 0%, #ddeeff 100%);
+  --lg-user-bubble-rim: #c4ddff;
+  --lg-cta-bg: linear-gradient(180deg, #272c36 0%, #11141a 100%);
+  --lg-cta-ink: #ffffff;
+  --lg-cta-shadow:
+    0 0 0 1px rgba(17, 20, 26, 0.25),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 3px 10px -2px rgba(15, 23, 42, 0.24);
+
+  /* Elevation */
+  --lg-shadow-card:
+    0 0 0 1px var(--lg-rim),
+    inset 0 1px 0 var(--lg-specular),
+    0 2px 5px -1px rgba(15, 23, 42, 0.045),
+    0 10px 24px -8px rgba(15, 23, 42, 0.075);
+  --lg-shadow-hover:
+    0 0 0 1px var(--lg-rim-strong),
+    inset 0 1px 0 var(--lg-specular),
+    0 4px 10px -2px rgba(15, 23, 42, 0.07),
+    0 14px 30px -10px rgba(15, 23, 42, 0.1);
+  --lg-shadow-pill:
+    0 0 0 1px var(--lg-rim),
+    inset 0 1px 0 var(--lg-specular),
+    0 1px 3px rgba(15, 23, 42, 0.05);
+  --lg-shadow-composer:
+    0 0 0 1px var(--lg-rim),
+    inset 0 1px 0 var(--lg-specular),
+    0 8px 24px -6px rgba(15, 23, 42, 0.08);
+
+  /* Lumina Structural Token Aliases */
+  --lum-surface: var(--lg-glass);
+  --lum-surface-elevated: var(--lg-glass-elevated);
+  --lum-surface-inset: var(--lg-glass-inset);
+  --lum-surface-inset-hover: var(--lg-glass-inset-hover);
+  --lum-rim: var(--lg-rim);
+  --lum-ink: var(--lg-ink);
+  --lum-ink-secondary: var(--lg-ink-secondary);
+  --lum-ink-tertiary: var(--lg-ink-muted);
+  --lum-spring: cubic-bezier(0.22, 1, 0.36, 1);
+  --lum-select-spring: cubic-bezier(0.2, 1.07, 0.31, 1);
+  --lum-shadow-card: var(--lg-shadow-card);
+  --lum-shadow-pill: var(--lg-shadow-pill);
+
+  /* Backward-compatible semantic aliases during staged migration */
+  --bg-canvas: var(--lg-canvas);
+  --ink-primary: var(--lg-ink);
+  --ink-brand: #1e3a5f;
+  --ink-secondary: var(--lg-ink-secondary);
+  --ink-tertiary: var(--lg-ink-muted);
+  --ink-inverse: var(--lg-ink-inverse);
+  --glass-bg: var(--lg-glass);
+  --glass-bg-elevated: var(--lg-glass-elevated);
+  --glass-bg-subtle: var(--lg-glass-subtle);
+  --glass-bg-inset: var(--lg-glass-inset);
+  --glass-bg-inset-hover: var(--lg-glass-inset-hover);
+  --glass-code-bg: var(--lg-glass-code);
+  --rim-outer: var(--lg-rim);
+  --rim-outer-strong: var(--lg-rim-strong);
+  --rim-top-specular: var(--lg-specular);
+  --shadow-floating: var(--lg-shadow-card);
+  --shadow-floating-hover: var(--lg-shadow-hover);
+  --shadow-pill: var(--lg-shadow-pill);
+  --cta-bg: var(--lg-cta-bg);
+  --cta-ink: var(--lg-cta-ink);
+  --cta-shadow: var(--lg-cta-shadow);
+  --accent-blue: var(--lg-accent);
+  --accent-blue-soft: var(--lg-accent-soft);
+  --accent-emerald: var(--lg-emerald);
+  --accent-emerald-soft: var(--lg-emerald-soft);
+  --accent-amber: var(--lg-amber);
+  --accent-amber-soft: var(--lg-amber-soft);
+  --accent-amber-border: #fcd34d;
+  --accent-rose: var(--lg-rose);
+  --accent-rose-soft: var(--lg-rose-soft);
+  --ease-spring: var(--lum-spring);
+
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --font-mono: "JetBrains Mono", "SFMono-Regular", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  font-family: var(--font-sans);
+  background: var(--lg-canvas);
+  color: var(--lg-ink);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+button,
+input,
+textarea,
+select {
+  font-family: inherit;
+  color: inherit;
+}
+
+/* agent-hub interaction.css focus underline for keyboard accessibility */
+button:focus-visible,
+[role="tab"]:focus-visible,
+a:focus-visible {
+  outline: none;
+  box-shadow: inset 0 -2px 0 0 currentColor;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes km-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes km-sheen-travel {
+  0% {
+    transform: translateX(-110%);
+  }
+  100% {
+    transform: translateX(220%);
+  }
+}
+
+@keyframes rv-wave {
+  0%, 80%, 100% {
+    transform: scaleY(0.62);
+    opacity: 0.58;
+  }
+  40% {
+    transform: scaleY(1.22);
+    opacity: 1;
+  }
+}
+
+.spin-icon {
+  animation: km-spin 1s linear infinite;
+}
+
+.km-sheen-host {
+  position: relative;
+  overflow: hidden;
+}
+
+.km-sheen-beam {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 42%;
+  background: linear-gradient(90deg, transparent, rgba(0, 122, 255, 0.09), transparent);
+  pointer-events: none;
+  animation: km-sheen-travel 1.7s var(--lum-spring) infinite;
+}
+
+.rv-thought-pulse {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2.5px;
+  height: 16px;
+  width: 16px;
+  color: var(--lg-ink-secondary);
+  flex-shrink: 0;
+}
+
+.rv-thought-pulse.is-running {
+  color: var(--lg-accent);
+}
+
+.rv-thought-pulse i {
+  width: 2.5px;
+  height: 6px;
+  border-radius: 3px;
+  background: currentColor;
+}
+
+.rv-thought-pulse i:nth-child(2) {
+  height: 11px;
+}
+
+.rv-thought-pulse.is-running i {
+  animation: rv-wave 1.15s ease-in-out infinite;
+}
+
+.rv-thought-pulse.is-running i:nth-child(2) {
+  animation-delay: -0.86s;
+}
+
+.rv-thought-pulse.is-running i:nth-child(3) {
+  animation-delay: -0.65s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  .km-sheen-beam,
+  .rv-thought-pulse.is-running i {
+    animation: none !important;
+  }
+}

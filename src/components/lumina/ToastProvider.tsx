@@ -38,24 +38,22 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         ? createPortal(
             <div className="ui-toast-region" role="status" aria-live="polite">
               {toasts.map((toast) => (
-                <div key={toast.id} className="lg-glass ui-toast-pill">
-                  {toast.tone === "success" ? <CheckCircle2 size={15} style={{ color: "var(--accent-emerald)", position: "relative", zIndex: 2 }} /> : null}
-                  {toast.tone === "info" ? <Info size={15} style={{ color: "var(--accent-blue)", position: "relative", zIndex: 2 }} /> : null}
-                  {toast.tone === "warning" ? <AlertTriangle size={15} style={{ color: "var(--accent-amber)", position: "relative", zIndex: 2 }} /> : null}
-                  <span style={{ position: "relative", zIndex: 2 }}>{toast.message}</span>
+                <div key={toast.id} className="ui-toast-pill">
+                  {toast.tone === "success" ? <CheckCircle2 size={15} style={{ color: "var(--lg-emerald)" }} /> : null}
+                  {toast.tone === "info" ? <Info size={15} style={{ color: "var(--lg-accent)" }} /> : null}
+                  {toast.tone === "warning" ? <AlertTriangle size={15} style={{ color: "var(--lg-amber)" }} /> : null}
+                  <span>{toast.message}</span>
                   <button
                     type="button"
                     aria-label="关闭提示"
                     onClick={() => setToasts((prev) => prev.filter((item) => item.id !== toast.id))}
                     style={{
-                      position: "relative",
-                      zIndex: 2,
                       border: 0,
                       background: "transparent",
                       padding: 2,
                       display: "inline-flex",
                       cursor: "pointer",
-                      color: "var(--ink-tertiary)",
+                      color: "var(--lg-ink-muted)",
                     }}
                   >
                     <X size={13} />
