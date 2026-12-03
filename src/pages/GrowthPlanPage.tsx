@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Award,
   BookOpenCheck,
@@ -18,7 +18,9 @@ import {
 } from "lucide-react";
 import type { GrowthPlan, GrowthPlanStatus, GrowthStageDays, GrowthTask } from "../features/growth/types";
 import { growthDateAfterDays } from "../features/growth/growthEngine";
-import { GlassButton, GlassCard, StatusBadge } from "../components/lumina/GlassPrimitives";
+import { WorkbenchHeaderActions } from "../components/layout/WorkbenchShell";
+import { SelectionIndicator } from "../components/lumina/PorcelainPrimitives";
+import { GlassButton, StatusBadge } from "../components/lumina/GlassPrimitives";
 
 type GrowthPlanPageProps = {
   plan: GrowthPlan | null;
@@ -49,6 +51,10 @@ const taskIcon = (task: GrowthTask) => {
   return <GraduationCap size={16} />;
 };
 
+/**
+ * Porcelain Growth Plan workbench: 4-cell hairline summary bar + SelectionIndicator stage tabs
+ * + clean two-column task evidence checklist.
+ */
 export default function GrowthPlanPage({
   plan,
   status,
@@ -68,6 +74,7 @@ export default function GrowthPlanPage({
   const [dateError, setDateError] = useState("");
   const [workingDate, setWorkingDate] = useState(false);
   const [reassessError, setReassessError] = useState("");
+  const stageTabsRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     if (!plan) return;
@@ -96,15 +103,19 @@ export default function GrowthPlanPage({
   if (!plan) {
     return (
       <section className="growth-plan-page growth-empty-page">
-        <GlassCard className="growth-empty-card glass-panel-pad">
-          <span className="studio-eyebrow"><Sparkles size={14} /> CAREER GROWTH</span>
-          <h1>完成模拟面试后生成成长计划</h1>
-          <p>结合目标岗位、简历短板和面试复测结果，沉淀可跟踪的阶段任务与证据清单。</p>
+        <div className="lg-glass glass-panel-pad growth-empty-card">
+          <span style={{ fontSize: 11.5, fontWeight: 600, color: "var(--lg-ink-muted)", display: "inline-flex", alignItems: "center", gap: 5 }}>
+            <Sparkles size={14} /> CAREER GROWTH
+          </span>
+          <h2 style={{ margin: 0, fontSize: 20 }}>完成模拟面试后生成成长计划</h2>
+          <p style={{ margin: 0, fontSize: 13.5, color: "var(--lg-ink-secondary)", lineHeight: 1.6 }}>
+            结合目标岗位、简历短板和面试复测结果，沉淀可跟踪的阶段任务与证据清单。
+          </p>
           <GlassButton tone="primary" size="lg" icon={<GraduationCap size={16} />} onClick={onOpenInterview}>
             前往模拟面试
           </GlassButton>
-          <small style={{ color: status === "error" ? "var(--accent-rose)" : "var(--ink-tertiary)" }}>{message}</small>
-        </GlassCard>
+          <small style={{ color: status === "error" ? "var(--lg-rose)" : "var(--lg-ink-muted)" }}>{message}</small>
+        </div>
       </section>
     );
   }
@@ -131,14 +142,9 @@ export default function GrowthPlanPage({
 
   return (
     <section className="growth-plan-page" aria-label="成长规划">
-      <header className="lg-glass studio-header">
-        <div>
-          <span className="studio-eyebrow">DYNAMIC {planningDays} DAY PLAN · {planningWeeks} WEEKS</span>
-          <h1>成长规划与证据打卡</h1>
-        </div>
-
-        <div className="growth-target-controls studio-header-actions">
-          <label className="ui-input-shell" style={{ minHeight: 34, width: "auto" }}>
+      <WorkbenchHeaderActions>
+        <div className="growth-target-controls" style={{ display: "inline-flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+          <label className="ui-input-shell" style={{ minHeight: 32, width: "auto" }}>
             <CalendarDays size={14} />
             <input
               type="date"
@@ -181,85 +187,89 @@ export default function GrowthPlanPage({
             重新计算实证分
           </GlassButton>
         </div>
-      </header>
+      </WorkbenchHeaderActions>
 
       {dateError || reassessError || !isTargetCurrent ? (
         <div className="growth-warning">
-          {dateError || reassessError || `当前岗位已切换，本页展示「${plan.targetJobTitle}」历史计划，可点击「按当前画像重排」。`}
+          {dateError || reassessError || `当前岗位已切换，本页展示「${plan.targetJobTitle}」历史计划，可点击右上角「按当前画像重排」。`}
         </div>
       ) : null}
 
       <section className="growth-summary-grid">
-        <article className="lg-glass">
-          <Target size={16} />
+        <article>
+          <Target size={15} style={{ color: "var(--lg-ink-muted)" }} />
           <span>目标岗位</span>
           <strong>{plan.targetJobTitle}</strong>
           <small>{plan.targetJobTrack}</small>
         </article>
-        <article className="lg-glass">
-          <Flag size={16} />
+        <article>
+          <Flag size={15} style={{ color: "var(--lg-ink-muted)" }} />
           <span>实证匹配度</span>
           <strong className="tabular">{plan.verifiedMatchScore} 分</strong>
           <small>初始 {plan.baseMatchScore} 分 · 最近复测</small>
         </article>
-        <article className="lg-glass projected">
-          <TrendingUp size={16} />
+        <article className="projected">
+          <TrendingUp size={15} style={{ color: "var(--lg-accent)" }} />
           <span>证据预测分</span>
           <strong className="tabular">{plan.projectedMatchScore} 分</strong>
           <small>随已完成任务变化</small>
         </article>
-        <article className="lg-glass">
-          <CheckCircle2 size={16} />
+        <article>
+          <CheckCircle2 size={15} style={{ color: "var(--lg-emerald)" }} />
           <span>证据打卡进度</span>
           <strong className="tabular">{progress.percentage}%</strong>
           <small>{progress.completed}/{progress.total} 项已验证{revisionTaskCount ? ` · ${revisionTaskCount} 项待补` : ""}</small>
         </article>
       </section>
 
-      <div className="growth-stage-tabs" role="tablist" aria-label="成长计划阶段">
-        {plan.stages.map((stage, idx) => {
-          const doneCount = plan.tasks.filter((t) => t.stageDays === stage.days && t.completed && t.evidenceStatus === "verified").length;
-          const totalCount = plan.tasks.filter((t) => t.stageDays === stage.days).length;
-          return (
-            <button
-              key={stage.days}
-              type="button"
-              className={`lg-glass ${resolvedActiveStage === stage.days ? "active" : ""}`}
-              onClick={() => setActiveStage(stage.days)}
-            >
-              {stage.unlocked ? <CircleDashed size={15} /> : <LockKeyhole size={15} />}
-              <span>{stageLabel(plan, idx)}</span>
-              <small className="tabular">{doneCount}/{totalCount}</small>
-            </button>
-          );
-        })}
+      <div className="growth-stage-bar">
+        <span className="growth-stage-meta">DYNAMIC {planningDays} DAY PLAN · {planningWeeks} WEEKS</span>
+        <div ref={stageTabsRef} className="growth-stage-tabs" role="tablist" aria-label="成长计划阶段">
+          <SelectionIndicator containerRef={stageTabsRef} selectionKey={resolvedActiveStage} selector="button.active" />
+          {plan.stages.map((stage, idx) => {
+            const doneCount = plan.tasks.filter((t) => t.stageDays === stage.days && t.completed && t.evidenceStatus === "verified").length;
+            const totalCount = plan.tasks.filter((t) => t.stageDays === stage.days).length;
+            return (
+              <button
+                key={stage.days}
+                type="button"
+                className={resolvedActiveStage === stage.days ? "active" : ""}
+                onClick={() => setActiveStage(stage.days)}
+              >
+                {stage.unlocked ? <CircleDashed size={14} /> : <LockKeyhole size={14} />}
+                <span>{stageLabel(plan, idx)}</span>
+                <small className="tabular">{doneCount}/{totalCount}</small>
+              </button>
+            );
+          })}
+        </div>
       </div>
 
-      <GlassCard className={`glass-panel-pad growth-stage-overview ${activeStageInfo.unlocked ? "" : "locked"}`}>
+      <div className={`growth-stage-overview ${activeStageInfo.unlocked ? "" : "locked"}`}>
         <div className="glass-card-head">
           <div>
-            <span className="studio-eyebrow">{stageLabel(plan, activeStageIndex)} · 截止 {activeStageInfo.endDate || plan.targetDate}</span>
-            <h2 style={{ margin: "2px 0", fontSize: 16 }}>{activeStageInfo.title}</h2>
-            <p style={{ margin: 0, fontSize: 13, color: "var(--ink-secondary)" }}>{activeStageInfo.outcome}</p>
+            <span className="growth-stage-meta">{stageLabel(plan, activeStageIndex)} · 截止 {activeStageInfo.endDate || plan.targetDate}</span>
+            <h2 style={{ margin: "2px 0", fontSize: 15.5 }}>{activeStageInfo.title}</h2>
+            <p style={{ margin: 0, fontSize: 13, color: "var(--lg-ink-secondary)" }}>{activeStageInfo.outcome}</p>
           </div>
           <StatusBadge tone="info">已完成 {stageCompleted}/{stageTasks.length}</StatusBadge>
         </div>
-        <small style={{ color: status === "error" ? "var(--accent-rose)" : "var(--ink-tertiary)" }}>{message}</small>
-      </GlassCard>
+        {message ? <small style={{ color: status === "error" ? "var(--lg-rose)" : "var(--lg-ink-muted)" }}>{message}</small> : null}
+      </div>
 
-      <div className="growth-task-list">
+      <div className="growth-task-grid growth-task-list">
         {stageTasks.map((task) => {
           const draft = drafts[task.id] ?? { text: "", url: "" };
           return (
-            <GlassCard key={task.id} className={`glass-panel-pad growth-task-card evidence-${task.evidenceStatus} ${task.completed ? "completed" : ""}`}>
+            <article key={task.id} className={`growth-task-card evidence-${task.evidenceStatus} ${task.completed ? "completed" : ""}`}>
               <div className="glass-card-head">
                 <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
                   <span className="growth-task-icon">{taskIcon(task)}</span>
                   <div>
-                    <small style={{ color: "var(--ink-tertiary)", fontSize: 11.5 }}>
+                    <small style={{ color: "var(--lg-ink-muted)", fontSize: 11.5 }}>
                       第 {task.week} 周 · 约 {task.estimatedHours} 小时{task.dueDate ? ` · ${task.dueDate} 前` : ""}
                     </small>
-                    <h3 style={{ margin: 0, fontSize: 14.5 }}>{task.title}</h3>
+                    <h3>{task.title}</h3>
                   </div>
                 </div>
                 <StatusBadge tone={task.completed ? "success" : task.evidenceStatus === "needs_revision" ? "warning" : "neutral"}>
@@ -267,7 +277,7 @@ export default function GrowthPlanPage({
                 </StatusBadge>
               </div>
 
-              <p style={{ margin: 0, fontSize: 13, color: "var(--ink-secondary)", lineHeight: 1.55 }}>{task.description}</p>
+              <p>{task.description}</p>
               <div className="growth-task-evidence-rule">
                 <FileCheck2 size={14} />
                 <span>验收要求：{task.evidenceRequirement}</span>
@@ -276,13 +286,13 @@ export default function GrowthPlanPage({
               {task.completed ? (
                 <div className="growth-completed-evidence">
                   <strong><CheckCircle2 size={14} /> 证据审核通过 · {task.evidenceReview?.score ?? 0} 分</strong>
-                  <p>{task.evidenceText || "已通过链接完成验证。"}</p>
+                  <p style={{ margin: "4px 0" }}>{task.evidenceText || "已通过链接完成验证。"}</p>
                   {task.evidenceUrl ? (
                     <a href={task.evidenceUrl} target="_blank" rel="noreferrer">
                       打开证据链接 <ExternalLink size={12} />
                     </a>
                   ) : null}
-                  <div>
+                  <div style={{ marginTop: 8 }}>
                     <GlassButton size="sm" onClick={() => void submitTask(task, false)} disabled={workingTask === task.id}>
                       撤回证据
                     </GlassButton>
@@ -293,28 +303,24 @@ export default function GrowthPlanPage({
                   {task.evidenceStatus === "needs_revision" && task.evidenceReview ? (
                     <div className="growth-evidence-review needs-revision">
                       <strong>证据需补充 · {task.evidenceReview.score} 分</strong>
-                      <p>{task.evidenceReview.summary}</p>
+                      <p style={{ margin: "3px 0 0" }}>{task.evidenceReview.summary}</p>
                     </div>
                   ) : null}
-                  <div className="ui-input-shell is-textarea">
-                    <textarea
-                      aria-label={`${task.title}证据说明（第${task.week}周）`}
-                      rows={2}
-                      value={draft.text}
-                      placeholder="填写完成动作、可核验产物与量化结果…"
-                      onChange={(e) => setDrafts((c) => ({ ...c, [task.id]: { ...draft, text: e.target.value } }))}
-                      disabled={!activeStageInfo.unlocked}
-                    />
-                  </div>
-                  <div className="ui-input-shell">
-                    <input
-                      aria-label={`${task.title}证据链接（第${task.week}周）`}
-                      value={draft.url}
-                      placeholder="证据链接（可选）：GitHub / 文档 / 作品链接"
-                      onChange={(e) => setDrafts((c) => ({ ...c, [task.id]: { ...draft, url: e.target.value } }))}
-                      disabled={!activeStageInfo.unlocked}
-                    />
-                  </div>
+                  <textarea
+                    aria-label={`${task.title}证据说明（第${task.week}周）`}
+                    rows={2}
+                    value={draft.text}
+                    placeholder="填写完成动作、可核验产物与量化结果…"
+                    onChange={(e) => setDrafts((c) => ({ ...c, [task.id]: { ...draft, text: e.target.value } }))}
+                    disabled={!activeStageInfo.unlocked}
+                  />
+                  <input
+                    aria-label={`${task.title}证据链接（第${task.week}周）`}
+                    value={draft.url}
+                    placeholder="证据链接（可选）：GitHub / 文档 / 作品链接"
+                    onChange={(e) => setDrafts((c) => ({ ...c, [task.id]: { ...draft, url: e.target.value } }))}
+                    disabled={!activeStageInfo.unlocked}
+                  />
                   <button
                     type="button"
                     className="ui-btn ui-btn--primary ui-btn--sm"
@@ -324,10 +330,10 @@ export default function GrowthPlanPage({
                     <CheckCircle2 size={14} />
                     <span>{workingTask === task.id ? "审核中…" : task.evidenceStatus === "needs_revision" ? "重新提交证据审核" : "提交证据审核"}</span>
                   </button>
-                  {taskError[task.id] ? <small style={{ color: "var(--accent-rose)" }}>{taskError[task.id]}</small> : null}
+                  {taskError[task.id] ? <small style={{ color: "var(--lg-rose)" }}>{taskError[task.id]}</small> : null}
                 </div>
               )}
-            </GlassCard>
+            </article>
           );
         })}
       </div>

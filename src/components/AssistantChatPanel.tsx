@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
-import { ArrowUp, Bot, Database, Mic, ThumbsDown, ThumbsUp, Trash2 } from "lucide-react";
+import { ArrowUp, Database, Mic, ThumbsDown, ThumbsUp, Trash2 } from "lucide-react";
 import ModelInsightMarkdown from "./model/ModelInsightMarkdown";
 import type {
   AgentFeedback,
@@ -7,9 +7,8 @@ import type {
   AgentMemoryStatus,
 } from "../features/assistant/agentMemoryClient";
 import { StatusBadge } from "./lumina/GlassPrimitives";
-import { useSpotlight } from "./lumina/useMotion";
-
-const logoUrl = "/brand/kongming-mark.svg";
+import { FoldSection, StarterActionsBar } from "./lumina/PorcelainPrimitives";
+import { WorkbenchHeaderActions } from "./layout/WorkbenchShell";
 
 export type AssistantChatMessage = {
   id: string;
@@ -39,14 +38,10 @@ type AssistantChatPanelProps = {
 
 const QUICK_QUESTIONS = ["帮我分析简历", "推荐适合我的岗位", "生成面试问题", "优化求职目标"];
 
-const STATUS_LABEL: Record<AssistantChatStatus, string> = {
-  idle: "就绪",
-  listening: "正在收听语音…",
-  loading: "正在思考与生成…",
-  ready: "已连接长期记忆",
-  error: "请稍后重试",
-};
-
+/**
+ * AI Assistant workbench directly modeled on pythc/agent-hub's chat view:
+ * StarterActionsBar empty state -> centered `.transcript-inner` -> bottom `.composer-shell` capsule.
+ */
 export default function AssistantChatPanel({
   messages,
   input,
@@ -65,7 +60,6 @@ export default function AssistantChatPanel({
   onFeedback,
 }: AssistantChatPanelProps) {
   const bottomAnchorRef = useRef<HTMLDivElement | null>(null);
-  const spotlight = useSpotlight();
   const [feedbackDraftFor, setFeedbackDraftFor] = useState<string | null>(null);
   const [feedbackDraft, setFeedbackDraft] = useState("");
   const [feedbackSavingFor, setFeedbackSavingFor] = useState<string | null>(null);
@@ -106,24 +100,9 @@ export default function AssistantChatPanel({
   }, [bodyRef, messages, status, statusMessage]);
 
   return (
-    <section className="lg-glass assistant-chat-panel" aria-label="AI 求职助手对话面板">
-      <header className="assistant-chat-header">
-        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-          <span className="assistant-chat-avatar"><Bot size={18} /></span>
-          <div>
-            <strong>孔明 AI 助手</strong>
-            <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 2 }}>
-              <span className={`rv-thought-pulse ${status === "loading" ? "is-running" : ""}`} aria-hidden="true">
-                <i /><i /><i />
-              </span>
-              <small style={{ color: status === "error" ? "var(--accent-rose)" : "var(--ink-secondary)", fontSize: 12 }}>
-                {STATUS_LABEL[status]}
-              </small>
-            </div>
-          </div>
-        </div>
-
-        {memoryStatus !== "temporary" && <div className="assistant-memory-tools">
+    <section className="assistant-chat-panel" aria-label="AI 求职助手对话面板">
+      {memoryStatus !== "temporary" ? (
+        <WorkbenchHeaderActions>
           <div
             className={`assistant-memory-state ${memoryStatus}`}
             title={memoryUpdatedAt ? `最近更新：${new Date(memoryUpdatedAt).toLocaleString("zh-CN")}` : "长期记忆就绪"}
@@ -141,7 +120,7 @@ export default function AssistantChatPanel({
           </div>
           <button
             type="button"
-            className="ui-btn ui-btn--quiet ui-btn--sm assistant-memory-clear"
+            className="ui-btn ui-btn--quiet ui-icon-btn assistant-memory-clear"
             aria-label="清除长期记忆"
             title="清除当前账号的工作区与长期记忆"
             onClick={onClearMemory}
@@ -149,153 +128,169 @@ export default function AssistantChatPanel({
           >
             <Trash2 size={14} />
           </button>
-        </div>}
-      </header>
-
-      <div className="assistant-quick-row" aria-label="快捷问题">
-        {QUICK_QUESTIONS.map((q) => (
-          <button key={q} type="button" className="ui-tag ui-tag--clickable" onClick={() => onQuickQuestion(q)}>
-            {q}
-          </button>
-        ))}
-      </div>
+        </WorkbenchHeaderActions>
+      ) : null}
 
       <div className="assistant-chat-body" ref={bodyRef} aria-live="polite">
-        {messages.length ? (
-          messages.map((message) => {
-            const existing = feedback.find((item) => item.messageId === message.id);
-            return (
-              <article key={message.id} className={`assistant-chat-message ${message.role}`}>
-                {message.role === "assistant" ? (
-                  <span className="assistant-message-avatar ai"><img src={logoUrl} alt="" aria-hidden="true" /></span>
-                ) : (
-                  <span className="assistant-message-avatar user">你</span>
-                )}
-
-                {message.role === "assistant" ? (
-                  <div
-                    className="lg-glass lg-spotlight assistant-message-content ah-msg-bubble"
-                    onPointerMove={spotlight.onPointerMove}
-                    onPointerLeave={spotlight.onPointerLeave}
-                  >
-                    <ModelInsightMarkdown className="assistant-markdown-message" content={message.content} />
-                    <div className="assistant-feedback-row" aria-label="评价这条回答">
-                      <span>这条建议是否有帮助？</span>
-                      <button
-                        type="button"
-                        className={existing?.rating === "positive" ? "active" : ""}
-                        aria-label="这条回答有帮助"
-                        aria-pressed={existing?.rating === "positive"}
-                        disabled={feedbackSavingFor === message.id}
-                        onClick={() => void submitFeedback(message.id, "positive")}
-                      >
-                        <ThumbsUp size={13} />
-                      </button>
-                      <button
-                        type="button"
-                        className={existing?.rating === "negative" ? "active negative" : "negative"}
-                        aria-label="这条回答需要改进"
-                        aria-pressed={existing?.rating === "negative"}
-                        disabled={feedbackSavingFor === message.id}
-                        onClick={() => {
-                          setFeedbackDraftFor(message.id);
-                          setFeedbackDraft(existing?.rating === "negative" ? existing.correction : "");
-                          setFeedbackErrorFor(null);
-                        }}
-                      >
-                        <ThumbsDown size={13} />
-                      </button>
-                      {existing ? <em>已记录</em> : null}
-                    </div>
-
-                    {feedbackDraftFor === message.id ? (
-                      <div className="assistant-feedback-editor">
-                        <label htmlFor={`feedback-${message.id}`}>告诉我哪里需要调整（可选）</label>
-                        <textarea
-                          id={`feedback-${message.id}`}
-                          value={feedbackDraft}
-                          maxLength={1000}
-                          placeholder="例如：我只考虑北京岗位，不接受销售方向。"
-                          onChange={(e) => setFeedbackDraft(e.target.value)}
-                        />
-                        <div style={{ display: "flex", gap: 6, justifyContent: "flex-end" }}>
-                          <button type="button" className="ui-btn ui-btn--secondary ui-btn--sm" onClick={() => { setFeedbackDraftFor(null); setFeedbackDraft(""); }}>
-                            取消
-                          </button>
-                          <button
-                            type="button"
-                            className="ui-btn ui-btn--primary ui-btn--sm"
-                            disabled={feedbackSavingFor === message.id}
-                            onClick={() => void submitFeedback(message.id, "negative", feedbackDraft)}
-                          >
-                            {feedbackSavingFor === message.id ? "保存中" : "保存反馈"}
-                          </button>
-                        </div>
-                      </div>
-                    ) : null}
-                    {feedbackErrorFor === message.id ? <small className="assistant-feedback-error">反馈保存失败，请重试。</small> : null}
-                  </div>
-                ) : (
-                  <div className="ah-msg-bubble is-user">{message.content}</div>
-                )}
-              </article>
-            );
-          })
+        {messages.length === 0 ? (
+          <StarterActionsBar
+            greeting="有什么求职问题需要直接探讨？"
+            subtitle="已结合你的简历解析、面试记忆与岗位知识库，直接给出点对点分析与修改方案。"
+            actions={QUICK_QUESTIONS}
+            onSelect={onQuickQuestion}
+          />
         ) : (
-          <article className="assistant-chat-message assistant">
-            <span className="assistant-message-avatar ai"><img src={logoUrl} alt="" aria-hidden="true" /></span>
-            <div className="lg-glass assistant-message-content ah-msg-bubble">
-              你好，我结合了你的简历解析事实、模拟面试历史与岗位知识库。可以直接让我分析差距、推荐岗位或生成追问训练。
-            </div>
-          </article>
+          <div className="transcript-inner">
+            {messages.map((message) => {
+              const existing = feedback.find((item) => item.messageId === message.id);
+              const draftOpen = feedbackDraftFor === message.id;
+              return (
+                <article key={message.id} className={`assistant-message-row ${message.role}`}>
+                  {message.role === "assistant" ? (
+                    <div className="assistant-bot-prose">
+                      <ModelInsightMarkdown className="assistant-markdown-message" content={message.content} />
+                      <div className="assistant-feedback-row" aria-label="评价这条回答">
+                        <button
+                          type="button"
+                          className={existing?.rating === "positive" ? "active" : ""}
+                          aria-label="这条回答有帮助"
+                          aria-pressed={existing?.rating === "positive"}
+                          disabled={feedbackSavingFor === message.id}
+                          onClick={() => void submitFeedback(message.id, "positive")}
+                        >
+                          <ThumbsUp size={13} />
+                          <span>有帮助</span>
+                        </button>
+                        <button
+                          type="button"
+                          className={existing?.rating === "negative" ? "active negative" : "negative"}
+                          aria-label="这条回答需要改进"
+                          aria-pressed={existing?.rating === "negative"}
+                          disabled={feedbackSavingFor === message.id}
+                          onClick={() => {
+                            setFeedbackDraftFor(draftOpen ? null : message.id);
+                            setFeedbackDraft(existing?.rating === "negative" ? existing.correction : "");
+                            setFeedbackErrorFor(null);
+                          }}
+                        >
+                          <ThumbsDown size={13} />
+                          <span>需要调整</span>
+                        </button>
+                        {existing ? <small style={{ fontSize: 11.5, color: "var(--lg-ink-muted)" }}>已记住偏好</small> : null}
+                      </div>
+
+                      <FoldSection open={draftOpen}>
+                        <div className="assistant-feedback-form">
+                          <label htmlFor={`feedback-${message.id}`} style={{ fontSize: 12, fontWeight: 600 }}>
+                            告诉我哪里需要调整（可选）
+                          </label>
+                          <input
+                            id={`feedback-${message.id}`}
+                            value={feedbackDraft}
+                            maxLength={1000}
+                            placeholder="例如：我只考虑北京岗位，不接受销售方向。"
+                            onChange={(e) => setFeedbackDraft(e.target.value)}
+                          />
+                          <div style={{ display: "flex", gap: 6, justifyContent: "flex-end" }}>
+                            <button
+                              type="button"
+                              className="ui-btn ui-btn--secondary ui-btn--sm"
+                              onClick={() => {
+                                setFeedbackDraftFor(null);
+                                setFeedbackDraft("");
+                              }}
+                            >
+                              取消
+                            </button>
+                            <button
+                              type="button"
+                              className="ui-btn ui-btn--primary ui-btn--sm"
+                              disabled={feedbackSavingFor === message.id}
+                              onClick={() => void submitFeedback(message.id, "negative", feedbackDraft)}
+                            >
+                              {feedbackSavingFor === message.id ? "保存中" : "保存反馈"}
+                            </button>
+                          </div>
+                        </div>
+                      </FoldSection>
+                      {feedbackErrorFor === message.id ? (
+                        <small style={{ color: "var(--lg-rose)", fontSize: 12 }}>反馈保存失败，请重试。</small>
+                      ) : null}
+                    </div>
+                  ) : (
+                    <div className="assistant-user-bubble">{message.content}</div>
+                  )}
+                </article>
+              );
+            })}
+
+            {status === "loading" ? (
+              <article className="assistant-message-row assistant pending">
+                <div style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: 13.5, color: "var(--lg-ink-secondary)" }}>
+                  <span className="rv-thought-pulse is-running" aria-hidden="true"><i /><i /><i /></span>
+                  <span>正在结合长期记忆整理回复…</span>
+                </div>
+              </article>
+            ) : null}
+          </div>
         )}
 
-        {status === "loading" ? (
-          <article className="assistant-chat-message assistant pending">
-            <span className="assistant-message-avatar ai"><img src={logoUrl} alt="" aria-hidden="true" /></span>
-            <div className="lg-glass ah-msg-bubble" style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
-              <span className="rv-thought-pulse is-running" aria-hidden="true"><i /><i /><i /></span>
-              <span>正在结合长期记忆整理回复…</span>
-            </div>
-          </article>
-        ) : null}
-
-        <div ref={bottomAnchorRef} className="assistant-chat-bottom-anchor" aria-hidden="true" />
+        <div ref={bottomAnchorRef} aria-hidden="true" />
       </div>
 
-      {statusMessage ? <div className={`assistant-chat-status ${status === "error" ? "error" : ""}`}>{statusMessage}</div> : null}
-
-      <footer className="lg-glass assistant-chat-composer">
-        <textarea
-          value={input}
-          onChange={(e) => onInputChange(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && !e.shiftKey) {
-              e.preventDefault();
-              onSend();
-            }
+      {statusMessage ? (
+        <div
+          style={{
+            padding: "4px 20px",
+            fontSize: 12,
+            textAlign: "center",
+            color: status === "error" ? "var(--lg-rose)" : "var(--lg-ink-muted)",
           }}
-          aria-label="AI 助手输入"
-          placeholder="输入求职问题，Enter 发送 / Shift+Enter 换行"
-        />
-        <button
-          type="button"
-          className={`assistant-round-button voice ${status === "listening" ? "listening" : ""}`}
-          aria-label="语音输入"
-          onClick={onVoiceInput}
-          disabled={status === "listening" || status === "loading"}
         >
-          <Mic size={17} />
-        </button>
-        <button
-          type="button"
-          className="assistant-round-button send"
-          aria-label="发送"
-          onClick={onSend}
-          disabled={!input.trim() || status === "loading"}
-        >
-          <ArrowUp size={18} />
-        </button>
+          {statusMessage}
+        </div>
+      ) : null}
+
+      <footer className="composer-dock">
+        <div className="composer-shell">
+          <textarea
+            value={input}
+            onChange={(e) => onInputChange(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey) {
+                e.preventDefault();
+                onSend();
+              }
+            }}
+            aria-label="AI 助手输入"
+            placeholder="输入求职问题，Enter 发送 / Shift+Enter 换行"
+          />
+          <div className="composer-footer">
+            <span style={{ fontSize: 11.5, color: "var(--lg-ink-muted)" }}>
+              {status === "listening" ? "正在收听语音…" : status === "loading" ? "生成中…" : "支持语音输入"}
+            </span>
+            <div style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+              <button
+                type="button"
+                className={`assistant-round-button voice ${status === "listening" ? "listening" : ""}`}
+                aria-label="语音输入"
+                onClick={onVoiceInput}
+                disabled={status === "listening" || status === "loading"}
+              >
+                <Mic size={16} />
+              </button>
+              <button
+                type="button"
+                className="assistant-round-button primary send"
+                aria-label="发送"
+                onClick={onSend}
+                disabled={!input.trim() || status === "loading"}
+              >
+                <ArrowUp size={16} />
+              </button>
+            </div>
+          </div>
+        </div>
       </footer>
     </section>
   );
