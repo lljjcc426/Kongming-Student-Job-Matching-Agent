@@ -71,7 +71,7 @@ export function createApp({ distPath = DIST_PATH } = {}) {
     response.status(result.status).json(result.payload);
   });
   api.post("/jobs/search", async (request, response) => {
-    const result = await runJobKnowledgeSearch(request.body || {}, { allowLocal: allowLocalJobs });
+    const result = await runJobKnowledgeSearch(request.account.accountKind === "demo" ? { ...request.body, bypassCache: true } : request.body, { allowLocal: allowLocalJobs });
     response.status(result.status).json(result.payload);
   });
   api.all(["/tts", "/ark", "/ocr", "/latex/compile", "/jobs/search", "/jobs/status", "/health"], (_request, response) => {

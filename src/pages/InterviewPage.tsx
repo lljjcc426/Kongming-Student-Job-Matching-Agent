@@ -1,3 +1,4 @@
+import { isGuestId } from "../features/identity/identityClient";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowUp,
@@ -244,15 +245,17 @@ export default function InterviewPage({
         elapsedSeconds,
       });
       setFeedback(report);
-      setInterviewMemoryStatus("saving");
-      void saveInterviewMemory(userId, {
-        interviewId: `interview-${Date.now()}`,
-        jobId: job.id,
-        jobTitle: job.title,
-        interviewType,
-        report,
-        turns: finalTurns.map(({ question, answer: ans }) => ({ question, answer: ans })),
-      }).then(() => setInterviewMemoryStatus("saved")).catch(() => setInterviewMemoryStatus("error"));
+      if (!isGuestId(userId)) {
+        setInterviewMemoryStatus("saving");
+        void saveInterviewMemory(userId, {
+          interviewId: `interview-${Date.now()}`,
+          jobId: job.id,
+          jobTitle: job.title,
+          interviewType,
+          report,
+          turns: finalTurns.map(({ question, answer: ans }) => ({ question, answer: ans })),
+        }).then(() => setInterviewMemoryStatus("saved")).catch(() => setInterviewMemoryStatus("error"));
+      }
 
       setGrowthPlanStatus("saving");
       try {

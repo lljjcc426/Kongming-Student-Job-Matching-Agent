@@ -1,3 +1,4 @@
+import { isGuestId } from "../identity/identityClient";
 import { useEffect, useRef, useState } from "react";
 import type { ChatMessage, ChatStatus } from "../../app/types";
 import { callArkAgent } from "../../arkClient";
@@ -102,7 +103,7 @@ export function useCareerChat({
   }, [userId]);
 
   useEffect(() => {
-    if (!resumeProfile && !hasAnalysis) return;
+    if (isGuestId(userId) || (!resumeProfile && !hasAnalysis)) return;
     const context: AgentMemoryContext = {
       ...(resumeProfile ? { resumeProfile } : {}),
       ...(hasAnalysis ? { targetJob: selectedJob, matchResult } : {}),
@@ -274,7 +275,7 @@ export function useCareerChat({
     status,
     statusMessage,
     bodyRef,
-    memoryStatus,
+    memoryStatus: isGuestId(userId) ? "temporary" as const : memoryStatus,
     memoryCount: memory.messages.length,
     memoryUpdatedAt: memory.updatedAt,
     feedback: memory.feedback,

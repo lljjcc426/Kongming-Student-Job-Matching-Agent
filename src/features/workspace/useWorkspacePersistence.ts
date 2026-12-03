@@ -1,3 +1,4 @@
+import { isGuestId } from "../identity/identityClient";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { saveWorkspace, type WorkspaceSnapshot } from "./workspaceClient";
 
@@ -14,7 +15,7 @@ export function useWorkspacePersistence(userId: string, snapshot: WorkspaceSnaps
 
   const persist = useCallback((keepalive = false) => {
     window.clearTimeout(timer.current);
-    if (paused.current || latest.current === saved.current || latest.current === queued.current) return pending.current;
+    if (isGuestId(userId) || paused.current || latest.current === saved.current || latest.current === queued.current) return pending.current;
     const next = latest.current;
     queued.current = next;
     setStatus("saving");
@@ -34,15 +35,15 @@ export function useWorkspacePersistence(userId: string, snapshot: WorkspaceSnaps
   }, [userId]);
   const flush = useCallback(async () => {
     await persist();
-    return latest.current === saved.current;
-  }, [persist]);
+    return isGuestId(userId) || latest.current === saved.current;
+  }, [persist, userId]);
 
   useEffect(() => {
-    if (snapshot === saved.current || paused.current) return;
+    if (isGuestId(userId) || snapshot === saved.current || paused.current) return;
     setStatus("saving");
     timer.current = window.setTimeout(() => void persist(), 400);
     return () => window.clearTimeout(timer.current);
-  }, [snapshot, persist]);
+  }, [snapshot, persist, userId]);
 
   useEffect(() => {
     const flush = () => { void persist(true); };
@@ -51,7 +52,7 @@ export function useWorkspacePersistence(userId: string, snapshot: WorkspaceSnaps
       window.removeEventListener("pagehide", flush);
       window.clearTimeout(timer.current);
     };
-  }, [persist]);
+  }, [persist, userId]);
 
   return {
     status,

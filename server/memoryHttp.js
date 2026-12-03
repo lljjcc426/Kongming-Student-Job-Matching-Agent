@@ -21,10 +21,11 @@ const setSessionCookie = (request, response, result) => {
   const forwardedProtocol = String(request.headers?.["x-forwarded-proto"] || "");
   const secure = forwardedProtocol === "https" || process.env.NODE_ENV === "production";
   const maxAge = result.clearSession ? 0 : 30 * 24 * 60 * 60;
+  const lifetime = result.payload.identity?.accountKind === "demo" ? "" : `; Max-Age=${maxAge}`;
   const value = result.clearSession ? "" : encodeURIComponent(result.sessionToken);
   response.setHeader(
     "Set-Cookie",
-    `${AUTH_SESSION_COOKIE}=${value}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${secure ? "; Secure" : ""}`,
+    `${AUTH_SESSION_COOKIE}=${value}; Path=/; HttpOnly; SameSite=Lax${lifetime}${secure ? "; Secure" : ""}`,
   );
 };
 

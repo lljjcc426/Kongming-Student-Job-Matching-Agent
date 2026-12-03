@@ -19,12 +19,13 @@ const setSecurityHeaders = (response) => {
 
 export default async function handler(request, response) {
   setSecurityHeaders(response);
-  if (!authorizeRequest(request, response)) return;
+  const account = authorizeRequest(request, response);
+  if (!account) return;
   try {
     const result = request.method === "GET"
       ? await runJobKnowledgeStatus({ allowLocal: false, allowRemote: true })
       : request.method === "POST"
-        ? await runJobKnowledgeSearch(request.body || {}, {
+        ? await runJobKnowledgeSearch(account.accountKind === "demo" ? { ...request.body, bypassCache: true } : request.body, {
             allowLocal: false,
             allowRemote: true,
           })

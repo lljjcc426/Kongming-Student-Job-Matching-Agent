@@ -23,6 +23,31 @@ async function main() {
       child.once("exit", code => { clearTimeout(timeout); reject(new Error(`测试服务退出：${code}`)); });
     });
     browser = await chromium.launch({ channel: "chrome", headless: true });
+    await Promise.all(Array.from({ length: 5 }, async (_, index) => {
+      const context = await browser.newContext();
+      const page = await context.newPage();
+      const actions = [];
+      page.on("request", req => {
+        if (req.url().endsWith("/api/memory")) actions.push(req.postDataJSON().action);
+      });
+      await page.goto(base);
+      const guest = page.getByRole("button", { name: "访客体验", exact: true });
+      await guest.click();
+      const field = page.locator(".resume-structured-form textarea").first();
+      const marker = "临时简历-" + index;
+      await field.fill(marker);
+      assert.equal(await field.inputValue(), marker);
+      await page.reload();
+      assert.equal(await field.inputValue(), "");
+      await field.fill(marker);
+      await page.locator(".nav-identity").click();
+      await page.getByRole("button", { name: "退出当前账号", exact: true }).click();
+      await guest.click();
+      assert.equal(await field.inputValue(), "");
+      assert.deepEqual(await page.evaluate(() => [...Object.keys(localStorage), ...Object.keys(sessionStorage)].filter(key => key.startsWith("kongming"))), []);
+      assert.deepEqual(actions.filter(action => !["auth-status", "login-demo", "logout"].includes(action)), []);
+      await context.close();
+    }));
     const contextA = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
     const contextB = await browser.newContext();
     const register = async (context, nickname) => {

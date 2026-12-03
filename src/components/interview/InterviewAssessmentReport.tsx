@@ -125,9 +125,9 @@ export default function InterviewAssessmentReport({ report, growthPlanStatus, on
         <strong>{report.reportKind === "formal" ? "正式报告门槛已满足" : "本报告为阶段性诊断"}</strong>
         <span>有效维度 {report.sessionEvaluation.evidenceDimensions}/{report.sessionEvaluation.policy.targetDimensions}</span>
         <span>有效回答 {report.sessionEvaluation.effectiveAnswers}/{report.sessionEvaluation.policy.minimumEffectiveAnswers}</span>
-        <StatusBadge tone={memoryStatus === "saved" ? "success" : "neutral"}>
+        {memoryStatus !== "idle" && <StatusBadge tone={memoryStatus === "saved" ? "success" : "neutral"}>
           {memoryStatus === "saved" ? "已存入历史记忆" : memoryStatus === "saving" ? "记忆保存中…" : "记忆就绪"}
-        </StatusBadge>
+        </StatusBadge>}
       </div>
 
       <div className="assessment-overview-grid">

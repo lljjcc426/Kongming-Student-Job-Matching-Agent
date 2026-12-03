@@ -309,6 +309,8 @@ const createSession = (db, userId) => {
 
 const sessionAccount = (db, token) => {
   if (typeof token !== "string" || token.length < 32) return null;
+  const guest = guestSessions.get(token);
+  if (guest) return guest.account;
   const account = prepareStatement(db, `
     SELECT accounts.user_id AS userId, accounts.nickname,
            accounts.password_hash AS passwordHash,
@@ -317,7 +319,7 @@ const sessionAccount = (db, token) => {
            sessions.expires_at AS sessionExpiresAt
     FROM agent_sessions AS sessions
     JOIN agent_accounts AS accounts ON accounts.user_id = sessions.user_id
-    WHERE sessions.token_hash = ? AND sessions.expires_at > ? AND accounts.status = 'active'
+    WHERE sessions.token_hash = ? AND sessions.expires_at > ? AND accounts.status = 'active' AND accounts.account_kind <> 'demo'
   `).get(sessionTokenHash(token), nowIso());
   return account ?? null;
 };
@@ -451,7 +453,7 @@ const authenticatedIdentityPayload = (account) => ({
   identity: {
     userId: account.userId,
     nickname: account.accountKind === "demo" ? "体验用户" : account.nickname,
-    registered: true,
+    registered: account.accountKind !== "demo",
     authenticated: true,
     hasPassword: Boolean(account.passwordHash),
     accountKind: account.accountKind,
@@ -569,24 +571,15 @@ const recoverAccount = (db, body) => {
   return sessionResponse(db, account.userId);
 };
 
-const loginDemoAccount = (db) => {
-  const userId = `km_guest_${randomBytes(16).toString("hex")}`;
-  db.exec("BEGIN IMMEDIATE");
-  try {
-    ensureProfile(db, userId);
-    const timestamp = nowIso();
-    prepareStatement(db, `
-      INSERT INTO agent_accounts (
-        user_id, nickname, recovery_salt, recovery_hash, account_kind, created_at, updated_at
-      ) VALUES (?, ?, '', '', 'demo', ?, ?)
-    `).run(userId, userId, timestamp, timestamp);
-    const response = sessionResponse(db, userId);
-    db.exec("COMMIT");
-    return response;
-  } catch (error) {
-    db.exec("ROLLBACK");
-    throw error;
-  }
+// Guest credentials exist only for the lifetime of this process and browser session.
+const guestSessions = new Map();
+const loginDemoAccount = () => {
+  const sessionToken = randomBytes(32).toString("base64url");
+  const account = { userId: `km_guest_${randomBytes(16).toString("hex")}`, accountKind: "demo", role: "user" };
+  const timer = setTimeout(() => guestSessions.delete(sessionToken), 24 * 60 * 60 * 1000);
+  timer.unref();
+  guestSessions.set(sessionToken, { account, timer });
+  return { status: 200, sessionToken, payload: authenticatedIdentityPayload(account) };
 };
 
 const pruneMessages = (db, userId) => {
@@ -1015,10 +1008,14 @@ export const runAgentMemoryRequest = async (body = {}, requestContext = {}) => {
     if (body.action === "login-demo") {
       return session?.accountKind === "demo"
         ? { status: 200, payload: authenticatedIdentityPayload(session) }
-        : loginDemoAccount(db);
+        : loginDemoAccount();
     }
     if (body.action === "logout") {
-      revokeSession(db, requestContext.sessionToken);
+      const guest = guestSessions.get(requestContext.sessionToken);
+      if (guest) {
+        clearTimeout(guest.timer);
+        guestSessions.delete(requestContext.sessionToken);
+      } else revokeSession(db, requestContext.sessionToken);
       return { status: 200, clearSession: true, payload: { ok: true, authenticated: false } };
     }
 
@@ -1028,6 +1025,9 @@ export const runAgentMemoryRequest = async (body = {}, requestContext = {}) => {
     }
     if (body.userId && body.userId !== userId) {
       return { status: 403, payload: { ok: false, error: "账号已切换，请刷新页面后重试。" } };
+    }
+    if (session.accountKind === "demo" && body.action !== "identity-status") {
+      return { status: 403, payload: { ok: false, error: "访客模式仅在当前页面使用。" } };
     }
     if (body.action === "load") {
       return { status: 200, payload: memoryPayload(db, userId) };

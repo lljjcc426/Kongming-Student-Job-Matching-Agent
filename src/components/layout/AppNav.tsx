@@ -100,7 +100,7 @@ export default function AppNav({
             ) : saveState.status === "saving" ? (
               <span>正在保存…</span>
             ) : (
-              <span>工作区已保存</span>
+              <span>{identity.accountKind === "demo" ? "临时工作区" : "工作区已保存"}</span>
             )}
           </aside>
         ) : null}

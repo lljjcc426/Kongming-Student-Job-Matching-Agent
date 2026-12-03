@@ -283,7 +283,8 @@ async function main() {
   await page.getByRole("tab", { name: "注册", exact: true }).click();
   const registrationTitle = await page.getByRole("heading", { name: "创建你的求职账号" }).count();
   const registrationPasswordFields = await page.locator('.identity-dialog input[type="password"]').count();
-  await page.locator('.identity-dialog input[autocomplete="username"]').fill(`界面验证${Date.now()}`);
+  const nickname = `界面验证${Date.now()}`;
+  await page.locator('.identity-dialog input[autocomplete="username"]').fill(nickname);
   await page.locator('.identity-dialog input[type="password"]').nth(0).fill("ui-account-test-2026");
   await page.locator('.identity-dialog input[type="password"]').nth(1).fill("ui-account-test-2026");
   await page.getByRole("button", { name: "注册", exact: true }).click();
@@ -303,7 +304,9 @@ async function main() {
     scrollWidth: document.documentElement.scrollWidth,
   }));
   await page.setViewportSize({ width: 1440, height: 1000 });
-  await page.getByRole("button", { name: "访客体验", exact: true }).click();
+  await page.locator('.identity-dialog input[autocomplete="username"]').fill(nickname);
+  await page.locator('.identity-dialog input[type="password"]').fill("ui-account-test-2026");
+  await page.getByRole("button", { name: "登录", exact: true }).click();
   await page.locator(".app-nav").waitFor({ state: "visible", timeout: 8000 });
 
   const navItemCount = await page.locator(".app-nav .nav-list button").count();

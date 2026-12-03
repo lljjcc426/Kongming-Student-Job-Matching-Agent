@@ -123,7 +123,7 @@ export default function AssistantChatPanel({
           </div>
         </div>
 
-        <div className="assistant-memory-tools">
+        {memoryStatus !== "temporary" && <div className="assistant-memory-tools">
           <div
             className={`assistant-memory-state ${memoryStatus}`}
             title={memoryUpdatedAt ? `最近更新：${new Date(memoryUpdatedAt).toLocaleString("zh-CN")}` : "长期记忆就绪"}
@@ -149,7 +149,7 @@ export default function AssistantChatPanel({
           >
             <Trash2 size={14} />
           </button>
-        </div>
+        </div>}
       </header>
 
       <div className="assistant-quick-row" aria-label="快捷问题">

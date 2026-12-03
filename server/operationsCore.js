@@ -23,7 +23,7 @@ export function monitorApiRequest(request, response, next) {
         INSERT INTO service_requests (occurred_at, route, method, task, status, duration_ms, user_id, provider, model, input_tokens, output_tokens)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `).run(new Date().toISOString(), route, request.method, knownTasks.has(rawTask) ? rawTask : "", response.writableFinished ? response.statusCode : 499,
-        Math.round((performance.now() - start) * 10) / 10, response.locals.account?.userId || null,
+        Math.round((performance.now() - start) * 10) / 10, response.locals.account?.accountKind === "user" ? response.locals.account.userId : null,
         response.locals.modelProvider || null, response.locals.modelName || null, usage?.inputTokens ?? null, usage?.outputTokens ?? null);
     } catch {
       console.warn("[metrics] 无法保存请求指标");

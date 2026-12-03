@@ -1,3 +1,4 @@
+import { isGuestId } from "../identity/identityClient";
 import type { ChatMessage } from "../../app/types";
 import type { Job } from "../../data";
 import type { MatchResult } from "../../matchEngine";
@@ -6,7 +7,7 @@ import type { InterviewFeedbackReport, InterviewMemoryReference, InterviewType }
 
 const memoryEndpoint = () => import.meta.env.VITE_AGENT_MEMORY_API_URL || "/api/memory";
 
-export type AgentMemoryStatus = "loading" | "ready" | "error";
+export type AgentMemoryStatus = "loading" | "ready" | "error" | "temporary";
 
 export type StoredAgentMessage = ChatMessage & {
   createdAt?: string;
@@ -70,6 +71,7 @@ const emptyMemory = (): AgentMemory => ({
 });
 
 const requestMemory = async (userId: string, payload: Record<string, unknown>): Promise<AgentMemory> => {
+  if (isGuestId(userId)) return emptyMemory();
   const response = await fetch(memoryEndpoint(), {
     method: "POST",
     credentials: "include",
@@ -197,6 +199,7 @@ export type InterviewReview = InterviewMemoryReference & {
 };
 
 export async function loadInterviewHistory(userId: string): Promise<InterviewReview[]> {
+  if (isGuestId(userId)) return [];
   const response = await fetch(memoryEndpoint(), {
     method: "POST", credentials: "include", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ action: "interview-history", userId }),

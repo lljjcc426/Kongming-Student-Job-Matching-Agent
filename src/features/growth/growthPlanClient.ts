@@ -1,3 +1,4 @@
+import { isGuestId } from "../identity/identityClient";
 import type { GrowthPlan } from "./types";
 
 const memoryEndpoint = () => import.meta.env.VITE_AGENT_MEMORY_API_URL || "/api/memory";
@@ -22,5 +23,5 @@ const request = async (userId: string, payload: Record<string, unknown>) => {
   return data.plan ?? null;
 };
 
-export const loadGrowthPlan = (userId: string) => request(userId, { action: "load-growth" });
-export const saveGrowthPlan = (userId: string, plan: GrowthPlan) => request(userId, { action: "save-growth", plan });
+export const loadGrowthPlan = (userId: string) => isGuestId(userId) ? Promise.resolve(null) : request(userId, { action: "load-growth" });
+export const saveGrowthPlan = (userId: string, plan: GrowthPlan) => isGuestId(userId) ? Promise.resolve(plan) : request(userId, { action: "save-growth", plan });

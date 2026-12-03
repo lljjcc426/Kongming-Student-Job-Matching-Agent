@@ -1,3 +1,4 @@
+import { isGuestId } from "../../features/identity/identityClient";
 import { useEffect, useMemo, useRef, useState } from "react";
 import JSZip from "jszip";
 import {
@@ -48,11 +49,11 @@ function readStorageProject(storageKey: string): LatexProjectMap | null {
 }
 
 export default function OverleafWorkbench({ userId, resume }: OverleafWorkbenchProps) {
-  const storageKey = `kongming-tex-project:${userId || "guest"}`;
+  const storageKey = userId && !isGuestId(userId) ? `kongming-tex-project:${userId}` : "";
   const { pushToast } = useToast();
 
   const [files, setFiles] = useState<LatexProjectMap>(
-    () => readStorageProject(storageKey) ?? buildDefaultTexProject(resume),
+    () => (storageKey ? readStorageProject(storageKey) : null) ?? buildDefaultTexProject(resume),
   );
   const [entryPath, setEntryPath] = useState<string>(() => (
     files["main.tex"] ? "main.tex" : Object.keys(files).find((k) => /\.tex$/i.test(k)) || "main.tex"
@@ -77,6 +78,7 @@ export default function OverleafWorkbench({ userId, resume }: OverleafWorkbenchP
   }, []);
 
   useEffect(() => {
+    if (!storageKey) return;
     try {
       const textOnly: Record<string, { type: "text"; content: string }> = {};
       for (const [k, v] of Object.entries(files)) {

@@ -1,3 +1,4 @@
+import { isGuestId } from "../identity/identityClient";
 import type { Job } from "../../data";
 import type { StructuredResume } from "../../modelParsers";
 import type { OriginalResumePreview } from "../resume/types";
@@ -34,5 +35,5 @@ const request = async (userId: string, payload: Record<string, unknown>, keepali
   return data;
 };
 
-export const loadWorkspace = async (userId: string) => (await request(userId, { action: "load-workspace" })).workspace ?? null;
+export const loadWorkspace = async (userId: string) => isGuestId(userId) ? null : (await request(userId, { action: "load-workspace" })).workspace ?? null;
 export const saveWorkspace = (userId: string, workspace: WorkspaceSnapshot, keepalive = false) => request(userId, { action: "save-workspace", workspace }, keepalive);

@@ -245,7 +245,7 @@ async function main() {
     assert.equal(demoLogin.status, 200);
     assert.equal(demoLogin.payload.identity.accountKind, "demo");
     const demoMemory = await requestMemory({ action: "load" }, { sessionToken: demoLogin.sessionToken });
-    assert.deepEqual(demoMemory.payload.memory.messages, []);
+    assert.equal(demoMemory.status, 403);
 
     const logout = await requestMemory({ action: "logout" }, recoveredSession);
     assert.equal(logout.status, 200);
