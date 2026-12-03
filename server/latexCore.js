@@ -1,4 +1,4 @@
-import { spawn, spawnSync } from "node:child_process";
+import { spawn } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -34,11 +34,9 @@ export function resolveXelatexBinary() {
   for (const candidate of COMMON_XELATEX_PATHS) {
     if (fs.existsSync(candidate)) return candidate;
   }
-  const locator = process.platform === "win32" ? "where" : "which";
-  const result = spawnSync(locator, ["xelatex"], { encoding: "utf8", windowsHide: true });
-  if (result.status === 0 && result.stdout) {
-    const first = result.stdout.split(/\r?\n/).find((line) => line.trim());
-    if (first && fs.existsSync(first.trim())) return first.trim();
+  for (const dir of (process.env.PATH || "").split(path.delimiter).filter(Boolean)) {
+    const candidate = path.resolve(dir, process.platform === "win32" ? "xelatex.exe" : "xelatex");
+    if (fs.existsSync(candidate)) return candidate;
   }
   return null;
 }
@@ -106,7 +104,11 @@ function runXelatexProcess(binary, tmpDir, entryPath) {
       {
         cwd: tmpDir,
         env: {
-          ...process.env,
+          PATH: process.env.PATH,
+          HOME: tmpDir,
+          ...(process.platform === "win32" ? { SystemRoot: process.env.SystemRoot } : {}),
+          openin_any: "p",
+          openout_any: "p",
           TEXINPUTS: `${tmpDir}//:`,
         },
         windowsHide: true,

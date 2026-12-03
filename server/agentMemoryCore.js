@@ -1,3 +1,4 @@
+import { prepareStatement } from "./sqliteStatements.js";
 import fs from "node:fs";
 import { migrateAdminConsole } from "./migrations/001-admin-console.js";
 import path from "node:path";
@@ -298,8 +299,8 @@ const createSession = (db, userId) => {
   const token = randomBytes(32).toString("base64url");
   const createdAt = nowIso();
   const expiresAt = new Date(Date.now() + SESSION_TTL_MS).toISOString();
-  db.prepare("DELETE FROM agent_sessions WHERE expires_at <= ?").run(createdAt);
-  db.prepare(`
+  prepareStatement(db, "DELETE FROM agent_sessions WHERE expires_at <= ?").run(createdAt);
+  prepareStatement(db, `
     INSERT INTO agent_sessions (token_hash, user_id, created_at, expires_at)
     VALUES (?, ?, ?, ?)
   `).run(sessionTokenHash(token), userId, createdAt, expiresAt);
@@ -308,7 +309,7 @@ const createSession = (db, userId) => {
 
 const sessionAccount = (db, token) => {
   if (typeof token !== "string" || token.length < 32) return null;
-  const account = db.prepare(`
+  const account = prepareStatement(db, `
     SELECT accounts.user_id AS userId, accounts.nickname,
            accounts.password_hash AS passwordHash,
            accounts.account_kind AS accountKind, accounts.role, accounts.status,
@@ -323,7 +324,7 @@ const sessionAccount = (db, token) => {
 
 const revokeSession = (db, token) => {
   if (typeof token !== "string" || token.length < 32) return;
-  db.prepare("DELETE FROM agent_sessions WHERE token_hash = ?").run(sessionTokenHash(token));
+  prepareStatement(db, "DELETE FROM agent_sessions WHERE token_hash = ?").run(sessionTokenHash(token));
 };
 
 const sanitizeMessage = (message) => {
@@ -437,7 +438,7 @@ const buildSummary = (profile, target, match, messages, feedback = []) => {
 
 const ensureProfile = (db, userId) => {
   const timestamp = nowIso();
-  db.prepare(`
+  prepareStatement(db, `
     INSERT INTO agent_memory_profiles (user_id, created_at, updated_at)
     VALUES (?, ?, ?)
     ON CONFLICT(user_id) DO NOTHING
@@ -462,7 +463,7 @@ const authenticatedIdentityPayload = (account) => ({
 });
 
 const sessionResponse = (db, userId, payload = {}) => {
-  db.prepare("UPDATE agent_accounts SET last_login_at = ? WHERE user_id = ?").run(nowIso(), userId);
+  prepareStatement(db, "UPDATE agent_accounts SET last_login_at = ? WHERE user_id = ?").run(nowIso(), userId);
   const session = createSession(db, userId);
   const account = sessionAccount(db, session.token);
   return {
@@ -570,14 +571,22 @@ const recoverAccount = (db, body) => {
 
 const loginDemoAccount = (db) => {
   const userId = `km_guest_${randomBytes(16).toString("hex")}`;
-  ensureProfile(db, userId);
-  const timestamp = nowIso();
-  db.prepare(`
-    INSERT INTO agent_accounts (
-      user_id, nickname, recovery_salt, recovery_hash, account_kind, created_at, updated_at
-    ) VALUES (?, ?, '', '', 'demo', ?, ?)
-  `).run(userId, userId, timestamp, timestamp);
-  return sessionResponse(db, userId);
+  db.exec("BEGIN IMMEDIATE");
+  try {
+    ensureProfile(db, userId);
+    const timestamp = nowIso();
+    prepareStatement(db, `
+      INSERT INTO agent_accounts (
+        user_id, nickname, recovery_salt, recovery_hash, account_kind, created_at, updated_at
+      ) VALUES (?, ?, '', '', 'demo', ?, ?)
+    `).run(userId, userId, timestamp, timestamp);
+    const response = sessionResponse(db, userId);
+    db.exec("COMMIT");
+    return response;
+  } catch (error) {
+    db.exec("ROLLBACK");
+    throw error;
+  }
 };
 
 const pruneMessages = (db, userId) => {
@@ -945,7 +954,7 @@ const saveGrowthPlan = (db, userId, body) => {
 };
 
 const workspacePayload = (db, userId) => {
-  const row = db.prepare("SELECT workspace_json, updated_at FROM agent_workspaces WHERE user_id = ?").get(userId);
+  const row = prepareStatement(db, "SELECT workspace_json, updated_at FROM agent_workspaces WHERE user_id = ?").get(userId);
   return { ok: true, workspace: row ? parseJson(row.workspace_json, null) : null, updatedAt: row?.updated_at ?? null };
 };
 
@@ -976,7 +985,7 @@ const saveWorkspace = (db, userId, body) => {
     return { status: 413, payload: { ok: false, error: "工作区内容超过 1MB，未能保存，请精简简历或岗位内容。" } };
   }
   ensureProfile(db, userId);
-  db.prepare(`
+  prepareStatement(db, `
     INSERT INTO agent_workspaces (user_id, workspace_json, updated_at) VALUES (?, ?, ?)
     ON CONFLICT(user_id) DO UPDATE SET workspace_json = excluded.workspace_json, updated_at = excluded.updated_at
   `).run(userId, serialized, nowIso());

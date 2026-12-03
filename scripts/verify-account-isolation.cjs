@@ -49,6 +49,13 @@ async function main() {
     const cookieA = guestA.cookie.split(";")[0];
     const cookieB = guestB.cookie.split(";")[0];
     assert.equal((await request({ action: "login-demo" }, cookieA)).body.identity.userId, idA);
+    const workspace = { version: 1,
+      resume: { text: "访客 A 的虚构简历", originalText: "", insight: "", source: "text", original: { name: "测试.txt", kind: "text" }, structured: null, modelJobs: [] },
+      jobs: { customTitle: "", customJdText: "", selectedJobId: "", customJobs: [] },
+    };
+    assert.equal((await request({ action: "save-workspace", workspace }, cookieA)).status, 200);
+    assert.deepEqual((await request({ action: "load-workspace" }, cookieA)).body.workspace, workspace);
+    assert.equal((await request({ action: "load-workspace" }, cookieB)).body.workspace, null);
     const saved = await request({ action: "save", userId: idA, messages: [{ id: "private-message", role: "user", content: "隔离测试：此记录仅属于访客 A。" }], context: { targetJob: { title: "算法实习生" } } }, cookieA);
     assert.equal(saved.status, 200);
     const interview = { interviewId: "private-interview", jobId: "test-job", jobTitle: "算法实习生", interviewType: "技术面", report: { modelTrack: "ai_algorithm", overallScore: 60, confidenceScore: 50, coverageScore: 40, summary: "仅用于账号隔离验证。", dimensionReports: [] } };
@@ -59,7 +66,7 @@ async function main() {
     assert.deepEqual(emptyB.body.memory.messages, []);
     assert.deepEqual(emptyB.body.memory.interviews, []);
     assert.equal((await request({ action: "load-growth" }, cookieB)).body.plan, null);
-    for (const action of ["load", "save", "clear", "save-interview", "load-growth", "save-growth"]) {
+    for (const action of ["load", "save", "load-workspace", "save-workspace", "clear", "save-interview", "load-growth", "save-growth"]) {
       assert.equal((await request({ action, userId: idA }, cookieB)).status, 403);
     }
     assert.equal((await request({ action: "auth-status", userId: idA })).body.identity.userId, "");

@@ -1,3 +1,4 @@
+import { prepareStatement } from "./sqliteStatements.js";
 import { resolveModelConnection } from "./modelProvider.js";
 import fs from "node:fs";
 import os from "node:os";
@@ -6,7 +7,7 @@ import { initializeAgentMemoryStore, resolveAgentMemoryPath } from "./agentMemor
 
 let inFlight = 0;
 const startedAt = new Date().toISOString();
-const knownTasks = new Set(["match-analysis", "resume-vision", "resume-structure", "job-recommendations", "jd-analysis", "career-chat", "auth-status", "login", "register", "login-demo", "logout", "recover-account", "load", "save", "clear", "save-feedback", "save-interview", "interview-history", "load-growth", "save-growth"]);
+const knownTasks = new Set(["match-analysis", "resume-vision", "resume-structure", "job-recommendations", "jd-analysis", "career-chat", "load-workspace", "save-workspace", "auth-status", "login", "register", "login-demo", "logout", "recover-account", "load", "save", "clear", "save-feedback", "save-interview", "interview-history", "load-growth", "save-growth"]);
 
 export function monitorApiRequest(request, response, next) {
   if (request.path === "/health" || request.path.startsWith("/admin")) return next();
@@ -18,7 +19,7 @@ export function monitorApiRequest(request, response, next) {
     const rawTask = request.body?.task || request.body?.action;
     const usage = response.locals.modelUsage;
     try {
-      initializeAgentMemoryStore().prepare(`
+      prepareStatement(initializeAgentMemoryStore(), `
         INSERT INTO service_requests (occurred_at, route, method, task, status, duration_ms, user_id, provider, model, input_tokens, output_tokens)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `).run(new Date().toISOString(), route, request.method, knownTasks.has(rawTask) ? rawTask : "", response.writableFinished ? response.statusCode : 499,
