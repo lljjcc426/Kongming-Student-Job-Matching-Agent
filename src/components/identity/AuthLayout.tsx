@@ -1,6 +1,6 @@
 import { useSyncExternalStore, type ReactNode } from "react";
 import ProductAvatar from "../brand/ProductAvatar";
-import CardSwapShowcase from "../home/CardSwapShowcase";
+import AuthCoordinationGraphic from "./AuthCoordinationGraphic";
 
 const compactQuery = typeof window !== "undefined"
   ? window.matchMedia("(orientation: portrait), (max-width: 860px)")
@@ -12,6 +12,7 @@ function subscribeCompact(notify: () => void) {
   return () => compactQuery.removeEventListener("change", notify);
 }
 
+/** 50/50 split Porcelain auth shell matching pythc/agent-hub. */
 export default function AuthLayout({ children }: { children: ReactNode }) {
   const compact = useSyncExternalStore(
     subscribeCompact,
@@ -20,11 +21,9 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
   );
 
   return (
-    <main className="auth-page">
-      <div className="auth-orb auth-orb--1" aria-hidden="true" />
-      <div className="auth-orb auth-orb--2" aria-hidden="true" />
+    <main className="auth-page auth-shell">
       {!compact ? (
-        <header className="auth-header">
+        <section className="auth-showcase" aria-label="产品协同能力">
           <a className="auth-brand" href="/" aria-label="孔明职配">
             <ProductAvatar />
             <div className="auth-brand-text">
@@ -32,23 +31,22 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
               <span>Kongming Career Workspace</span>
             </div>
           </a>
-        </header>
+
+          <div style={{ display: "flex", flexDirection: "column", gap: 22 }}>
+            <div className="auth-hero-copy">
+              <h1>面向高校求职的点对点智能工作台</h1>
+              <p>从原件校对与 LaTeX 工程编译，到真实岗位 RAG 适配诊断与语音模拟面试，让每次投递都有清晰依据。</p>
+            </div>
+            <AuthCoordinationGraphic />
+          </div>
+
+          <p style={{ margin: 0, fontSize: 12, color: "var(--lg-ink-muted)" }}>
+            Light Solid Porcelain Workspace · 支持访客免注册体验
+          </p>
+        </section>
       ) : null}
 
-      <div className={`auth-content ${compact ? "is-compact" : ""}`}>
-        {!compact ? (
-          <section className="auth-showcase" aria-label="产品核心能力">
-            <div className="auth-hero-copy">
-              <span className="auth-eyebrow">STUDENT JOB MATCHING AGENT</span>
-              <h1>让学生求职决策有证据、能落地。</h1>
-              <p>整合简历解析、Overleaf LaTeX 工程编排、真实 RAG 岗位检索与语音模拟面试的一站式智能工作台。</p>
-            </div>
-            <div className="auth-card-stage">
-              <CardSwapShowcase />
-            </div>
-          </section>
-        ) : null}
-
+      <section className="auth-form-pane">
         <div className="auth-form-wrap">
           {compact ? (
             <div className="portrait-brand">
@@ -61,7 +59,7 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
           ) : null}
           {children}
         </div>
-      </div>
+      </section>
     </main>
   );
 }

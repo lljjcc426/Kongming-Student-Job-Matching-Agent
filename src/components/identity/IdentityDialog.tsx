@@ -171,6 +171,7 @@ export default function IdentityDialog({
             ariaLabel="账号操作"
             options={AUTH_TABS}
             value={mode}
+            variant="underline"
             onChange={(next) => {
               if (busy) return;
               setMode(next);
@@ -202,7 +203,7 @@ export default function IdentityDialog({
 
           <label className="identity-field">
             <span>昵称</span>
-            <span className="identity-input ui-input-shell">
+            <span className="identity-input auth-input ui-input-shell">
               <UserRound size={15} aria-hidden="true" />
               <input
                 autoFocus
@@ -217,7 +218,7 @@ export default function IdentityDialog({
 
           <label className="identity-field">
             <span>密码</span>
-            <span className="identity-input ui-input-shell">
+            <span className="identity-input auth-input ui-input-shell">
               <LockKeyhole size={15} aria-hidden="true" />
               <input
                 type={showPassword ? "text" : "password"}
@@ -277,7 +278,7 @@ export default function IdentityDialog({
 
           <label className="identity-field">
             <span>昵称</span>
-            <span className="identity-input ui-input-shell">
+            <span className="identity-input auth-input ui-input-shell">
               <UserRound size={15} aria-hidden="true" />
               <input
                 autoFocus
@@ -292,7 +293,7 @@ export default function IdentityDialog({
 
           <label className="identity-field">
             <span>设置密码</span>
-            <span className="identity-input ui-input-shell">
+            <span className="identity-input auth-input ui-input-shell">
               <LockKeyhole size={15} aria-hidden="true" />
               <input
                 type={showPassword ? "text" : "password"}
@@ -315,7 +316,7 @@ export default function IdentityDialog({
 
           <label className="identity-field">
             <span>确认密码</span>
-            <span className="identity-input ui-input-shell">
+            <span className="identity-input auth-input ui-input-shell">
               <ShieldCheck size={15} aria-hidden="true" />
               <input
                 type="password"
