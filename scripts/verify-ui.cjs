@@ -130,6 +130,7 @@ async function main() {
   });
   let jobKnowledgeRequestBody = null;
   const careerChatRequestBodies = [];
+  const resumeReviewRequestBodies = [];
   page.on("request", (request) => {
     if (!request.url().includes("/api/jobs/search") || request.method() !== "POST") return;
     try {
@@ -249,6 +250,51 @@ async function main() {
       return;
     }
 
+    if (body.task === "resume-review") {
+      resumeReviewRequestBodies.push(body);
+      const sourceText = String(body.resumeText || "");
+      const makeSpan = (needle, fallbackLen = 8) => {
+        const idx = needle ? sourceText.indexOf(needle) : -1;
+        if (idx >= 0) return { start: idx, end: idx + needle.length, quote: sourceText.slice(idx, idx + needle.length) };
+        const end = Math.min(fallbackLen, sourceText.length);
+        return { start: 0, end, quote: sourceText.slice(0, end) };
+      };
+      if (body.reviewer === "evidence") {
+        const span = makeSpan("使用 SPSS 分析 286 份问卷");
+        await route.fulfill({
+          contentType: "application/json",
+          body: JSON.stringify({
+            ok: true,
+            reviewer: "evidence",
+            annotations: [{
+              ...span,
+              comment: "已注明 286 份问卷与 SPSS 工具，建议补充问卷有效率与关键研究结论。",
+              suggestion: "使用 SPSS 分析 286 份有效问卷（回收率 92%），输出 3 条可落地睡眠改善建议",
+              reviewer: "evidence",
+            }],
+            content: "实证审阅完成：已识别可补充回收率与研究结论的量化项目经历。",
+          }),
+        });
+        return;
+      }
+      const span = makeSpan("担任心理协会活动负责人，组织心理健康主题沙龙");
+      await route.fulfill({
+        contentType: "application/json",
+        body: JSON.stringify({
+          ok: true,
+          reviewer: "expression",
+          annotations: [{
+            ...span,
+            comment: "活动组织动词偏平铺，建议补充活动场次、参与人数及沉淀成果。",
+            suggestion: "担任心理协会活动负责人，策划并落地 6 场心理健康主题沙龙（累计覆盖 320 人次）",
+            reviewer: "expression",
+          }],
+          content: "表达审阅完成：建议强化活动执行成果与覆盖规模。",
+        }),
+      });
+      return;
+    }
+
     if (body.task === "career-chat") {
       careerChatRequestBodies.push(body);
       await route.fulfill({
@@ -311,7 +357,10 @@ async function main() {
 
   const navItemCount = await page.locator(".app-nav .nav-list button").count();
   const title = await page.locator("h1").first().innerText();
+  const landingAssistantCount = await page.locator(".ai-assistant-page .assistant-chat-panel").count();
+  const landingKCharacterCount = await page.locator(".ai-assistant-page .k-character").count();
   await page.getByRole("button", { name: "简历工作台", exact: true }).click();
+  await page.locator(".resume-editor-upload-control").waitFor({ state: "visible", timeout: 8000 });
   const initialJobCards = await page.locator(".job-card").count();
   const uploadControl = await page.locator(".resume-editor-upload-control").count();
   const uploadedResume = [
@@ -541,6 +590,17 @@ async function main() {
   const galaxyCanvas = await page.locator(".particle-galaxy-core canvas").count();
   const galaxyLabel = await page.locator(".particle-galaxy-label").count();
   const chatPanelRadius = await page.locator(".assistant-chat-panel").evaluate((node) => getComputedStyle(node).borderRadius);
+  await page.locator(".assistant-collab-pane").waitFor({ state: "visible", timeout: 8000 });
+  await page.getByRole("button", { name: "双人审阅", exact: true }).click();
+  await page.locator('.reviewer-progress-chip[data-reviewer="evidence"].is-done').waitFor({ state: "visible", timeout: 8000 });
+  await page.locator('.reviewer-progress-chip[data-reviewer="expression"].is-done').waitFor({ state: "visible", timeout: 8000 });
+  const collabHighlightCount = await page.locator(".assistant-collab-pane mark.collab-highlight").count();
+  const collabAnnotationCardCount = await page.locator(".assistant-collab-pane .review-annotation-card").count();
+  await page.locator(".assistant-collab-pane").getByRole("tab", { name: "LaTeX 编译", exact: true }).click();
+  await page.locator(".assistant-collab-pane .overleaf-workbench").waitFor({ state: "visible", timeout: 8000 });
+  const latexModeInAssistantCount = await page.locator(".assistant-collab-pane .overleaf-workbench").count();
+  await page.locator(".assistant-collab-pane").getByRole("tab", { name: "原文批注", exact: true }).click();
+  await page.locator(".assistant-collab-pane mark.collab-highlight").first().waitFor({ state: "visible", timeout: 8000 });
   await page.getByText("推荐适合我的岗位").click();
   const quickQuestionFilled = await page.locator(".assistant-chat-panel textarea[aria-label='AI 助手输入']").inputValue();
   await page.screenshot({ path: screenshotPaths.assistant, fullPage: false });
@@ -613,8 +673,8 @@ async function main() {
   await browser.close();
 
   if (introStage !== 0) throw new Error("开场动画应已移除。");
-  if (navItemCount !== 5 || !title.includes("简历工作台")) {
-    throw new Error(`Expected 5 nav items and default resume-editor title, found nav=${navItemCount}, title=${title}`);
+  if (navItemCount !== 5 || !title.includes("AI 助手") || landingAssistantCount !== 1 || landingKCharacterCount !== 1) {
+    throw new Error(`Expected 5 nav items and default AI assistant home, found nav=${navItemCount}, title=${title}, assistant=${landingAssistantCount}, kChar=${landingKCharacterCount}`);
   }
   if (!authHeroTitle.includes("孔明职配") || authCoordinationSvg !== 1) {
     throw new Error(`Expected merged auth showcase, found hero=${authHeroTitle}, coordinationSvg=${authCoordinationSvg}`);
@@ -772,6 +832,9 @@ async function main() {
   }
   if (composerIconButtons !== 2 || composerButtonText.join("").trim() !== "") {
     throw new Error(`Expected two icon-only composer buttons, found count=${composerIconButtons}, text=${composerButtonText.join("|")}`);
+  }
+  if (collabHighlightCount < 2 || collabAnnotationCardCount < 2 || resumeReviewRequestBodies.length !== 2 || latexModeInAssistantCount !== 1) {
+    throw new Error(`Expected dual resume review & embedded LaTeX in assistant, found highlights=${collabHighlightCount}, cards=${collabAnnotationCardCount}, requests=${resumeReviewRequestBodies.length}, latex=${latexModeInAssistantCount}`);
   }
   if (assistantGalaxy !== 0 || galaxyCanvas !== 0 || galaxyLabel !== 0) {
     throw new Error(`Expected chat-only assistant page, found galaxy=${assistantGalaxy}, canvas=${galaxyCanvas}, label=${galaxyLabel}`);

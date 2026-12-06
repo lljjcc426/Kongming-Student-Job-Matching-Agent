@@ -30,7 +30,7 @@ export default function AccountWorkspace(props: WorkspaceProps) {
   const [error, setError] = useState("");
   const [retry, setRetry] = useState(0);
   const [revision, setRevision] = useState(0);
-  const [entryPage, setEntryPage] = useState<ActivePage>("resume");
+  const [entryPage, setEntryPage] = useState<ActivePage>("assistant");
 
   useEffect(() => {
     let active = true;
@@ -108,6 +108,8 @@ function Workspace({
     resumeSource,
     hasResume,
     uploadResume,
+    submitPastedResume,
+    replaceResumeText,
     generateRecommendations,
     runMatchAnalysis,
   } = useResumeProcessing(initialWorkspace?.resume);
@@ -342,6 +344,7 @@ function Workspace({
           {activePage === "assistant" ? (
             <section className="assistant-panel">
               <AIAssistantPage
+                userId={identity.userId}
                 messages={chatMessages}
                 input={chatInput}
                 status={chatStatus}
@@ -354,6 +357,15 @@ function Workspace({
                 memoryCount={memoryCount}
                 memoryUpdatedAt={memoryUpdatedAt}
                 feedback={chatFeedback}
+                resumeText={resumeText}
+                structuredResume={structuredResume}
+                resumeSourceName={originalResumePreview.name || (hasResume ? resumeSource : "")}
+                documentStatus={documentStatus}
+                uploadMessage={uploadMessage}
+                defaultJobTitle={hasAnalysis ? selectedJob.title : customTitle}
+                onUploadResume={(file) => uploadResume(file, { jdText: customJdText })}
+                onPasteResume={(text) => submitPastedResume(text, { jdText: customJdText })}
+                onReplaceResumeText={(text) => replaceResumeText(text)}
                 onInputChange={setChatInput}
                 onSend={() => void handleSendChat()}
                 onVoiceInput={handleChatSpeechInput}

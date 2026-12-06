@@ -29,6 +29,7 @@ import { useToast } from "../lumina/ToastProvider";
 type OverleafWorkbenchProps = {
   userId: string;
   resume: StructuredResume | null;
+  compact?: boolean;
 };
 
 type CompilerStatus = "idle" | "compiling" | "ready" | "error" | "fallback";
@@ -48,7 +49,7 @@ function readStorageProject(storageKey: string): LatexProjectMap | null {
   }
 }
 
-export default function OverleafWorkbench({ userId, resume }: OverleafWorkbenchProps) {
+export default function OverleafWorkbench({ userId, resume, compact = false }: OverleafWorkbenchProps) {
   const storageKey = userId && !isGuestId(userId) ? `kongming-tex-project:${userId}` : "";
   const { pushToast } = useToast();
 
@@ -65,7 +66,7 @@ export default function OverleafWorkbench({ userId, resume }: OverleafWorkbenchP
   const [fallbackDoc, setFallbackDoc] = useState<TexFallbackDocument | null>(
     () => parseTexFallbackDocument(expandTexInputs(entryPath, files), entryPath).doc,
   );
-  const [treeCollapsed, setTreeCollapsed] = useState(false);
+  const [treeCollapsed, setTreeCollapsed] = useState(compact);
 
   const gutterRef = useRef<HTMLDivElement | null>(null);
   const editorRef = useRef<HTMLTextAreaElement | null>(null);
@@ -390,6 +391,7 @@ export default function OverleafWorkbench({ userId, resume }: OverleafWorkbenchP
                 className="overleaf-textarea"
                 aria-label="LaTeX 源码"
                 spellCheck={false}
+                wrap="off"
                 value={activeFile.content}
                 onScroll={() => {
                   if (gutterRef.current && editorRef.current) {

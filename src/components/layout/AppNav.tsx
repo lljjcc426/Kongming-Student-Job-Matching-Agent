@@ -16,11 +16,11 @@ import type { AppIdentity } from "../../features/identity/identityClient";
 import ProductAvatar from "../brand/ProductAvatar";
 
 const NAV_ITEMS: Array<{ id: ActivePage; label: string; icon: ReactNode }> = [
+  { id: "assistant", label: "AI 助手", icon: <Bot size={17} /> },
   { id: "resume", label: "简历工作台", icon: <FilePenLine size={17} /> },
   { id: "jobs", label: "岗位推荐", icon: <BriefcaseBusiness size={17} /> },
   { id: "interview", label: "模拟面试", icon: <Video size={17} /> },
   { id: "growth", label: "成长规划", icon: <Sprout size={17} /> },
-  { id: "assistant", label: "AI 助手", icon: <Bot size={17} /> },
 ];
 
 type WorkspaceSaveState = {
@@ -65,7 +65,7 @@ export default function AppNav({
           aria-label="孔明职配"
           data-tooltip="孔明职配"
           onClick={() => {
-            onChange("resume");
+            onChange("assistant");
             onNavigateDone?.();
           }}
         >

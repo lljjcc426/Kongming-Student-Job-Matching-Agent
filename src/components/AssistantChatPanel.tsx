@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
-import { ArrowUp, Database, Mic, ThumbsDown, ThumbsUp, Trash2, Volume2, VolumeX } from "lucide-react";
+import { ArrowUp, ClipboardPaste, Database, FileCode2, Mic, PanelRight, ThumbsDown, ThumbsUp, Trash2, Upload, Volume2, VolumeX } from "lucide-react";
 import ModelInsightMarkdown from "./model/ModelInsightMarkdown";
 import KCharacter from "./companion/KCharacter";
 import { deriveAssistantCompanionState } from "../features/companion/companionState";
@@ -39,6 +39,13 @@ type AssistantChatPanelProps = {
   onQuickQuestion: (value: string) => void;
   onClearMemory: () => void;
   onFeedback: (messageId: string, rating: AgentFeedbackRating, correction?: string) => Promise<void>;
+  hasResume?: boolean;
+  collabOpen?: boolean;
+  annotationCount?: number;
+  onToggleCollab?: () => void;
+  onUploadResume?: (file?: File) => void | Promise<void>;
+  onOpenPasteResume?: () => void;
+  onOpenLatex?: () => void;
 };
 
 const QUICK_QUESTIONS = ["帮我分析简历", "推荐适合我的岗位", "生成面试问题", "优化求职目标"];
@@ -66,6 +73,13 @@ export default function AssistantChatPanel({
   onQuickQuestion,
   onClearMemory,
   onFeedback,
+  hasResume = false,
+  collabOpen = false,
+  annotationCount = 0,
+  onToggleCollab,
+  onUploadResume,
+  onOpenPasteResume,
+  onOpenLatex,
 }: AssistantChatPanelProps) {
   const bottomAnchorRef = useRef<HTMLDivElement | null>(null);
   const [feedbackDraftFor, setFeedbackDraftFor] = useState<string | null>(null);
@@ -136,6 +150,22 @@ export default function AssistantChatPanel({
   return (
     <section className="assistant-chat-panel" aria-label="AI 求职助手对话面板">
       <WorkbenchHeaderActions>
+        {onToggleCollab ? (
+          <button
+            type="button"
+            className={`ui-btn ${collabOpen ? "ui-btn--secondary" : "ui-btn--quiet"} ui-btn--sm assistant-collab-toggle`}
+            onClick={onToggleCollab}
+          >
+            <PanelRight size={14} />
+            <span>
+              {collabOpen
+                ? "收起简历协作"
+                : hasResume
+                  ? `简历批注${annotationCount ? ` (${annotationCount})` : ""}`
+                  : "打开简历协作"}
+            </span>
+          </button>
+        ) : null}
         {memoryStatus !== "temporary" ? (
           <div
             className={`assistant-memory-state ${memoryStatus}`}
@@ -212,10 +242,42 @@ export default function AssistantChatPanel({
             </div>
             <StarterActionsBar
               greeting="有什么求职问题需要直接探讨？"
-              subtitle="已结合你的简历解析、面试记忆与岗位知识库，直接给出点对点分析与修改方案。"
+              subtitle="直接提问、粘贴简历或上传文档，实证与表达双审阅官将并肩标注原文，也可随时切换 LaTeX 精排。"
               actions={QUICK_QUESTIONS}
               onSelect={onQuickQuestion}
             />
+            {!collabOpen && (onUploadResume || onOpenPasteResume || onOpenLatex) ? (
+              <div className="assistant-hero-collab-actions">
+                {onUploadResume ? (
+                  <label className="ui-btn ui-btn--secondary ui-btn--sm assistant-resume-upload-control" style={{ cursor: "pointer" }}>
+                    <Upload size={13} />
+                    <span>上传简历分析</span>
+                    <input
+                      type="file"
+                      accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document,.txt,.md,.text,.pdf,application/pdf,image/*"
+                      hidden
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) void onUploadResume(file);
+                        e.currentTarget.value = "";
+                      }}
+                    />
+                  </label>
+                ) : null}
+                {onOpenPasteResume ? (
+                  <button type="button" className="ui-btn ui-btn--secondary ui-btn--sm" onClick={onOpenPasteResume}>
+                    <ClipboardPaste size={13} />
+                    <span>粘贴简历分析</span>
+                  </button>
+                ) : null}
+                {onOpenLatex ? (
+                  <button type="button" className="ui-btn ui-btn--secondary ui-btn--sm" onClick={onOpenLatex}>
+                    <FileCode2 size={13} />
+                    <span>LaTeX 编辑编译</span>
+                  </button>
+                ) : null}
+              </div>
+            ) : null}
           </div>
         ) : (
           <div className="transcript-inner">
@@ -347,9 +409,39 @@ export default function AssistantChatPanel({
             placeholder="输入求职问题，Enter 发送 / Shift+Enter 换行"
           />
           <div className="composer-footer">
-            <span style={{ fontSize: 11.5, color: "var(--lg-ink-muted)" }}>
-              {status === "listening" ? "正在收听语音…" : status === "loading" ? "正在结合长期记忆生成…" : statusMessage || "支持语音输入"}
-            </span>
+            <div className="composer-footer-left">
+              {!collabOpen && onUploadResume ? (
+                <label className="ui-btn ui-btn--quiet ui-btn--sm assistant-composer-tool" style={{ cursor: "pointer" }}>
+                  <Upload size={13} />
+                  <span>上传简历</span>
+                  <input
+                    type="file"
+                    accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document,.txt,.md,.text,.pdf,application/pdf,image/*"
+                    hidden
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) void onUploadResume(file);
+                      e.currentTarget.value = "";
+                    }}
+                  />
+                </label>
+              ) : null}
+              {!collabOpen && onOpenPasteResume ? (
+                <button type="button" className="ui-btn ui-btn--quiet ui-btn--sm assistant-composer-tool" onClick={onOpenPasteResume}>
+                  <ClipboardPaste size={13} />
+                  <span>粘贴简历</span>
+                </button>
+              ) : null}
+              {!collabOpen && onOpenLatex ? (
+                <button type="button" className="ui-btn ui-btn--quiet ui-btn--sm assistant-composer-tool" onClick={onOpenLatex}>
+                  <FileCode2 size={13} />
+                  <span>LaTeX</span>
+                </button>
+              ) : null}
+              <span className="composer-status-hint">
+                {status === "listening" ? "正在收听语音…" : status === "loading" ? "正在结合长期记忆生成…" : statusMessage || "支持语音输入"}
+              </span>
+            </div>
             <div style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
               <button
                 type="button"

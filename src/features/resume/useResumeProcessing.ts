@@ -123,6 +123,34 @@ export function useResumeProcessing(initial?: WorkspaceSnapshot["resume"]) {
     if (!originalResumePreview.name) setResumeSource("手动填写");
   };
 
+  const replaceResumeText = (rawText: string, options: { sourceLabel?: string } = {}) => {
+    pipelineRunRef.current += 1;
+    setResumeText(rawText);
+    setOriginalResumeText(rawText);
+    setModelInsight("");
+    setDocumentStatus(rawText.trim() ? "ready" : "idle");
+    if (options.sourceLabel) {
+      setResumeSource(options.sourceLabel);
+      setOriginalResumePreview({ kind: "text", name: options.sourceLabel });
+    }
+    setUploadMessage(rawText.trim() ? "简历原文已更新。" : INITIAL_UPLOAD_MESSAGE);
+  };
+
+  const submitPastedResume = (rawText: string, context: ResumeUploadContext & { sourceLabel?: string } = {}) => {
+    const trimmed = rawText.trim();
+    if (!trimmed) return;
+    const runId = pipelineRunRef.current + 1;
+    pipelineRunRef.current = runId;
+    setResumeOcrDocument(null);
+    setOriginalResumePreview({ kind: "text", name: context.sourceLabel || "粘贴简历文本" });
+    setResumeText(trimmed);
+    setOriginalResumeText(trimmed);
+    setDocumentStatus("ready");
+    setResumeSource(context.sourceLabel || "粘贴简历原文");
+    setUploadMessage(`已载入粘贴简历，共 ${trimmed.length} 字。正在生成画像与岗位推荐。`);
+    void runModelPipeline(trimmed, context.jdText ?? "", runId);
+  };
+
   const runJobRecommendations = async (
     nextResumeText: string,
     nextResume: StructuredResume,
@@ -429,6 +457,8 @@ export function useResumeProcessing(initial?: WorkspaceSnapshot["resume"]) {
     resumeSource,
     hasResume: resumeText.trim().length > 0,
     uploadResume,
+    submitPastedResume,
+    replaceResumeText,
     generateRecommendations,
     runMatchAnalysis,
   };
