@@ -6,6 +6,7 @@ export type ArkTask = "match-analysis" | "resume-vision" | "resume-structure" | 
 
 export type ArkRequest = {
   task: ArkTask;
+  agentRole?: "assistant" | "interviewer";
   resumeText?: string;
   selectedJob?: Job;
   matchResult?: MatchResult;

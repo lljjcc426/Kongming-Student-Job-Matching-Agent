@@ -129,6 +129,7 @@ export class RemoteInterviewProvider implements InterviewModelProvider {
     const response = await callArkAgent(
       {
         task: "career-chat",
+        agentRole: "interviewer",
         userMessage: [
           "你是一名专业、克制、真实的 AI 面试官。请只输出面试官下一句话。",
           "每次只问一个问题；学生回答后优先基于回答内容追问，不要生硬跳题。",
@@ -190,6 +191,7 @@ export class RemoteInterviewProvider implements InterviewModelProvider {
     const response = await callArkAgent(
       {
         task: "career-chat",
+        agentRole: "interviewer",
         userMessage: [
           "你是模拟面试报告的叙事分析智能体。系统已完成确定性证据评分，你只负责根据证据生成总结和改进建议，不得修改或虚构任何分数。请输出严格 JSON，不要输出 Markdown。",
           "反馈必须体现当前面试类型：综合面评价岗位适配、经历证据和能力迁移；技术面评价技术理解、方案表达和工程落地；HR 面评价动机稳定性、协作沟通、压力应对和职业规划。",

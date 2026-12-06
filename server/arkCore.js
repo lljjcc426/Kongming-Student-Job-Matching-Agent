@@ -1,4 +1,5 @@
 import { runModelCompletion } from "./modelProvider.js";
+import { completeWithSkills, searchRecruitingLinks } from "./careerSkills.js";
 
 const ALLOWED_TASKS = new Set(["match-analysis", "resume-vision", "resume-structure", "job-recommendations", "jd-analysis", "interview-feedback", "career-chat"]);
 const MAX_RESUME_CHARS = 12000;
@@ -9,7 +10,6 @@ const MAX_MEMORY_MESSAGE_CHARS = 700;
 const MAX_MEMORY_FEEDBACK_CHARS = 500;
 const MAX_IMAGE_DATA_URL_CHARS = 10_000_000;
 const MAX_IMAGE_COUNT = 4;
-const SEARCH_TIMEOUT_MS = 5000;
 
 const asText = (value, maxLength) => {
   if (typeof value !== "string") return "";
@@ -323,27 +323,6 @@ const extractJsonContent = (content) => {
   return trimmed;
 };
 
-const searchRecruitingLinks = async (job) => {
-  const title = asText(job?.title, 60);
-  if (!title) return [];
-  const params = new URLSearchParams({ jobName: title, offset: "1", limit: "4" });
-  try {
-    const response = await fetch(`https://www.ncss.cn/student/jobs/jobslist/ajax/?${params}`, {
-      signal: AbortSignal.timeout(SEARCH_TIMEOUT_MS),
-    });
-    if (!response.ok) return [];
-    const payload = await response.json();
-    return (payload.data?.list ?? [])
-      .filter((item) => item.recName && item.jobName && /^[a-z0-9-]+$/i.test(item.jobId))
-      .map((item) => ({
-        company: item.recName,
-        url: `https://www.ncss.cn/student/jobs/${item.jobId}/detail.html`,
-        note: [item.jobName, item.areaCodeName].filter(Boolean).join(" · "),
-      }));
-  } catch {
-    return [];
-  }
-};
 
 const attachRecruitingLinks = async (content, task) => {
   if (task !== "job-recommendations" && task !== "jd-analysis") return content;
@@ -366,7 +345,7 @@ const attachRecruitingLinks = async (content, task) => {
   return JSON.stringify(Array.isArray(parsed) ? jobs : jobs[0]);
 };
 
-export async function runArkCompletion(body) {
+export async function runArkCompletion(body, context = {}) {
   const validationError = validateRequest(body);
   if (validationError) {
     return {
@@ -378,11 +357,14 @@ export async function runArkCompletion(body) {
     };
   }
 
-  const result = await runModelCompletion({
+  const request = {
     messages: buildMessages(body),
     vision: body.task === "resume-vision",
     maxTokens: body.task === "job-recommendations" ? Math.max(700, asCount(body.jobCount) * 420) : body.task === "jd-analysis" ? 1400 : body.task === "career-chat" ? 1600 : body.task === "resume-vision" ? (imageCountOf(body) > 1 ? 2200 : 1500) : body.task === "resume-structure" ? 2400 : 1200,
-  });
+  };
+  const result = body.task === "career-chat"
+    ? await completeWithSkills(request, { ...context, body }, runModelCompletion)
+    : await runModelCompletion(request);
   if (result.payload.ok) {
     result.payload.content = await attachRecruitingLinks(result.payload.content, body.task);
   }

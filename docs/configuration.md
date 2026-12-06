@@ -180,6 +180,10 @@ MODEL_VISION_MODEL=your_vision_model_id
 
 [安装与运行](getting-started.md) · [文档中心](README.md)
 
+## 联网搜索
+
+求职助手的联网招聘查询默认使用国家大学生就业服务平台。需要通用网页搜索时，可在服务端设置 `WEB_SEARCH_BASE_URL` 指向启用了 JSON 搜索格式的 SearXNG 实例。岗位库检索沿用岗位知识库配置。
+
 ## 模拟面试语音
 
 在服务端环境文件中设置 `TTS_BASE_URL`（OpenAI 兼容语音接口前缀，如含 /v1）、`TTS_MODEL`、`TTS_VOICE`。需要鉴权的供应商还需设置 `TTS_API_KEY`。模型与声音名称使用语音供应商提供的组合。支持免密的本机语音服务。文本模型密钥与语音密钥独立配置。

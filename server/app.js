@@ -3,7 +3,7 @@ import express from "express";
 import { authorizeRequest } from "./requestAuth.js";
 import { createAdminRouter } from "./adminHttp.js";
 import { monitorApiRequest } from "./operationsCore.js";
-import handleMemoryRequest from "./memoryHttp.js";
+import handleMemoryRequest, { sessionTokenFrom } from "./memoryHttp.js";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { resolveModelConnection } from "./modelProvider.js";
@@ -54,7 +54,9 @@ export function createApp({ distPath = DIST_PATH } = {}) {
     const connection = resolveModelConnection(request.body?.task === "resume-vision");
     response.locals.modelName = connection.model;
     response.locals.modelProvider = connection.provider;
-    const result = await runArkCompletion(request.body || {});
+    const result = await runArkCompletion(request.body || {}, {
+      account: request.account, sessionToken: sessionTokenFrom(request), allowLocal: allowLocalJobs, allowLocalOcr: true,
+    });
     response.locals.modelUsage = result.payload.usage;
     response.status(result.status).json(result.payload);
   });

@@ -1,4 +1,5 @@
 import { authorizeRequest } from "../server/requestAuth.js";
+import { sessionTokenFrom } from "../server/memoryHttp.js";
 import { runArkCompletion } from "../server/arkCore.js";
 
 export const config = {
@@ -18,7 +19,8 @@ const setSecurityHeaders = (response) => {
 
 export default async function handler(request, response) {
   setSecurityHeaders(response);
-  if (!authorizeRequest(request, response)) return;
+  const account = authorizeRequest(request, response);
+  if (!account) return;
 
   if (request.method !== "POST") {
     response.status(405).json({ ok: false, error: "只支持 POST 请求。" });
@@ -26,7 +28,9 @@ export default async function handler(request, response) {
   }
 
   try {
-    const result = await runArkCompletion(request.body || {});
+    const result = await runArkCompletion(request.body || {}, {
+      account, sessionToken: sessionTokenFrom(request), allowLocal: false, allowLocalOcr: false,
+    });
     response.status(result.status).json(result.payload);
   } catch {
     response.status(500).json({
