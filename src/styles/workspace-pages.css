@@ -920,7 +920,7 @@
 }
 
 .interview-telemetry-bar {
-  padding: 8px 24px;
+  padding: 10px 24px;
   background: var(--lg-glass-subtle);
   border-bottom: 1px solid var(--lg-rim);
   flex-shrink: 0;

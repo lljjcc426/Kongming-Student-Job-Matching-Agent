@@ -1,6 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
-import { ArrowUp, Database, Mic, ThumbsDown, ThumbsUp, Trash2 } from "lucide-react";
+import { ArrowUp, Database, Mic, ThumbsDown, ThumbsUp, Trash2, Volume2, VolumeX } from "lucide-react";
 import ModelInsightMarkdown from "./model/ModelInsightMarkdown";
+import KCharacter from "./companion/KCharacter";
+import { deriveAssistantCompanionState } from "../features/companion/companionState";
 import type {
   AgentFeedback,
   AgentFeedbackRating,
@@ -23,6 +25,9 @@ type AssistantChatPanelProps = {
   input: string;
   status: AssistantChatStatus;
   statusMessage: string;
+  speaking?: boolean;
+  voiceOutputEnabled?: boolean;
+  onToggleVoiceOutput?: () => void;
   bodyRef: RefObject<HTMLDivElement | null>;
   memoryStatus: AgentMemoryStatus;
   memoryCount: number;
@@ -47,6 +52,9 @@ export default function AssistantChatPanel({
   input,
   status,
   statusMessage,
+  speaking = false,
+  voiceOutputEnabled = false,
+  onToggleVoiceOutput,
   bodyRef,
   memoryStatus,
   memoryCount,
@@ -64,6 +72,32 @@ export default function AssistantChatPanel({
   const [feedbackDraft, setFeedbackDraft] = useState("");
   const [feedbackSavingFor, setFeedbackSavingFor] = useState<string | null>(null);
   const [feedbackErrorFor, setFeedbackErrorFor] = useState<string | null>(null);
+  const [justCompleted, setJustCompleted] = useState(false);
+  const [greetingTick, setGreetingTick] = useState(0);
+  const prevBusyRef = useRef(false);
+
+  const busyNow = status === "loading" || speaking;
+  useEffect(() => {
+    const wasBusy = prevBusyRef.current;
+    prevBusyRef.current = busyNow;
+    if (wasBusy && !busyNow && status === "ready") {
+      setJustCompleted(true);
+      const t = window.setTimeout(() => setJustCompleted(false), 2200);
+      return () => window.clearTimeout(t);
+    }
+    return undefined;
+  }, [busyNow, status]);
+
+  useEffect(() => {
+    if (messages.length === 0) setGreetingTick((n) => n + 1);
+  }, [messages.length === 0]);
+
+  const companion = deriveAssistantCompanionState({
+    chatStatus: status,
+    speaking,
+    justCompleted,
+    statusMessage,
+  });
 
   const submitFeedback = async (messageId: string, rating: AgentFeedbackRating, correction = "") => {
     setFeedbackSavingFor(messageId);
@@ -101,8 +135,8 @@ export default function AssistantChatPanel({
 
   return (
     <section className="assistant-chat-panel" aria-label="AI 求职助手对话面板">
-      {memoryStatus !== "temporary" ? (
-        <WorkbenchHeaderActions>
+      <WorkbenchHeaderActions>
+        {memoryStatus !== "temporary" ? (
           <div
             className={`assistant-memory-state ${memoryStatus}`}
             title={memoryUpdatedAt ? `最近更新：${new Date(memoryUpdatedAt).toLocaleString("zh-CN")}` : "长期记忆就绪"}
@@ -118,6 +152,19 @@ export default function AssistantChatPanel({
                     : <><span className="assistant-memory-prefix">长期</span>记忆已启用</>}
             </StatusBadge>
           </div>
+        ) : null}
+        {onToggleVoiceOutput ? (
+          <button
+            type="button"
+            className={`ui-btn ${voiceOutputEnabled || speaking ? "ui-btn--secondary" : "ui-btn--quiet"} ui-icon-btn`}
+            aria-label={speaking ? "停止语音播报" : voiceOutputEnabled ? "关闭自动语音播报" : "开启自动语音播报"}
+            title={speaking ? "正在语音播报，点击停止" : voiceOutputEnabled ? "自动语音播报已开启" : "开启自动语音播报"}
+            onClick={onToggleVoiceOutput}
+          >
+            {voiceOutputEnabled || speaking ? <Volume2 size={14} /> : <VolumeX size={14} />}
+          </button>
+        ) : null}
+        {memoryStatus !== "temporary" ? (
           <button
             type="button"
             className="ui-btn ui-btn--quiet ui-icon-btn assistant-memory-clear"
@@ -128,17 +175,48 @@ export default function AssistantChatPanel({
           >
             <Trash2 size={14} />
           </button>
-        </WorkbenchHeaderActions>
+        ) : null}
+      </WorkbenchHeaderActions>
+
+      {messages.length > 0 ? (
+        <div className="assistant-companion-strip" data-phase={companion.phase}>
+          <div className="assistant-companion-strip-inner">
+            <div className="k-companion-pill" data-phase={companion.phase}>
+              <KCharacter phase={companion.phase} activeAudio={companion.activeAudio} size="sm" />
+              <div className="k-companion-copy">
+                <span className="k-companion-title">孔明助手</span>
+                <span className="k-companion-status" role="status">{companion.label}</span>
+              </div>
+            </div>
+            <span className="assistant-companion-meta">
+              {voiceOutputEnabled ? "已开启语音自动播报" : `共 ${messages.length} 条会话记录`}
+            </span>
+          </div>
+        </div>
       ) : null}
 
       <div className="assistant-chat-body" ref={bodyRef} aria-live="polite">
         {messages.length === 0 ? (
-          <StarterActionsBar
-            greeting="有什么求职问题需要直接探讨？"
-            subtitle="已结合你的简历解析、面试记忆与岗位知识库，直接给出点对点分析与修改方案。"
-            actions={QUICK_QUESTIONS}
-            onSelect={onQuickQuestion}
-          />
+          <div className="ah-empty-companion-stage">
+            <div className="k-companion-pill k-companion-pill--hero" data-phase={companion.phase}>
+              <KCharacter
+                phase={companion.phase}
+                activeAudio={companion.activeAudio}
+                greeting={greetingTick}
+                size="md"
+              />
+              <div className="k-companion-copy">
+                <span className="k-companion-title">孔明助手 · K 伴侣</span>
+                <span className="k-companion-status" role="status">{companion.label}</span>
+              </div>
+            </div>
+            <StarterActionsBar
+              greeting="有什么求职问题需要直接探讨？"
+              subtitle="已结合你的简历解析、面试记忆与岗位知识库，直接给出点对点分析与修改方案。"
+              actions={QUICK_QUESTIONS}
+              onSelect={onQuickQuestion}
+            />
+          </div>
         ) : (
           <div className="transcript-inner">
             {messages.map((message) => {
@@ -149,7 +227,6 @@ export default function AssistantChatPanel({
                   {message.role === "assistant" ? (
                     <div className="assistant-bot-prose">
                       <div className="assistant-bot-head">
-                        <span className="assistant-bot-avatar" aria-hidden="true">K</span>
                         <span>孔明助手</span>
                       </div>
                       <ModelInsightMarkdown className="assistant-markdown-message" content={message.content} />

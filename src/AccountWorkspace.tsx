@@ -190,6 +190,9 @@ function Workspace({
     setInput: setChatInput,
     status: chatStatus,
     statusMessage: chatMessage,
+    speaking: chatSpeaking,
+    voiceOutputEnabled: chatVoiceOutputEnabled,
+    toggleVoiceOutput: handleToggleChatVoiceOutput,
     bodyRef: chatBodyRef,
     memoryStatus,
     memoryCount,
@@ -343,6 +346,9 @@ function Workspace({
                 input={chatInput}
                 status={chatStatus}
                 statusMessage={chatStatus === "loading" ? "正在生成回复" : chatStatus === "listening" ? "正在收听" : chatMessage}
+                speaking={chatSpeaking}
+                voiceOutputEnabled={chatVoiceOutputEnabled}
+                onToggleVoiceOutput={handleToggleChatVoiceOutput}
                 bodyRef={chatBodyRef}
                 memoryStatus={memoryStatus}
                 memoryCount={memoryCount}

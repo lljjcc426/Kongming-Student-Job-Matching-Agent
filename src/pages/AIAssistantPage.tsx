@@ -11,6 +11,9 @@ type AIAssistantPageProps = {
   input: string;
   status: AssistantChatStatus;
   statusMessage: string;
+  speaking?: boolean;
+  voiceOutputEnabled?: boolean;
+  onToggleVoiceOutput?: () => void;
   bodyRef: RefObject<HTMLDivElement | null>;
   memoryStatus: AgentMemoryStatus;
   memoryCount: number;
@@ -28,6 +31,9 @@ export default function AIAssistantPage({
   input,
   status,
   statusMessage,
+  speaking,
+  voiceOutputEnabled,
+  onToggleVoiceOutput,
   bodyRef,
   memoryStatus,
   memoryCount,
@@ -46,6 +52,9 @@ export default function AIAssistantPage({
         input={input}
         status={status}
         statusMessage={statusMessage}
+        speaking={speaking}
+        voiceOutputEnabled={voiceOutputEnabled}
+        onToggleVoiceOutput={onToggleVoiceOutput}
         bodyRef={bodyRef}
         memoryStatus={memoryStatus}
         memoryCount={memoryCount}

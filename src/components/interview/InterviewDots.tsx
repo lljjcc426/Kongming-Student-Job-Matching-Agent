@@ -10,7 +10,17 @@ const motion = {
 };
 
 /** Compact horizontal harmonic dot waveform indicator replacing the tall 3D sphere. */
-export default function InterviewDots({ state, answer, label }: { state: AvatarSpeechState; answer: string; label: string }) {
+export default function InterviewDots({
+  state,
+  answer,
+  label,
+  hideLabel = false,
+}: {
+  state: AvatarSpeechState;
+  answer: string;
+  label: string;
+  hideLabel?: boolean;
+}) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const target = useRef(state);
   const lastInput = useRef(-Infinity);
@@ -78,7 +88,7 @@ export default function InterviewDots({ state, answer, label }: { state: AvatarS
   return (
     <div className="interview-dots">
       <canvas ref={canvas} width={112} height={36} aria-hidden="true" />
-      <span role="status">{label}</span>
+      {!hideLabel ? <span role="status">{label}</span> : null}
     </div>
   );
 }

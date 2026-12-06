@@ -39,6 +39,8 @@ import InterviewHistory from "../components/interview/InterviewHistory";
 import InterviewDots from "../components/interview/InterviewDots";
 import InterviewAssessmentReport from "../components/interview/InterviewAssessmentReport";
 import InterviewExitDialog from "../components/interview/InterviewExitDialog";
+import KCharacter from "../components/companion/KCharacter";
+import { deriveInterviewCompanionState } from "../features/companion/companionState";
 import { WorkbenchHeaderActions } from "../components/layout/WorkbenchShell";
 import { SegmentedControl } from "../components/lumina/GlassPrimitives";
 
@@ -123,6 +125,23 @@ export default function InterviewPage({
   const [interviewMemoryStatus, setInterviewMemoryStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [finishDialogOpen, setFinishDialogOpen] = useState(false);
   const [reportPinned, setReportPinned] = useState(false);
+  const [justFinished, setJustFinished] = useState(false);
+  const [greetingTick, setGreetingTick] = useState(1);
+  const prevStatusRef = useRef<InterviewStatus>(status);
+
+  useEffect(() => {
+    const prev = prevStatusRef.current;
+    prevStatusRef.current = status;
+    if (status === "finished" && prev !== "finished" && prev !== "idle") {
+      setJustFinished(true);
+      const t = window.setTimeout(() => setJustFinished(false), 2200);
+      return () => window.clearTimeout(t);
+    }
+    if (status === "idle" && messages.length === 0 && prev !== "idle") {
+      setGreetingTick((n) => n + 1);
+    }
+    return undefined;
+  }, [status, messages.length]);
 
   const chatRef = useRef<HTMLDivElement | null>(null);
   const sttRef = useRef<BrowserSpeechRecognitionAdapter | null>(null);
@@ -140,6 +159,7 @@ export default function InterviewPage({
   const resumeSummary = profile.resumeText || resumeText || profile.experiences.map((item) => item.evidence).join("；");
   const currentRound = turns.length + (status === "idle" || status === "finished" ? 0 : 1);
   const avatarState = avatarStateOf(status);
+  const companion = deriveInterviewCompanionState({ status, speechStatus, justFinished });
 
   const sessionEvaluation = useMemo(() => evaluateInterviewSession({
     job,
@@ -474,7 +494,21 @@ export default function InterviewPage({
             <article><span>已用时间</span><strong className="tabular">{formatSeconds(elapsedSeconds)} / {sessionEvaluation.policy.targetMinutes}:00</strong></article>
           </div>
 
-          <InterviewDots state={avatarState} label={statusLabel[status]} answer={answer} />
+          <div className="interview-companion-group">
+            <div className="k-companion-pill" data-phase={companion.phase}>
+              <KCharacter
+                phase={companion.phase}
+                activeAudio={companion.activeAudio}
+                greeting={messages.length === 0 ? greetingTick : undefined}
+                size="sm"
+              />
+              <div className="k-companion-copy">
+                <span className="k-companion-title">AI 面试官</span>
+                <span className="k-companion-status" role="status">{companion.label}</span>
+              </div>
+              <InterviewDots state={avatarState} label={statusLabel[status]} answer={answer} hideLabel />
+            </div>
+          </div>
         </div>
       </div>
 

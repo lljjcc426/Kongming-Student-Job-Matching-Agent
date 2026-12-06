@@ -5,6 +5,7 @@ import { callArkAgent } from "../../arkClient";
 import type { Job } from "../../data";
 import type { MatchResult } from "../../matchEngine";
 import type { StructuredResume } from "../../modelParsers";
+import { ServerSpeechAdapter } from "../../tts/serverSpeechAdapter";
 import {
   buildAgentMemoryPrompt,
   clearAgentMemory,
@@ -42,6 +43,7 @@ type BrowserSpeechRecognition = {
   onerror: ((event: SpeechRecognitionErrorEventLike) => void) | null;
   onend: (() => void) | null;
   start: () => void;
+  stop?: () => void;
 };
 
 type SpeechRecognitionConstructor = new () => BrowserSpeechRecognition;
@@ -75,10 +77,28 @@ export function useCareerChat({
   const [input, setInput] = useState("");
   const [status, setStatus] = useState<ChatStatus>("idle");
   const [statusMessage, setStatusMessage] = useState("");
+  const [voiceOutputEnabled, setVoiceOutputEnabled] = useState(false);
+  const [speaking, setSpeaking] = useState(false);
   const [memory, setMemory] = useState<AgentMemory>(createEmptyAgentMemory);
   const [memoryStatus, setMemoryStatus] = useState<AgentMemoryStatus>("loading");
   const bodyRef = useRef<HTMLDivElement | null>(null);
   const memoryRef = useRef(memory);
+  const ttsRef = useRef(new ServerSpeechAdapter());
+  const voiceOutputRef = useRef(voiceOutputEnabled);
+  const recognitionRef = useRef<BrowserSpeechRecognition | null>(null);
+
+  useEffect(() => {
+    voiceOutputRef.current = voiceOutputEnabled;
+    if (!voiceOutputEnabled) {
+      ttsRef.current.stop();
+      setSpeaking(false);
+    }
+  }, [voiceOutputEnabled]);
+
+  useEffect(() => () => {
+    ttsRef.current.stop();
+    recognitionRef.current?.stop?.();
+  }, []);
 
   useEffect(() => {
     memoryRef.current = memory;
@@ -125,6 +145,10 @@ export function useCareerChat({
   }, [messages, status]);
 
   const startVoiceInput = () => {
+    if (status === "listening" && recognitionRef.current) {
+      recognitionRef.current.stop?.();
+      return;
+    }
     const Recognition = getSpeechRecognition();
     if (!Recognition) {
       setStatus("error");
@@ -132,7 +156,10 @@ export function useCareerChat({
       return;
     }
 
+    ttsRef.current.stop();
+    setSpeaking(false);
     const recognition = new Recognition();
+    recognitionRef.current = recognition;
     let transcript = "";
     let committed = false;
     recognition.lang = "zh-CN";
@@ -184,6 +211,8 @@ export function useCareerChat({
     };
     setMessages(history);
     setInput("");
+    ttsRef.current.stop();
+    setSpeaking(false);
     setStatus("loading");
     setStatusMessage("正在生成回复");
     const storedMemory = await saveAgentMemory(userId, [nextUserMessage], memoryContext).catch(() => {
@@ -225,6 +254,14 @@ export function useCareerChat({
         .catch(() => setMemoryStatus("error"));
       setStatus("ready");
       setStatusMessage("已回复");
+      if (voiceOutputRef.current) {
+        setSpeaking(true);
+        setStatusMessage("正在语音播报");
+        void ttsRef.current.speak(response.content).finally(() => {
+          setSpeaking(false);
+          setStatusMessage("已回复");
+        });
+      }
       return;
     }
 
@@ -239,6 +276,8 @@ export function useCareerChat({
       memoryRef.current = clearedMemory;
       setMemory(clearedMemory);
       setMessages([]);
+      ttsRef.current.stop();
+      setSpeaking(false);
       setMemoryStatus("ready");
       setStatusMessage("长期记忆已清除");
       return true;
@@ -268,12 +307,25 @@ export function useCareerChat({
     }
   };
 
+  const toggleVoiceOutput = () => {
+    if (speaking) {
+      ttsRef.current.stop();
+      setSpeaking(false);
+      setStatusMessage("已停止播报");
+      return;
+    }
+    setVoiceOutputEnabled((v) => !v);
+  };
+
   return {
     messages,
     input,
     setInput,
     status,
     statusMessage,
+    speaking,
+    voiceOutputEnabled,
+    toggleVoiceOutput,
     bodyRef,
     memoryStatus: isGuestId(userId) ? "temporary" as const : memoryStatus,
     memoryCount: memory.messages.length,
