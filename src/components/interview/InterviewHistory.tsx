@@ -62,9 +62,6 @@ export default function InterviewHistory({ userId }: { userId: string }) {
                   </button>
                 </header>
                 <div className="session-panel-body">
-                  <p className="studio-muted-hint">
-                    每次面试结束后自动同步至长期记忆，联动 AI 助手与成长规划提供针对性建议。
-                  </p>
                   {status ? <p role="status" className="studio-muted-hint">{status}</p> : null}
                   <div className="interview-history-list">
                     {records.map((record, index) => {

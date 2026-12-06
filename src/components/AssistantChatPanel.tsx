@@ -82,6 +82,7 @@ export default function AssistantChatPanel({
   onOpenLatex,
 }: AssistantChatPanelProps) {
   const bottomAnchorRef = useRef<HTMLDivElement | null>(null);
+  const uploadInputRef = useRef<HTMLInputElement | null>(null);
   const [feedbackDraftFor, setFeedbackDraftFor] = useState<string | null>(null);
   const [feedbackDraft, setFeedbackDraft] = useState("");
   const [feedbackSavingFor, setFeedbackSavingFor] = useState<string | null>(null);
@@ -215,12 +216,11 @@ export default function AssistantChatPanel({
               <KCharacter phase={companion.phase} activeAudio={companion.activeAudio} size="sm" />
               <div className="k-companion-copy">
                 <span className="k-companion-title">孔明助手</span>
-                <span className="k-companion-status" role="status">{companion.label}</span>
+                {companion.phase !== "idle" && companion.phase !== "completed" ? (
+                  <span className="k-companion-status" role="status">{companion.label}</span>
+                ) : null}
               </div>
             </div>
-            <span className="assistant-companion-meta">
-              {voiceOutputEnabled ? "已开启语音自动播报" : `共 ${messages.length} 条会话记录`}
-            </span>
           </div>
         </div>
       ) : null}
@@ -228,56 +228,36 @@ export default function AssistantChatPanel({
       <div className="assistant-chat-body" ref={bodyRef} aria-live="polite">
         {messages.length === 0 ? (
           <div className="ah-empty-companion-stage">
-            <div className="k-companion-pill k-companion-pill--hero" data-phase={companion.phase}>
+            <div className="k-companion-hero-solo" data-phase={companion.phase}>
               <KCharacter
                 phase={companion.phase}
                 activeAudio={companion.activeAudio}
                 greeting={greetingTick}
                 size="md"
               />
-              <div className="k-companion-copy">
-                <span className="k-companion-title">孔明助手 · K 伴侣</span>
+              {companion.phase !== "idle" && companion.phase !== "completed" ? (
                 <span className="k-companion-status" role="status">{companion.label}</span>
-              </div>
+              ) : null}
             </div>
             <StarterActionsBar
-              greeting="有什么求职问题需要直接探讨？"
-              subtitle="直接提问、粘贴简历或上传文档，实证与表达双审阅官将并肩标注原文，也可随时切换 LaTeX 精排。"
-              actions={QUICK_QUESTIONS}
-              onSelect={onQuickQuestion}
+              greeting="有什么求职问题？"
+              items={
+                collabOpen
+                  ? QUICK_QUESTIONS.map((q) => ({ label: q, onSelect: () => onQuickQuestion(q) }))
+                  : [
+                      ...(onUploadResume
+                        ? [{ label: "上传简历", icon: <Upload size={14} />, onSelect: () => uploadInputRef.current?.click() }]
+                        : []),
+                      ...(onOpenPasteResume
+                        ? [{ label: "粘贴简历", icon: <ClipboardPaste size={14} />, onSelect: onOpenPasteResume }]
+                        : []),
+                      { label: "推荐适合我的岗位", onSelect: () => onQuickQuestion("推荐适合我的岗位") },
+                      ...(onOpenLatex
+                        ? [{ label: "LaTeX 编译", icon: <FileCode2 size={14} />, onSelect: onOpenLatex }]
+                        : []),
+                    ]
+              }
             />
-            {!collabOpen && (onUploadResume || onOpenPasteResume || onOpenLatex) ? (
-              <div className="assistant-hero-collab-actions">
-                {onUploadResume ? (
-                  <label className="ui-btn ui-btn--secondary ui-btn--sm assistant-resume-upload-control" style={{ cursor: "pointer" }}>
-                    <Upload size={13} />
-                    <span>上传简历分析</span>
-                    <input
-                      type="file"
-                      accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document,.txt,.md,.text,.pdf,application/pdf,image/*"
-                      hidden
-                      onChange={(e) => {
-                        const file = e.target.files?.[0];
-                        if (file) void onUploadResume(file);
-                        e.currentTarget.value = "";
-                      }}
-                    />
-                  </label>
-                ) : null}
-                {onOpenPasteResume ? (
-                  <button type="button" className="ui-btn ui-btn--secondary ui-btn--sm" onClick={onOpenPasteResume}>
-                    <ClipboardPaste size={13} />
-                    <span>粘贴简历分析</span>
-                  </button>
-                ) : null}
-                {onOpenLatex ? (
-                  <button type="button" className="ui-btn ui-btn--secondary ui-btn--sm" onClick={onOpenLatex}>
-                    <FileCode2 size={13} />
-                    <span>LaTeX 编辑编译</span>
-                  </button>
-                ) : null}
-              </div>
-            ) : null}
           </div>
         ) : (
           <div className="transcript-inner">
@@ -325,13 +305,13 @@ export default function AssistantChatPanel({
                       {draftOpen ? (
                         <div className="assistant-feedback-form">
                           <label htmlFor={`feedback-${message.id}`} style={{ fontSize: 12, fontWeight: 600 }}>
-                            告诉我哪里需要调整（可选）
+                            调整说明（可选）
                           </label>
                           <input
                             id={`feedback-${message.id}`}
                             value={feedbackDraft}
                             maxLength={1000}
-                            placeholder="例如：我只考虑北京岗位，不接受销售方向。"
+                            placeholder="城市、岗位方向等偏好"
                             onChange={(e) => setFeedbackDraft(e.target.value)}
                           />
                           <div style={{ display: "flex", gap: 6, justifyContent: "flex-end" }}>
@@ -406,41 +386,40 @@ export default function AssistantChatPanel({
               }
             }}
             aria-label="AI 助手输入"
-            placeholder="输入求职问题，Enter 发送 / Shift+Enter 换行"
+            placeholder="输入求职问题"
           />
           <div className="composer-footer">
             <div className="composer-footer-left">
-              {!collabOpen && onUploadResume ? (
-                <label className="ui-btn ui-btn--quiet ui-btn--sm assistant-composer-tool" style={{ cursor: "pointer" }}>
-                  <Upload size={13} />
-                  <span>上传简历</span>
+              {onUploadResume ? (
+                <>
                   <input
+                    ref={uploadInputRef}
                     type="file"
                     accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document,.txt,.md,.text,.pdf,application/pdf,image/*"
                     hidden
+                    aria-label="选择简历文件"
                     onChange={(e) => {
                       const file = e.target.files?.[0];
                       if (file) void onUploadResume(file);
                       e.currentTarget.value = "";
                     }}
                   />
-                </label>
+                  <button
+                    type="button"
+                    className="ui-btn ui-btn--quiet ui-icon-btn assistant-attach-btn"
+                    aria-label="上传简历文件"
+                    title="上传简历"
+                    onClick={() => uploadInputRef.current?.click()}
+                  >
+                    <Upload size={15} />
+                  </button>
+                </>
               ) : null}
-              {!collabOpen && onOpenPasteResume ? (
-                <button type="button" className="ui-btn ui-btn--quiet ui-btn--sm assistant-composer-tool" onClick={onOpenPasteResume}>
-                  <ClipboardPaste size={13} />
-                  <span>粘贴简历</span>
-                </button>
+              {status === "listening" || status === "loading" ? (
+                <span className="composer-status-hint">
+                  {status === "listening" ? "正在收听语音…" : "正在生成回复…"}
+                </span>
               ) : null}
-              {!collabOpen && onOpenLatex ? (
-                <button type="button" className="ui-btn ui-btn--quiet ui-btn--sm assistant-composer-tool" onClick={onOpenLatex}>
-                  <FileCode2 size={13} />
-                  <span>LaTeX</span>
-                </button>
-              ) : null}
-              <span className="composer-status-hint">
-                {status === "listening" ? "正在收听语音…" : status === "loading" ? "正在结合长期记忆生成…" : statusMessage || "支持语音输入"}
-              </span>
             </div>
             <div style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
               <button

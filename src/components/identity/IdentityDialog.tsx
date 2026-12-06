@@ -195,11 +195,9 @@ export default function IdentityDialog({
           {!required ? (
             <div className="identity-panel-head">
               <div className="identity-dialog-icon"><LogIn size={22} /></div>
-              <span className="identity-eyebrow">KONGMING ACCOUNT</span>
             </div>
           ) : null}
           <h2 id="identity-title" className={required ? "auth-heading" : undefined}>登录孔明职配</h2>
-          {!required ? <p className="identity-subtitle">欢迎回来，继续你的求职准备。</p> : null}
 
           <label className="identity-field">
             <span>昵称</span>
@@ -273,7 +271,6 @@ export default function IdentityDialog({
           {!required ? (
             <div className="identity-panel-head">
               <div className="identity-dialog-icon"><UserPlus size={22} /></div>
-              <span className="identity-eyebrow">创建正式账号</span>
             </div>
           ) : null}
           <h2 id="identity-title" className={required ? "auth-heading" : undefined}>创建你的求职账号</h2>
@@ -363,9 +360,8 @@ export default function IdentityDialog({
           }}
         >
           <div className="identity-dialog-icon"><KeyRound size={22} /></div>
-          <span className="identity-eyebrow">安全找回</span>
           <h2 id="identity-title">重置登录密码</h2>
-          <p className="identity-subtitle">输入注册时保存的 6 位恢复码；重置后其他设备旧会话自动失效。</p>
+          <p className="identity-subtitle">需提供昵称与注册时的 6 位恢复码</p>
           <label className="identity-field">
             <span>昵称</span>
             <span className="ui-input-shell">
@@ -401,9 +397,8 @@ export default function IdentityDialog({
       {mode === "recovery" ? (
         <div className="auth-panel">
           <div className="identity-dialog-icon is-success"><Check size={22} /></div>
-          <span className="identity-eyebrow">账号创建成功</span>
           <h2 id="identity-title">请保存恢复信息</h2>
-          <p className="identity-subtitle">恢复码只显示这一次；忘记密码时需同时输入昵称和恢复码。</p>
+          <p className="identity-subtitle">恢复码仅显示一次，请妥善保存</p>
           <div className="identity-recovery-card">
             <span>{identity.nickname}</span>
             <strong className="tabular">{issuedCode}</strong>
@@ -421,9 +416,7 @@ export default function IdentityDialog({
       {mode === "account" ? (
         <div className="auth-panel">
           <div className="identity-dialog-icon"><UserRound size={22} /></div>
-          <span className="identity-eyebrow">当前登录账号</span>
           <h2 id="identity-title">{identity.nickname}</h2>
-          <p className="identity-subtitle">对话、简历分析、面试记录和成长计划均随账号保存。</p>
           <div className="identity-account-status">
             <ShieldCheck size={16} />
             <span>

@@ -64,7 +64,7 @@ export function useResumeReview(currentResumeText: string) {
   useEffect(() => {
     if (!reviewedText) return;
     if (currentResumeText !== reviewedText) {
-      clearReviewState(currentResumeText.trim() ? "原文已更新，已清除过期批注，可点击重新审阅。" : "");
+      clearReviewState(currentResumeText.trim() ? "原文已变更，过期批注已清除" : "");
     }
   }, [currentResumeText, reviewedText, clearReviewState]);
 

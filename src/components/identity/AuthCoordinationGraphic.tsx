@@ -11,8 +11,7 @@ export default function AuthCoordinationGraphic() {
 
   return (
     <div className={`auth-coordination-stage ${paused ? "is-paused" : ""}`}>
-      <div className="auth-coordination-head">
-        <span>KONGMING COORDINATION · MULTI-AGENT FLOW</span>
+      <div className="auth-coordination-head" style={{ justifyContent: "flex-end" }}>
         <button
           type="button"
           className="ui-btn ui-btn--quiet ui-btn--sm"

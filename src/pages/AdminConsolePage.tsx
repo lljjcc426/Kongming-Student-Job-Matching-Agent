@@ -44,10 +44,10 @@ import {
 type View = "overview" | "requests" | "users" | "audit";
 
 const VIEWS = [
-  { id: "overview" as const, label: "运行概览", icon: LayoutDashboard, description: "运行趋势与诊断" },
-  { id: "requests" as const, label: "调用记录", icon: Activity, description: "接口状态与用量" },
-  { id: "users" as const, label: "用户管理", icon: Users, description: "账号与会话状态" },
-  { id: "audit" as const, label: "操作审计", icon: FileClock, description: "管理操作记录" },
+  { id: "overview" as const, label: "运行概览", icon: LayoutDashboard },
+  { id: "requests" as const, label: "调用记录", icon: Activity },
+  { id: "users" as const, label: "用户管理", icon: Users },
+  { id: "audit" as const, label: "操作审计", icon: FileClock },
 ];
 
 const num = (value: number | null) => (value || 0).toLocaleString("zh-CN");
@@ -256,7 +256,6 @@ export default function AdminConsolePage({
       header={{
         rootLabel: "服务控制台",
         title: current.label,
-        subtitle: current.description,
         actions: (
           <>
             <StatusBadge tone="success" dot>运行中</StatusBadge>
@@ -310,7 +309,6 @@ export default function AdminConsolePage({
                       <Activity size={15} />
                       <span>请求趋势</span>
                     </h2>
-                    <small style={{ display: "block", color: "var(--ink-tertiary)" }}>按{range === "7d" ? "天" : "小时"}统计应用接口请求</small>
                   </div>
                   <div className="console-chart-meta">
                     <span className="console-legend-item"><i style={{ background: "#007aff" }} /> 请求量</span>
@@ -356,7 +354,6 @@ export default function AdminConsolePage({
                 <section className="lg-glass console-card">
                   <div className="glass-card-head">
                     <strong><Server size={15} /> 服务状态</strong>
-                    <small>实时配置诊断</small>
                   </div>
                   <div className="console-service-list">
                     {overview.services.map((s) => (
@@ -376,7 +373,6 @@ export default function AdminConsolePage({
                 <section className="lg-glass console-card">
                   <div className="glass-card-head">
                     <strong><Database size={15} /> 资源与业务统计</strong>
-                    <small>活跃账号与存储指标</small>
                   </div>
                   <div className="console-count-grid">
                     <div><strong className="tabular">{num(overview.accounts.registered)}</strong><span>正式账号</span></div>
@@ -487,7 +483,6 @@ export default function AdminConsolePage({
               <div className="ui-table-toolbar">
                 <div>
                   <h2 style={{ margin: 0, fontSize: 15 }}>接口调用记录</h2>
-                  <small style={{ display: "block", color: "var(--ink-tertiary)" }}>仅记录元信息与 Token 用量，不含简历与对话正文</small>
                 </div>
                 <label className="console-checkbox">
                   <input type="checkbox" checked={failed} onChange={(e) => { setFailed(e.target.checked); setPage(1); }} />

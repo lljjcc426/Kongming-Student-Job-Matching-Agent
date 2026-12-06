@@ -233,17 +233,24 @@ async function main() {
     await page.goto(base, { waitUntil: "networkidle" });
     await page.waitForURL("**/app");
 
-    // 1. 默认首页即 K 小人个人助手对话
+    // 1. 默认首页即 K 小人极简个人助手对话（仅一套操作入口，无待机标签与重复工具条）
     await page.locator(".ai-assistant-page .k-character").waitFor();
     const defaultHeading = await page.locator("h1").first().innerText();
     assert.equal(defaultHeading.includes("AI 助手"), true);
+    assert.equal(await page.locator(".ai-assistant-page").getByText("随时待命").count(), 0);
+    assert.equal(await page.locator(".assistant-hero-collab-actions").count(), 0);
+    assert.equal(await page.locator(".assistant-composer-tool").count(), 0);
+    assert.equal(await page.locator(".assistant-quick-row button").count(), 4);
+    assert.equal(await page.locator(".assistant-attach-btn").count(), 1);
+    assert.equal(await page.locator(".ai-assistant-page").getByText("支持语音输入").count(), 0);
+    await page.screenshot({ path: path.join(artifactDir, "desktop-home.png") });
 
     // 2. 直接问答
     await page.locator("textarea[aria-label='AI 助手输入']").fill("结合我的简历，优先补强哪类实证？");
     await page.getByRole("button", { name: "发送", exact: true }).click();
     await page.getByText("建议重点补齐项目指标口径").waitFor();
 
-    // 3. 在助手输入框旁直接上传支持的简历（DOCX，含 UTF-16 代理对 emoji），自动展开协作区并验证并行双发 + 局部失败恢复
+    // 3. 在助手输入框附件入口直接上传支持的简历（DOCX，含 UTF-16 代理对 emoji），自动展开协作区并验证并行双发 + 局部失败恢复
     const docxPath = path.join(directory, "workbench-resume.docx");
     await fs.writeFile(
       docxPath,
@@ -253,7 +260,7 @@ async function main() {
         "参与校园课程网站前端页面维护，熟悉 TypeScript 与 React",
       ]),
     );
-    await page.locator(".assistant-composer-tool input[type='file']").setInputFiles(docxPath);
+    await page.locator("input[aria-label='选择简历文件']").setInputFiles(docxPath);
     await page.locator(".assistant-collab-pane").waitFor();
 
     // 必须同时收到 evidence 与 expression 两次请求（不等对方结束才发第二个）
@@ -335,7 +342,7 @@ async function main() {
     await guestPage.goto(base, { waitUntil: "networkidle" });
     await guestPage.getByRole("button", { name: "访客体验", exact: true }).click();
     await guestPage.locator(".ai-assistant-page .k-character").waitFor();
-    await guestPage.getByRole("button", { name: "粘贴简历分析", exact: true }).click();
+    await guestPage.getByRole("button", { name: "粘贴简历", exact: true }).click();
     await guestPage.getByLabel("简历原文编辑框").fill("访客临时简历文本 12345");
     await guestPage.getByRole("button", { name: "仅保存原文", exact: true }).click();
     await guestPage.locator(".resume-annotated-doc").waitFor();

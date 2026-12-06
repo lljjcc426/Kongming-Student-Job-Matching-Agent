@@ -28,21 +28,17 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
             <ProductAvatar />
             <div className="auth-brand-text">
               <strong>孔明职配</strong>
-              <span>Kongming Career Workspace</span>
             </div>
           </a>
 
           <div className="auth-showcase-center">
             <div className="auth-hero-copy">
-              <h1>面向高校求职的点对点智能工作台</h1>
-              <p>从原件校对与 LaTeX 工程编译，到真实岗位 RAG 适配诊断与语音模拟面试，让每次投递都有清晰依据。</p>
+              <h1>高校求职智能工作台</h1>
             </div>
             <AuthCoordinationGraphic />
           </div>
 
-          <p style={{ margin: 0, fontSize: 12, color: "var(--lg-ink-muted)" }}>
-            面向高校毕业生与实习求职群体 · 支持访客免注册体验
-          </p>
+          <span />
         </section>
       ) : null}
 
@@ -53,7 +49,6 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
               <ProductAvatar compact />
               <div>
                 <strong>孔明职配</strong>
-                <small>学生求职智能工作台</small>
               </div>
             </div>
           ) : null}

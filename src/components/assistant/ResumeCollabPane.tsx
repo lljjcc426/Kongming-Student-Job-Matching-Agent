@@ -167,7 +167,7 @@ export default function ResumeCollabPane({
       <header className="collab-pane-head">
         <div className="collab-pane-doc-meta">
           <FileText size={14} />
-          <strong>{sourceName || "简历原文协作"}</strong>
+          <strong>{sourceName || "简历原文"}</strong>
           {resumeText.trim() ? <small className="tabular">{resumeText.length} 字</small> : null}
         </div>
 
@@ -276,9 +276,7 @@ export default function ResumeCollabPane({
                           <AlertCircle size={12} />
                           <span>失败 · 重试</span>
                         </button>
-                      ) : (
-                        <span className="reviewer-status-text is-idle">待审阅</span>
-                      )}
+                      ) : null}
                     </div>
                     {state.status === "error" && state.error ? (
                       <small className="reviewer-chip-msg is-error">{state.error}</small>
@@ -301,7 +299,7 @@ export default function ResumeCollabPane({
             {editingText || !resumeText.trim() ? (
               <div className="collab-paste-box">
                 <label className="collab-section-label" htmlFor="collab-resume-textarea">
-                  简历原文文本（修改或粘贴新内容将自动清除旧批注）
+                  简历原文
                 </label>
                 <textarea
                   id="collab-resume-textarea"
@@ -309,7 +307,7 @@ export default function ResumeCollabPane({
                   aria-label="简历原文编辑框"
                   value={draftText}
                   onChange={(e) => setDraftText(e.target.value)}
-                  placeholder="可直接粘贴你的简历正文（如教育背景、实习/项目经历、技能清单），点击「保存并双人审阅」后，实证与表达两位审阅官将并行批注高亮…"
+                  placeholder="粘贴简历正文"
                   rows={10}
                 />
                 <div className="collab-paste-actions">
@@ -341,8 +339,8 @@ export default function ResumeCollabPane({
               <>
                 <section className="collab-doc-section" aria-label="简历原文高亮">
                   <div className="collab-section-head">
-                    <span className="collab-section-label">简历原文与标注区间</span>
-                    <small>{validHighlightCount ? `已高亮 ${validHighlightCount} 处原文区间` : "等待或完成审阅后可点击高亮定位"}</small>
+                    <span className="collab-section-label">简历原文</span>
+                    {validHighlightCount ? <small>{validHighlightCount} 处高亮</small> : null}
                   </div>
                   <div ref={docContainerRef} className="resume-annotated-doc">
                     {segments.map((seg) => {
@@ -373,7 +371,7 @@ export default function ResumeCollabPane({
 
                 <section className="collab-annotations-section" aria-label="审阅批注列表">
                   <div className="collab-section-head">
-                    <span className="collab-section-label">双审阅者批注 ({annotations.length})</span>
+                    <span className="collab-section-label">批注 ({annotations.length})</span>
                     <div className="collab-filter-pills" role="tablist" aria-label="按审阅者筛选批注">
                       <button
                         type="button"
@@ -458,11 +456,7 @@ export default function ResumeCollabPane({
                       })
                     ) : (
                       <p className="studio-muted-hint" style={{ padding: "8px 0" }}>
-                        {isRunning
-                          ? "审阅正在进行，任意一位审阅者完成后将立即展示批注。"
-                          : hasReviewedCurrent
-                            ? "当前筛选下暂无批注。"
-                            : "点击「双人审阅」或上传/粘贴简历后，实证与表达两位审阅官将并行生成逐段批注。"}
+                        {isRunning ? "审阅中…" : "暂无批注"}
                       </p>
                     )}
                   </div>

@@ -49,7 +49,7 @@ export function buildDefaultTexProject(resume: StructuredResume | null): LatexPr
   const name = resume?.name?.trim() || "张明";
   const roles = resume?.targetRoles?.filter(Boolean).join(" / ") || "前端开发 / AI 应用实习生";
   const contact = (resume?.basicInfo || [])
-    .filter((line) => !/^(姓名|求职意向)\s*[:：]/.test(line))
+    .filter((line) => !/^(姓名|求职意向|意向岗位|目标岗位|期望职位|个人简介|个人总结|自我评价|简介)\s*[:：]/.test(line))
     .slice(0, 3)
     .map(escapeLatex)
     .join(" \\textbar{} ");

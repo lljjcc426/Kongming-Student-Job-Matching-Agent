@@ -124,7 +124,6 @@ export default function MatchingWorkspacePage({
             <div className="jd-lab">
               <div className="glass-card-head">
                 <strong style={{ fontSize: 13 }}>意向岗位 JD 解析</strong>
-                <StatusBadge tone="neutral">JD 解析</StatusBadge>
               </div>
               <JdPipelineStatus jdStatus={jd.status} jdStep={jd.step} jdMessage={jd.message} />
               <input
@@ -150,7 +149,7 @@ export default function MatchingWorkspacePage({
                 >
                   分析该岗位
                 </GlassButton>
-                <span>{jd.message}</span>
+                {jd.status !== "idle" && jd.message ? <span>{jd.message}</span> : null}
               </div>
             </div>
           </FoldSection>
@@ -197,7 +196,7 @@ export default function MatchingWorkspacePage({
             <div style={{ padding: 20, display: "flex", flexDirection: "column", gap: 8, alignItems: "flex-start" }}>
               <BriefcaseBusiness size={22} style={{ color: "var(--lg-accent)" }} />
               <strong style={{ fontSize: 13.5 }}>暂无推荐岗位</strong>
-              <p className="studio-muted-hint">先在简历工作台上传或填写内容生成推荐，也可以直接上方粘贴 JD 分析。</p>
+              <p className="studio-muted-hint">上传简历或分析 JD 后显示</p>
               {onBackToResume ? (
                 <GlassButton size="sm" tone="primary" onClick={onBackToResume}>返回简历工作台</GlassButton>
               ) : null}
@@ -260,7 +259,7 @@ export default function MatchingWorkspacePage({
 
                 <div className="matching-fit-block">
                   <div className="glass-card-head">
-                    <strong><Sparkles size={15} style={{ verticalAlign: "-2px" }} /> AI 点对点适配结论与简历改写建议</strong>
+                    <strong><Sparkles size={15} style={{ verticalAlign: "-2px" }} /> 适配诊断与改写建议</strong>
                     <div style={{ display: "flex", gap: 6 }}>
                       <GlassButton size="sm" icon={insight.copyStatus ? <Check size={13} /> : <Copy size={13} />} onClick={insight.onCopyDraft}>
                         {insight.copyStatus || "复制优化稿"}
@@ -309,8 +308,7 @@ export default function MatchingWorkspacePage({
             ) : (
               <div style={{ padding: "40px 0", display: "flex", flexDirection: "column", gap: 8 }}>
                 <Sparkles size={22} style={{ color: "var(--lg-accent)" }} />
-                <strong style={{ fontSize: 15 }}>等待匹配分析</strong>
-                <p className="studio-muted-hint">选择左侧任一推荐岗位，或先上传简历生成推荐列表。</p>
+                <strong style={{ fontSize: 15 }}>暂无匹配分析</strong>
               </div>
             )}
           </div>

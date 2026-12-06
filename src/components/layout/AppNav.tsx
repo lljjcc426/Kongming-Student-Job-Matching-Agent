@@ -72,7 +72,6 @@ export default function AppNav({
           <ProductAvatar compact />
           <span className="brand-meta">
             <span className="brand-name">孔明职配</span>
-            <small>学生求职智能工作台</small>
           </span>
         </button>
 

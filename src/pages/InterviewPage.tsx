@@ -488,7 +488,7 @@ export default function InterviewPage({
       <div className="interview-telemetry-bar">
         <div className="interview-telemetry-inner">
           <div className="interview-meta-grid">
-            <article><span>目标岗位</span><strong>{hasAnalysis ? job.title : "目标岗位待确认"}</strong></article>
+            <article><span>目标岗位</span><strong>{hasAnalysis ? job.title : "未选择岗位"}</strong></article>
             <article><span>胜任力方向</span><strong>{competencyModel.name.replace("胜任力模型", "")}</strong></article>
             <article><span>当前轮次</span><strong className="tabular">{Math.max(0, currentRound)} / {sessionEvaluation.policy.maximumRounds}</strong></article>
             <article><span>已用时间</span><strong className="tabular">{formatSeconds(elapsedSeconds)} / {sessionEvaluation.policy.targetMinutes}:00</strong></article>
@@ -504,7 +504,9 @@ export default function InterviewPage({
               />
               <div className="k-companion-copy">
                 <span className="k-companion-title">AI 面试官</span>
-                <span className="k-companion-status" role="status">{companion.label}</span>
+                {companion.phase !== "idle" && companion.phase !== "completed" ? (
+                  <span className="k-companion-status" role="status">{companion.label}</span>
+                ) : null}
               </div>
               <InterviewDots state={avatarState} label={statusLabel[status]} answer={answer} hideLabel />
             </div>
@@ -518,8 +520,7 @@ export default function InterviewPage({
             {messages.length === 0 ? (
               <div className="ah-empty-wrap">
                 <div>
-                  <h2 className="ah-empty-greeting">准备好开始「{interviewType}」了吗？</h2>
-                  <p className="ah-empty-sub">点击右上角「开始面试」，AI 面试官将围绕 {hasAnalysis ? job.title : "你的简历经历"} 展开追问与评估。</p>
+                  <h2 className="ah-empty-greeting">准备开始「{interviewType}」</h2>
                 </div>
               </div>
             ) : null}
@@ -571,7 +572,7 @@ export default function InterviewPage({
                       void handleSendAnswer("text");
                     }
                   }}
-                  placeholder={inputDisabled ? "点击右上角「开始面试」进入对话…" : "输入或点击下方「语音回答」开始作答…"}
+                  placeholder={inputDisabled ? "点击开始面试" : "输入或语音回答"}
                   aria-label="模拟面试回答"
                   disabled={inputDisabled}
                 />

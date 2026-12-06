@@ -16,14 +16,9 @@ export default function ScoreEvidencePanel({ result }: ScoreEvidencePanelProps) 
   return (
     <section className="score-evidence-panel" aria-labelledby="score-evidence-title" data-testid="score-evidence-panel">
       <div className="score-method-head">
-        <div>
-          <h3 id="score-evidence-title">分维度适配诊断与简历原文证据</h3>
-          <p className="studio-muted-hint">
-            直接基于简历原文与岗位要求逐项对照（当前引用 {result.scoreExplanation.usedEvidenceCount} 条简历证据）
-          </p>
-        </div>
+        <h3 id="score-evidence-title">分维度适配诊断</h3>
         <StatusBadge tone="neutral">
-          引用 {result.scoreExplanation.usedEvidenceCount} 条原文证据
+          引用 {result.scoreExplanation.usedEvidenceCount} 条原文
         </StatusBadge>
       </div>
 

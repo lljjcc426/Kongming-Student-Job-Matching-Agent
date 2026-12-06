@@ -1,4 +1,4 @@
-import { ChevronDown, Download, FileCheck2, PanelRight, ShieldCheck, TrendingUp } from "lucide-react";
+import { ChevronDown, Download, FileCheck2, PanelRight, TrendingUp } from "lucide-react";
 import type { InterviewDimensionReport, InterviewFeedbackReport } from "../../types/interview";
 import InterviewGrowthComparisonPanel from "./InterviewGrowthComparisonPanel";
 import { GlassButton, StatusBadge } from "../lumina/GlassPrimitives";
@@ -154,10 +154,6 @@ export default function InterviewAssessmentReport({
       <InterviewGrowthComparisonPanel comparison={report.growthComparison} report={report} />
 
       <footer className="assessment-report-footer">
-        <p className="studio-muted-hint">
-          <ShieldCheck size={14} style={{ verticalAlign: "-2px", marginRight: 4 }} />
-          未考察维度不计分；记录可在顶部「面试记录」中随时回看。
-        </p>
         <button type="button" className="ui-btn ui-btn--primary ui-btn--md interview-growth-action" onClick={onOpenGrowthPlan} disabled={growthPlanStatus === "saving"}>
           <TrendingUp size={15} />
           <span>{growthPlanStatus === "saving" ? "正在生成成长计划…" : "基于短板生成成长计划"}</span>

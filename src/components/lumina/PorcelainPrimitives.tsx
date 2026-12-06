@@ -102,18 +102,33 @@ export function FoldSection({
   );
 }
 
-/** Empty thread starter greeting + quick prompt action pills. */
+export type StarterActionOption = {
+  label: string;
+  icon?: ReactNode;
+  onSelect: () => void;
+};
+
+/** Empty thread starter greeting + single unified action pills. */
 export function StarterActionsBar({
   greeting,
   subtitle,
   actions,
+  items,
   onSelect,
 }: {
   greeting: string;
   subtitle?: string;
-  actions: readonly string[];
-  onSelect: (prompt: string) => void;
+  actions?: readonly string[];
+  items?: readonly StarterActionOption[];
+  onSelect?: (prompt: string) => void;
 }) {
+  const resolvedItems: StarterActionOption[] = items?.length
+    ? [...items]
+    : (actions ?? []).map((prompt) => ({
+        label: prompt,
+        onSelect: () => onSelect?.(prompt),
+      }));
+
   return (
     <div className="ah-empty-wrap">
       <div className="ah-empty-head">
@@ -121,14 +136,15 @@ export function StarterActionsBar({
         {subtitle ? <p className="ah-empty-sub">{subtitle}</p> : null}
       </div>
       <div className="ah-starter-row assistant-quick-row">
-        {actions.map((prompt) => (
+        {resolvedItems.map((item) => (
           <button
-            key={prompt}
+            key={item.label}
             type="button"
             className="ah-starter-btn"
-            onClick={() => onSelect(prompt)}
+            onClick={item.onSelect}
           >
-            {prompt}
+            {item.icon}
+            <span>{item.label}</span>
           </button>
         ))}
       </div>

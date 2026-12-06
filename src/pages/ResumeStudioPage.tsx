@@ -177,14 +177,12 @@ function OriginalComparisonView({
 
   return (
     <div className="resume-original-workspace">
-      <div className="resume-highlight-guide">
-        <ScanText size={14} />
-        <span>
-          {activeField
-            ? `正在对照「${RESUME_FIELD_LABELS[activeField]}」原文位置`
-            : "点击或聚焦任意编辑字段，可同步定位高亮原文段落。"}
-        </span>
-      </div>
+      {activeField ? (
+        <div className="resume-highlight-guide">
+          <ScanText size={14} />
+          <span>{`正在对照「${RESUME_FIELD_LABELS[activeField]}」原文位置`}</span>
+        </div>
+      ) : null}
       {original.kind === "pdf" && original.url ? (
         <Suspense fallback={<div className="resume-pdf-status">正在准备 PDF 原件画布…</div>}>
           <ResumePdfPreview url={original.url} name={original.name} activeField={activeField} resume={resume} ocrDocument={ocrDocument} />
@@ -468,8 +466,7 @@ export default function ResumeStudioPage({
                   }}
                 >
                   <Upload size={22} style={{ color: "var(--lg-accent)" }} />
-                  <strong>点击或右上角上传 DOCX / PDF / MD / 图片</strong>
-                  <span>{uploadMessage}</span>
+                  <strong>上传 DOCX / PDF / MD / 图片</strong>
                 </div>
               ) : null}
 
@@ -482,7 +479,6 @@ export default function ResumeStudioPage({
                   >
                     <div className="resume-form-field-head">
                       <label htmlFor={`resume-field-${field.key}`}>{field.label}</label>
-                      <span>每行一项</span>
                     </div>
                     <textarea
                       id={`resume-field-${field.key}`}
@@ -497,7 +493,7 @@ export default function ResumeStudioPage({
 
                 <div className="resume-form-field">
                   <div className="resume-form-field-head">
-                    <label>已识别技能标签（可直接补充或删改）</label>
+                    <label>技能标签</label>
                     <span>{currentResume.skills.length} 项</span>
                   </div>
                   <div className="resume-skill-tags-row">
@@ -633,12 +629,12 @@ export default function ResumeStudioPage({
                       <StatusBadge key={kw} tone="success" dot>{kw}</StatusBadge>
                     ))
                   ) : (
-                    <span className="studio-muted-hint">上传简历或完善技能后显示命中关键词</span>
+                    <span className="studio-muted-hint">暂无</span>
                   )}
                 </div>
 
                 <div className="studio-subhead" style={{ marginTop: 12 }}>
-                  <strong>待补强关键词（点击补入技能栏）</strong>
+                  <strong>待补强关键词</strong>
                   <span>{matchResult.missingKeywords.length} 项</span>
                 </div>
                 <div className="studio-tag-row">

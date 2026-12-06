@@ -61,7 +61,7 @@ export default function OverleafWorkbench({ userId, resume, compact = false }: O
   ));
   const [activePath, setActivePath] = useState<string>(() => entryPath);
   const [compileStatus, setCompileStatus] = useState<CompilerStatus>("idle");
-  const [compileMessage, setCompileMessage] = useState("点击「编译 PDF」或上传工程文件开始预览");
+  const [compileMessage, setCompileMessage] = useState("");
   const [serverPdfUrl, setServerPdfUrl] = useState<string | null>(null);
   const [fallbackDoc, setFallbackDoc] = useState<TexFallbackDocument | null>(
     () => parseTexFallbackDocument(expandTexInputs(entryPath, files), entryPath).doc,
@@ -133,10 +133,10 @@ export default function OverleafWorkbench({ userId, resume, compact = false }: O
     if (!result.available) {
       if (fallbackParsed.error) {
         setCompileStatus("error");
-        setCompileMessage(`语法待修复：${fallbackParsed.error}（已保留上一版预览）`);
+        setCompileMessage(`语法错误：${fallbackParsed.error}`);
       } else {
         setCompileStatus("fallback");
-        setCompileMessage("前端轻量预览（运行环境未配置 xelatex）");
+        setCompileMessage("前端预览（未配置 XeLaTeX）");
       }
       return;
     }
@@ -283,12 +283,14 @@ export default function OverleafWorkbench({ userId, resume, compact = false }: O
               ))}
             </select>
           </label>
-          <StatusBadge
-            dot
-            tone={compileStatus === "ready" ? "success" : compileStatus === "error" ? "danger" : compileStatus === "compiling" ? "info" : "neutral"}
-          >
-            {compileMessage.split("\n")[0]}
-          </StatusBadge>
+          {compileMessage ? (
+            <StatusBadge
+              dot
+              tone={compileStatus === "ready" ? "success" : compileStatus === "error" ? "danger" : compileStatus === "compiling" ? "info" : "neutral"}
+            >
+              {compileMessage.split("\n")[0]}
+            </StatusBadge>
+          ) : null}
         </div>
 
         <div className="overleaf-toolbar-group">
@@ -379,7 +381,7 @@ export default function OverleafWorkbench({ userId, resume, compact = false }: O
         <section className="overleaf-editor-col">
           <div className="overleaf-pane-head">
             <span className="overleaf-path-pill"><FileText size={13} /> {activePath}</span>
-            <small>{activeLines} 行 · UTF-8</small>
+            <small>{activeLines} 行</small>
           </div>
           {activeFile?.type === "text" ? (
             <div className="overleaf-code-shell">
@@ -407,15 +409,14 @@ export default function OverleafWorkbench({ userId, resume, compact = false }: O
           ) : (
             <div className="overleaf-binary-empty">
               {activeFile?.previewUrl ? <img src={activeFile.previewUrl} alt={activePath} /> : <ImageIcon size={28} />}
-              <p>{activePath} 为二进制/图片资源，将在 XeLaTeX 编译时随工程一同挂载。</p>
+              <p>{activePath}（随工程编译挂载）</p>
             </div>
           )}
         </section>
 
         <section className="overleaf-preview-col">
           <div className="overleaf-pane-head">
-            <strong>{serverPdfUrl && compileStatus !== "fallback" ? "XeLaTeX PDF 成品预览" : "轻量 A4 排版预览"}</strong>
-            <small>{serverPdfUrl ? "真实引擎渲染" : "客户端结构预览"}</small>
+            <strong>{serverPdfUrl && compileStatus !== "fallback" ? "PDF 预览" : "排版预览"}</strong>
           </div>
 
           {compileStatus === "error" ? (
@@ -456,7 +457,7 @@ export default function OverleafWorkbench({ userId, resume, compact = false }: O
                     ))}
                   </>
                 ) : (
-                  <p style={{ color: "var(--ink-tertiary)" }}>等待编写或导入 .tex 内容…</p>
+                  <p style={{ color: "var(--ink-tertiary)" }}>暂无可预览内容</p>
                 )}
               </article>
             </div>

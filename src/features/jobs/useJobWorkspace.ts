@@ -35,7 +35,7 @@ export function useJobWorkspace({
   const [customJobs, setCustomJobs] = useState<Job[]>(initial?.customJobs ?? []);
   const [jdStatus, setJdStatus] = useState<AsyncStatus>(initial?.customJobs.length ? "ready" : "idle");
   const [jdStep, setJdStep] = useState<JdPipelineStep>(initial?.customJobs.length ? "done" : "idle");
-  const [jdMessage, setJdMessage] = useState(initial?.customJobs.length ? "已恢复意向岗位分析" : "等待意向岗位输入");
+  const [jdMessage, setJdMessage] = useState(initial?.customJobs.length ? "已恢复意向岗位分析" : "");
 
   const availableJobs = useMemo(() => {
     if (!resumeText.trim() && !customJobs.length) return [];

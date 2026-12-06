@@ -11,7 +11,6 @@ import {
   GraduationCap,
   LockKeyhole,
   RefreshCw,
-  Sparkles,
   Target,
   TrendingUp,
 } from "lucide-react";
@@ -103,17 +102,11 @@ export default function GrowthPlanPage({
     return (
       <section className="growth-plan-page growth-empty-page">
         <div className="lg-glass glass-panel-pad growth-empty-card">
-          <span style={{ fontSize: 11.5, fontWeight: 600, color: "var(--lg-ink-muted)", display: "inline-flex", alignItems: "center", gap: 5 }}>
-            <Sparkles size={14} /> CAREER GROWTH
-          </span>
           <h2 style={{ margin: 0, fontSize: 20 }}>完成模拟面试后生成成长计划</h2>
-          <p style={{ margin: 0, fontSize: 13.5, color: "var(--lg-ink-secondary)", lineHeight: 1.6 }}>
-            结合目标岗位、简历短板和面试复测结果，沉淀可跟踪的阶段任务与证据清单。
-          </p>
           <GlassButton tone="primary" size="lg" icon={<GraduationCap size={16} />} onClick={onOpenInterview}>
             前往模拟面试
           </GlassButton>
-          <small style={{ color: status === "error" ? "var(--lg-rose)" : "var(--lg-ink-muted)" }}>{message}</small>
+          {status === "error" && message ? <small style={{ color: "var(--lg-rose)" }}>{message}</small> : null}
         </div>
       </section>
     );
@@ -218,7 +211,7 @@ export default function GrowthPlanPage({
       </section>
 
       <div className="growth-stage-bar">
-        <span className="growth-stage-meta">DYNAMIC {planningDays} DAY PLAN · {planningWeeks} WEEKS</span>
+        <span className="growth-stage-meta">{planningDays} 天 · {planningWeeks} 周</span>
         <div ref={stageTabsRef} className="growth-stage-tabs" role="tablist" aria-label="成长计划阶段">
           <SelectionIndicator containerRef={stageTabsRef} selectionKey={resolvedActiveStage} selector="button.active" />
           {plan.stages.map((stage, idx) => {

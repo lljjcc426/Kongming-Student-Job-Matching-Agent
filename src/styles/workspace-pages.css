@@ -1512,13 +1512,6 @@
 .assistant-mobile-tabs {
   display: none;
 }
-.assistant-hero-collab-actions {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
 .composer-footer-left {
   display: inline-flex;
   align-items: center;
@@ -1650,7 +1643,7 @@
   box-shadow: 0 0 0 2px rgba(0, 122, 255, 0.12);
 }
 .collab-target-input {
-  width: 116px;
+  width: 150px;
   min-width: 0;
   border: 0;
   padding: 0;

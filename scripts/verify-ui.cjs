@@ -272,7 +272,7 @@ async function main() {
               suggestion: "使用 SPSS 分析 286 份有效问卷（回收率 92%），输出 3 条可落地睡眠改善建议",
               reviewer: "evidence",
             }],
-            content: "实证审阅完成：已识别可补充回收率与研究结论的量化项目经历。",
+            content: "实证审阅完成：建议补充问卷回收率。",
           }),
         });
         return;
@@ -533,13 +533,13 @@ async function main() {
   await page.locator(".growth-plan-page").waitFor({ state: "visible", timeout: 8000 });
   const targetDateInput = page.locator('.growth-target-controls input[type="date"]');
   await targetDateInput.fill(dateAfterDays(14));
-  await page.getByText("DYNAMIC 14 DAY PLAN · 2 WEEKS", { exact: false }).waitFor({ state: "visible", timeout: 8000 });
+  await page.getByText("14 天 · 2 周", { exact: false }).waitFor({ state: "visible", timeout: 8000 });
   const shortScheduleStages = await page.locator(".growth-stage-tabs button").allInnerTexts();
   await targetDateInput.fill(dateAfterDays(140));
-  await page.getByText("DYNAMIC 140 DAY PLAN · 20 WEEKS", { exact: false }).waitFor({ state: "visible", timeout: 8000 });
+  await page.getByText("140 天 · 20 周", { exact: false }).waitFor({ state: "visible", timeout: 8000 });
   const longScheduleTotalTasks = await page.locator(".growth-summary-grid article").nth(3).locator("small").innerText();
   await targetDateInput.fill(dateAfterDays(42));
-  await page.getByText("DYNAMIC 42 DAY PLAN · 6 WEEKS", { exact: false }).waitFor({ state: "visible", timeout: 8000 });
+  await page.getByText("42 天 · 6 周", { exact: false }).waitFor({ state: "visible", timeout: 8000 });
   const dynamicScheduleStages = await page.locator(".growth-stage-tabs button").allInnerTexts();
   const growthTaskCount = await page.locator(".growth-task-card").count();
   const growthStageCount = await page.locator(".growth-stage-tabs button").count();
@@ -633,7 +633,7 @@ async function main() {
   const memoryLabelAfterChat = await page.locator(".assistant-memory-state").innerText();
   const feedbackCorrection = "我只考虑北京岗位，不接受销售方向。";
   await page.getByRole("button", { name: "这条回答需要改进" }).click();
-  await page.getByLabel("告诉我哪里需要调整（可选）").fill(feedbackCorrection);
+  await page.getByLabel("调整说明（可选）").fill(feedbackCorrection);
   await page.screenshot({ path: screenshotPaths.assistantFeedback, fullPage: false });
   await page.getByRole("button", { name: "保存反馈" }).click();
   await page.locator(".assistant-feedback-row button.negative.active").waitFor({ state: "visible", timeout: 8000 });
