@@ -94,6 +94,23 @@ async function main() {
     assert.equal((await complete({ task: "resume-vision", imageDataUrls: ["data:image/png;not-base64"] })).status, 400);
     assert.equal(requests.length, count);
 
+    const resumeText = "🌱 实践经历\n参与水样采集\n实习\n实习";
+    const rows = ["实习", "不存在", "参与水样采集", "参与水样采集"].map(quote =>
+      ({ quote, comment: "指出个人承担的环节", suggestion: "补充采样地点的选择依据" }));
+    let reviewOutput = JSON.stringify({ annotations: rows });
+    global.fetch = async () => Response.json({ choices: [{ message: { content: reviewOutput } }] });
+    for (const reviewer of ["expression", "evidence"]) {
+      const review = await complete({ task: "resume-review", reviewer, resumeText });
+      assert.equal(review.status, 200);
+      assert.equal(review.payload.annotations.length, 1);
+      const annotation = review.payload.annotations[0];
+      assert.equal(annotation.reviewer, reviewer);
+      assert.equal(resumeText.slice(annotation.start, annotation.end), "参与水样采集");
+    }
+    reviewOutput = "无效格式";
+    assert.equal((await complete({ task: "resume-review", reviewer: "expression" })).status, 502);
+    assert.equal((await complete({ task: "resume-review", reviewer: "other" })).status, 400);
+
     console.warn = (...args) => warnings.push(args);
     global.fetch = async () => ({ ok: false, status: 401, json: async () => ({ error: { message: `Invalid key: ${testKey}` } }) });
     configure({ MODEL_PROVIDER: "openai", MODEL_API_KEY: testKey, MODEL_TEXT_MODEL: "gpt-4.1-mini" });

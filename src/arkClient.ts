@@ -2,10 +2,13 @@ import type { Job } from "./data";
 import type { MatchResult } from "./matchEngine";
 import type { AgentMemoryPromptContext } from "./features/assistant/agentMemoryClient";
 
-export type ArkTask = "match-analysis" | "resume-vision" | "resume-structure" | "job-recommendations" | "jd-analysis" | "interview-feedback" | "career-chat";
+export type ResumeReviewer = "evidence" | "expression";
+export type ResumeAnnotation = { reviewer: ResumeReviewer; start: number; end: number; quote: string; comment: string; suggestion: string };
+export type ArkTask = "match-analysis" | "resume-vision" | "resume-structure" | "resume-review" | "job-recommendations" | "jd-analysis" | "interview-feedback" | "career-chat";
 
 export type ArkRequest = {
   task: ArkTask;
+  reviewer?: ResumeReviewer;
   agentRole?: "assistant" | "interviewer";
   resumeText?: string;
   selectedJob?: Job;
@@ -27,6 +30,7 @@ export type ArkRequest = {
 };
 
 export type ArkResponse = {
+  annotations?: ResumeAnnotation[];
   ok: boolean;
   model?: string;
   content?: string;

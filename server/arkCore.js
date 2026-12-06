@@ -1,4 +1,5 @@
 import { runModelCompletion } from "./modelProvider.js";
+import { reviewResume } from "./resumeReview.js";
 import { completeWithSkills, searchRecruitingLinks } from "./careerSkills.js";
 
 const ALLOWED_TASKS = new Set(["match-analysis", "resume-vision", "resume-structure", "job-recommendations", "jd-analysis", "interview-feedback", "career-chat"]);
@@ -346,6 +347,7 @@ const attachRecruitingLinks = async (content, task) => {
 };
 
 export async function runArkCompletion(body, context = {}) {
+  if (body?.task === "resume-review") return reviewResume(body);
   const validationError = validateRequest(body);
   if (validationError) {
     return {
