@@ -434,7 +434,7 @@
 }
 
 .auth-showcase {
-  background: #fafafa;
+  background: var(--lg-glass-rail);
   border-inline-end: 1px solid var(--lg-rim);
   padding: 28px 40px;
   display: flex;
@@ -806,7 +806,7 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 240px;
+  max-width: 340px;
 }
 
 .chat-header-actions {
@@ -964,20 +964,28 @@
   margin-inline: auto;
 }
 
-.chat-shell:not(.functions-expanded) .app-nav [data-tooltip]:hover::after {
-  content: attr(data-tooltip);
-  position: fixed;
-  left: 72px;
-  background: var(--lg-ink);
-  color: #ffffff;
-  font-size: 12px;
-  font-weight: 540;
-  padding: 5px 10px;
-  border-radius: 7px;
-  white-space: nowrap;
-  pointer-events: none;
-  z-index: 99;
-  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.16);
+@media (min-width: 801px) and (hover: hover) and (pointer: fine) {
+  .chat-shell:not(.functions-expanded) .app-nav [data-tooltip]::after {
+    content: attr(data-tooltip);
+    position: fixed;
+    left: 72px;
+    background: var(--lg-ink);
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: 540;
+    padding: 5px 10px;
+    border-radius: 7px;
+    white-space: nowrap;
+    pointer-events: none;
+    z-index: 99;
+    opacity: 0;
+    transition: none;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.16);
+  }
+  .chat-shell:not(.functions-expanded) .app-nav [data-tooltip]:hover:not(:active)::after {
+    opacity: 1;
+    transition: opacity 0.14s ease 0.45s;
+  }
 }
 
 .nav-footer {
@@ -1213,9 +1221,10 @@
 }
 .ah-empty-greeting {
   margin: 0;
-  font-size: 24px;
+  font-size: clamp(20px, 4.8vw, 24px);
   font-weight: 640;
   letter-spacing: -0.025em;
+  text-wrap: balance;
   color: var(--lg-ink);
 }
 .ah-empty-sub {
@@ -1267,7 +1276,9 @@
   display: flex;
   flex-direction: column;
   gap: 18px;
-  max-width: 1240px;
+  width: 100%;
+  max-width: 1280px;
+  margin: 0 auto;
 }
 
 .console-stat-grid {
@@ -1308,6 +1319,12 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 14px;
+  align-items: start;
+}
+.console-card .glass-card-head > strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 .console-service-list { display: flex; flex-direction: column; gap: 8px; }
 .console-service-row {
@@ -1384,7 +1401,7 @@
 }
 .console-search-form { display: flex; align-items: center; gap: 8px; }
 .entry-select {
-  height: 32px;
+  height: 30px;
   padding: 0 10px;
   border-radius: 9px;
   border: 1px solid var(--lg-rim);
@@ -1392,6 +1409,7 @@
   font-size: 12.5px;
   color: var(--lg-ink);
 }
+.console-search-form .ui-input-shell { min-height: 30px; }
 .console-checkbox { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--lg-ink-secondary); cursor: pointer; }
 .console-mono { font-family: var(--font-mono); font-size: 12px; }
 .console-cell-sub { display: block; font-size: 11.5px; color: var(--lg-ink-muted); margin-top: 2px; }
@@ -1533,11 +1551,16 @@
     width: 228px;
     z-index: 65;
     transform: translateX(-104%);
-    transition: transform 0.22s var(--lum-spring);
+    visibility: hidden;
+    pointer-events: none;
+    transition: none;
     box-shadow: 12px 0 32px rgba(15, 23, 42, 0.14);
   }
   .chat-shell.mobile-nav-open .app-nav {
     transform: translateX(0);
+    visibility: visible;
+    pointer-events: auto;
+    transition: transform 0.22s var(--lum-spring);
   }
   /* In mobile slide-over drawer always show readable item labels */
   .chat-shell.mobile-nav-open .app-nav .brand-meta,
@@ -1571,5 +1594,15 @@
   }
   .console-main-content {
     padding: 14px;
+  }
+}
+
+@media (max-width: 640px) {
+  .console-stat-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .composer-dock {
+    padding: 6px 10px 10px;
   }
 }

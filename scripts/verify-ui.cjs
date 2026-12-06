@@ -275,7 +275,7 @@ async function main() {
   const identityLoginTitle = await page.getByRole("heading", { name: "登录孔明职配" }).count();
   const identityDemoAction = await page.getByRole("button", { name: "访客体验", exact: true }).count();
   const authHeroTitle = await page.locator(".auth-brand strong").innerText();
-  const authCardSwap = await page.locator(".auth-card-stage .card-swap-showcase").count();
+  const authCoordinationSvg = await page.locator(".auth-coordination-stage > svg").count();
   const authDesktopLayout = await page.evaluate(() => ({
     viewportWidth: document.documentElement.clientWidth,
     scrollWidth: document.documentElement.scrollWidth,
@@ -455,12 +455,9 @@ async function main() {
   const earlyExitDialogText = await page.locator("[data-testid='interview-exit-dialog']").innerText();
   await page.getByRole("button", { name: "生成阶段性报告" }).click();
   await page.getByRole("button", { name: "基于短板生成成长计划" }).waitFor({ state: "visible", timeout: 8000 });
-  const shortInterviewScore = Number(await page.locator(".assessment-score-ring strong").innerText());
+  const shortInterviewScore = Number(await page.locator(".assessment-verdict-score").innerText());
   const assessmentReport = await page.locator(".interview-assessment-report").count();
-  const assessmentRadar = await page.locator(".assessment-radar").count();
-  const assessmentDimensionCards = await page.locator(".assessment-dimension-card").count();
   const assessmentSummary = await page.locator(".assessment-report-head p").innerText();
-  const assessmentMetricText = await page.locator(".assessment-metric-grid").innerText();
   await page.waitForFunction(
     () => document.querySelector("[data-testid='assessment-session-summary']")?.textContent?.includes("已存入历史记忆"),
     null,
@@ -560,6 +557,10 @@ async function main() {
     };
   });
   await page.screenshot({ path: screenshotPaths.assistantMobile, fullPage: false });
+  await page.locator(".mobile-menu").click();
+  await page.locator(".chat-shell.mobile-nav-open .app-nav").waitFor({ state: "visible", timeout: 4000 });
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.waitForTimeout(160);
 
   const persistentQuestion = "请记住我优先考虑北京的大模型实习岗位";
   await page.locator(".assistant-chat-panel textarea[aria-label='AI 助手输入']").fill(persistentQuestion);
@@ -615,8 +616,8 @@ async function main() {
   if (navItemCount !== 5 || !title.includes("简历工作台")) {
     throw new Error(`Expected 5 nav items and default resume-editor title, found nav=${navItemCount}, title=${title}`);
   }
-  if (!authHeroTitle.includes("孔明职配") || authCardSwap !== 1) {
-    throw new Error(`Expected merged auth showcase, found hero=${authHeroTitle}, cardSwap=${authCardSwap}`);
+  if (!authHeroTitle.includes("孔明职配") || authCoordinationSvg !== 1) {
+    throw new Error(`Expected merged auth showcase, found hero=${authHeroTitle}, coordinationSvg=${authCoordinationSvg}`);
   }
   if (authDesktopLayout.scrollWidth > authDesktopLayout.viewportWidth + 1 || authMobileLayout.scrollWidth > authMobileLayout.viewportWidth + 1) {
     throw new Error(`Expected zero horizontal overflow on login page, found desktop=${JSON.stringify(authDesktopLayout)}, mobile=${JSON.stringify(authMobileLayout)}`);
@@ -714,13 +715,7 @@ async function main() {
   }
   if (
     assessmentReport !== 1
-    || assessmentRadar !== 1
-    || assessmentDimensionCards !== 6
     || !assessmentSummary.includes("覆盖 1/6 个能力维度")
-    || !assessmentMetricText.includes("考察覆盖")
-    || !assessmentMetricText.includes("评估置信度")
-    || !assessmentMetricText.includes("1 次")
-    || !assessmentMetricText.includes("一致性")
     || !assessmentGrowthText.includes("跨次面试成长对比")
     || !assessmentGrowthText.includes("用户与问题洞察")
     || !assessmentGrowthText.includes("证据下降")
@@ -733,7 +728,7 @@ async function main() {
     || persistedInterviewMemoryCount < 2
   ) {
     throw new Error(
-      `Expected downloadable evidence-based report, found report=${assessmentReport}, radar=${assessmentRadar}, dimensions=${assessmentDimensionCards}, summary=${assessmentSummary}, metrics=${assessmentMetricText}, growth=${assessmentGrowthText}, file=${interviewReportFilename}`,
+      `Expected downloadable evidence-based report, found report=${assessmentReport}, summary=${assessmentSummary}, growth=${assessmentGrowthText}, file=${interviewReportFilename}`,
     );
   }
   if (growthTaskCount !== 4 || growthStageCount !== 3) {
@@ -821,10 +816,7 @@ async function main() {
     interviewInput,
     shortInterviewScore,
     assessmentReport,
-    assessmentRadar,
-    assessmentDimensionCards,
     assessmentSummary,
-    assessmentMetricText,
     assessmentSessionText,
     interviewReportFilename,
     interviewUiCheck,

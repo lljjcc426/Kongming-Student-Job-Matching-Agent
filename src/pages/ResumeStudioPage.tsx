@@ -392,7 +392,11 @@ export default function ResumeStudioPage({
         </div>
       ) : null}
 
-      <div className={`studio-normal-body ${inspectorOpen ? "" : "is-inspector-closed"}`} hidden={studioMode === "tex"}>
+      <div
+        className={`studio-normal-body ${inspectorOpen ? "" : "is-inspector-closed"}`}
+        hidden={studioMode === "tex"}
+        style={studioMode === "tex" ? { display: "none" } : undefined}
+      >
         <div className="studio-editor-pane">
           <div className="studio-status-strip">
             <div className="resume-original-upload-bar">

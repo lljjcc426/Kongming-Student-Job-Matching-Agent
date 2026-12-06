@@ -21,8 +21,12 @@ export function buildOptimizedResumeDraft(profile: StudentProfile, job: Job, res
   const keywordFocus = [...covered, ...missing].slice(0, 6);
   const skillFallback = profile.skills.length ? profile.skills : ["待补充技能证据"];
 
+  const degreeLine = profile.grade && profile.grade.includes(profile.major)
+    ? profile.grade
+    : `${profile.major}${profile.grade}`;
+
   return {
-    summary: `${profile.major}${profile.grade}学生，目标方向为${job.track}。具备${covered.join("、") || skillFallback.slice(0, 3).join("、")}等基础能力，曾在${primaryExperience.title}中承担${primaryExperience.role}，能够结合用户需求、项目推进和数据复盘支持岗位工作。`,
+    summary: `${degreeLine}学生，目标方向为${job.track}。具备${covered.join("、") || skillFallback.slice(0, 3).join("、")}等基础能力，曾在${primaryExperience.title}中承担${primaryExperience.role}，能够结合用户需求、项目推进和数据复盘支持岗位工作。`,
     projectBullets: [
       `围绕${primaryExperience.title}，负责${primaryExperience.role}工作，完成需求梳理、方案设计与上线复盘，沉淀可复用的项目推进方法。`,
       `结合${job.title}对${job.keywords.slice(0, 3).join("、")}的要求，补充项目中的任务分工、关键动作、协作对象和量化结果。`,

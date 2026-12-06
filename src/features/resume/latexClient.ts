@@ -202,9 +202,13 @@ function stripLatexInline(raw: string): string {
     .replace(/\\textasciitilde\{\}/g, "~")
     .replace(/\\textbar\{\}/g, " | ")
     .replace(/\\([%&#$_])/g, "$1")
-    .replace(/\\(?:textbf|emph|textit|LARGE|large|small|bfseries)\{([^}]*)\}/g, "$1")
-    .replace(/\\href\{[^}]+\}\{([^}]*)\}/g, "$1")
-    .replace(/\\quad|\\qquad|\\par|\\hfill/g, " ")
+    .replace(/\\(?:vspace|hspace|color)\*?\{[^}]*\}/g, " ")
+    .replace(/\\(?:textbf|emph|textit|texttt|underline|mbox)\{([^}]*)\}/g, "$1")
+    .replace(/\\(?:href|textcolor)\{[^}]+\}\{([^}]*)\}/g, "$1")
+    .replace(
+      /\\(?:Huge|huge|LARGE|Large|large|normalsize|small|footnotesize|scriptsize|tiny|bfseries|mdseries|itshape|upshape|rmfamily|sffamily|ttfamily|centering|raggedright|raggedleft|noindent|hrule|par|quad|qquad|hfill|vfill|newpage|clearpage|pagebreak)(?![a-zA-Z])\s*/g,
+      " ",
+    )
     .replace(/\\\\/g, " ")
     .replace(/[{}]/g, "")
     .replace(/--/g, "–")
@@ -284,7 +288,7 @@ export function parseTexFallbackDocument(expanded: string, entryName: string): {
     doc: {
       name: firstParts[0] || entryName.replace(/\.tex$/i, ""),
       role: firstParts.slice(1, 4).join(" "),
-      metaLine: preambleText,
+      metaLine: firstParts.slice(1).join(" "),
       sections,
     },
   };

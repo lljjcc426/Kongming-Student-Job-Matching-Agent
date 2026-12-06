@@ -18,6 +18,7 @@ import {
   Search,
   Server,
   ShieldCheck,
+  UserRound,
   Users,
   Zap,
 } from "lucide-react";
@@ -43,10 +44,10 @@ import {
 type View = "overview" | "requests" | "users" | "audit";
 
 const VIEWS = [
-  { id: "overview" as const, label: "运行概览", icon: LayoutDashboard, description: "查看服务运行、调用趋势与资源使用情况。" },
-  { id: "requests" as const, label: "调用记录", icon: Activity, description: "查看应用接口的状态、耗时与模型用量。" },
-  { id: "users" as const, label: "用户管理", icon: Users, description: "查看账号与会话，管理普通用户的访问状态。" },
-  { id: "audit" as const, label: "操作审计", icon: FileClock, description: "追踪账号授权、停用及会话管理操作。" },
+  { id: "overview" as const, label: "运行概览", icon: LayoutDashboard, description: "运行趋势与诊断" },
+  { id: "requests" as const, label: "调用记录", icon: Activity, description: "接口状态与用量" },
+  { id: "users" as const, label: "用户管理", icon: Users, description: "账号与会话状态" },
+  { id: "audit" as const, label: "操作审计", icon: FileClock, description: "管理操作记录" },
 ];
 
 const num = (value: number | null) => (value || 0).toLocaleString("zh-CN");
@@ -226,9 +227,9 @@ export default function AdminConsolePage({
               <span className="nav-console-label">打开产品工作区</span>
             </button>
 
-            <div className="nav-identity" title={`${identity.nickname} · 管理员`}>
+            <div className="nav-identity" data-tooltip={`${identity.nickname} · 管理员`} title={`${identity.nickname} · 管理员`}>
               <span className="nav-identity-avatar">
-                {identity.nickname.slice(0, 1).toUpperCase()}
+                <UserRound size={15} />
               </span>
               <span className="nav-identity-text">
                 <strong>{identity.nickname}</strong>

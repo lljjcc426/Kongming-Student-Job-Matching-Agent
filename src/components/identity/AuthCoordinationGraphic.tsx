@@ -26,7 +26,7 @@ export default function AuthCoordinationGraphic() {
       </div>
 
       <svg
-        viewBox="0 0 460 280"
+        viewBox="0 14 460 252"
         role="img"
         aria-label="孔明职配多智能体协同路由示意图"
         xmlns="http://www.w3.org/2000/svg"

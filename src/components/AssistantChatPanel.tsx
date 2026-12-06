@@ -7,7 +7,7 @@ import type {
   AgentMemoryStatus,
 } from "../features/assistant/agentMemoryClient";
 import { StatusBadge } from "./lumina/GlassPrimitives";
-import { FoldSection, StarterActionsBar } from "./lumina/PorcelainPrimitives";
+import { StarterActionsBar } from "./lumina/PorcelainPrimitives";
 import { WorkbenchHeaderActions } from "./layout/WorkbenchShell";
 
 export type AssistantChatMessage = {
@@ -179,7 +179,7 @@ export default function AssistantChatPanel({
                         {existing ? <small style={{ fontSize: 11.5, color: "var(--lg-ink-muted)" }}>已记住偏好</small> : null}
                       </div>
 
-                      <FoldSection open={draftOpen}>
+                      {draftOpen ? (
                         <div className="assistant-feedback-form">
                           <label htmlFor={`feedback-${message.id}`} style={{ fontSize: 12, fontWeight: 600 }}>
                             告诉我哪里需要调整（可选）
@@ -212,7 +212,7 @@ export default function AssistantChatPanel({
                             </button>
                           </div>
                         </div>
-                      </FoldSection>
+                      ) : null}
                       {feedbackErrorFor === message.id ? (
                         <small style={{ color: "var(--lg-rose)", fontSize: 12 }}>反馈保存失败，请重试。</small>
                       ) : null}
@@ -238,13 +238,13 @@ export default function AssistantChatPanel({
         <div ref={bottomAnchorRef} aria-hidden="true" />
       </div>
 
-      {statusMessage ? (
+      {status === "error" && statusMessage ? (
         <div
           style={{
             padding: "4px 20px",
             fontSize: 12,
             textAlign: "center",
-            color: status === "error" ? "var(--lg-rose)" : "var(--lg-ink-muted)",
+            color: "var(--lg-rose)",
           }}
         >
           {statusMessage}
@@ -267,7 +267,7 @@ export default function AssistantChatPanel({
           />
           <div className="composer-footer">
             <span style={{ fontSize: 11.5, color: "var(--lg-ink-muted)" }}>
-              {status === "listening" ? "正在收听语音…" : status === "loading" ? "生成中…" : "支持语音输入"}
+              {status === "listening" ? "正在收听语音…" : status === "loading" ? "正在结合长期记忆生成…" : statusMessage || "支持语音输入"}
             </span>
             <div style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
               <button

@@ -62,7 +62,9 @@ export default function OverleafWorkbench({ userId, resume }: OverleafWorkbenchP
   const [compileStatus, setCompileStatus] = useState<CompilerStatus>("idle");
   const [compileMessage, setCompileMessage] = useState("点击「编译 PDF」或上传工程文件开始预览");
   const [serverPdfUrl, setServerPdfUrl] = useState<string | null>(null);
-  const [fallbackDoc, setFallbackDoc] = useState<TexFallbackDocument | null>(null);
+  const [fallbackDoc, setFallbackDoc] = useState<TexFallbackDocument | null>(
+    () => parseTexFallbackDocument(expandTexInputs(entryPath, files), entryPath).doc,
+  );
   const [treeCollapsed, setTreeCollapsed] = useState(false);
 
   const gutterRef = useRef<HTMLDivElement | null>(null);

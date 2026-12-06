@@ -124,7 +124,7 @@ export default function MatchingWorkspacePage({
             <div className="jd-lab">
               <div className="glass-card-head">
                 <strong style={{ fontSize: 13 }}>意向岗位 JD 解析</strong>
-                <StatusBadge tone="neutral">{jd.message || "粘贴 JD 即时分析"}</StatusBadge>
+                <StatusBadge tone="neutral">JD 解析</StatusBadge>
               </div>
               <JdPipelineStatus jdStatus={jd.status} jdStep={jd.step} jdMessage={jd.message} />
               <input

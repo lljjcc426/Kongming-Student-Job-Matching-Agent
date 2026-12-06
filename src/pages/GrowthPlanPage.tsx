@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Award,
   BookOpenCheck,
-  CalendarDays,
   CheckCircle2,
   CircleDashed,
   ExternalLink,
@@ -144,8 +143,8 @@ export default function GrowthPlanPage({
     <section className="growth-plan-page" aria-label="成长规划">
       <WorkbenchHeaderActions>
         <div className="growth-target-controls" style={{ display: "inline-flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-          <label className="ui-input-shell" style={{ minHeight: 32, width: "auto" }}>
-            <CalendarDays size={14} />
+          <label className="ui-input-shell" style={{ minHeight: 30, padding: "0 9px", width: "auto" }}>
+            <span style={{ fontSize: 11.5, color: "var(--lg-ink-muted)", whiteSpace: "nowrap" }}>截止</span>
             <input
               type="date"
               aria-label="目标日期"
