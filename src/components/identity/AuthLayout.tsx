@@ -3,7 +3,7 @@ import ProductAvatar from "../brand/ProductAvatar";
 import AuthCoordinationGraphic from "./AuthCoordinationGraphic";
 
 const compactQuery = typeof window !== "undefined"
-  ? window.matchMedia("(orientation: portrait), (max-width: 860px)")
+  ? window.matchMedia("(orientation: portrait), (max-width: 860px), (max-height: 500px)")
   : null;
 
 function subscribeCompact(notify: () => void) {
@@ -32,9 +32,7 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
           </a>
 
           <div className="auth-showcase-center">
-            <div className="auth-hero-copy">
-              <h1>高校求职智能工作台</h1>
-            </div>
+
             <AuthCoordinationGraphic />
           </div>
 

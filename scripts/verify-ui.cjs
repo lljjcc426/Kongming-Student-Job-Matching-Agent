@@ -321,7 +321,9 @@ async function main() {
   const identityLoginTitle = await page.getByRole("heading", { name: "登录孔明职配" }).count();
   const identityDemoAction = await page.getByRole("button", { name: "访客体验", exact: true }).count();
   const authHeroTitle = await page.locator(".auth-brand strong").innerText();
-  const authCoordinationSvg = await page.locator(".auth-coordination-stage > svg").count();
+  const ensemble = page.getByRole("img", { name: "四个 K 围看笔记本电脑" });
+  await ensemble.waitFor();
+  if (await ensemble.locator(".k-character").count() !== 4) throw new Error("登录角色缺失");
   const authDesktopLayout = await page.evaluate(() => ({
     viewportWidth: document.documentElement.clientWidth,
     scrollWidth: document.documentElement.scrollWidth,
@@ -676,8 +678,8 @@ async function main() {
   if (navItemCount !== 5 || !title.includes("AI 助手") || landingAssistantCount !== 1 || landingKCharacterCount !== 1) {
     throw new Error(`Expected 5 nav items and default AI assistant home, found nav=${navItemCount}, title=${title}, assistant=${landingAssistantCount}, kChar=${landingKCharacterCount}`);
   }
-  if (!authHeroTitle.includes("孔明职配") || authCoordinationSvg !== 1) {
-    throw new Error(`Expected merged auth showcase, found hero=${authHeroTitle}, coordinationSvg=${authCoordinationSvg}`);
+  if (!authHeroTitle.includes("孔明职配")) {
+    throw new Error(`Expected auth brand, found ${authHeroTitle}`);
   }
   if (authDesktopLayout.scrollWidth > authDesktopLayout.viewportWidth + 1 || authMobileLayout.scrollWidth > authMobileLayout.viewportWidth + 1) {
     throw new Error(`Expected zero horizontal overflow on login page, found desktop=${JSON.stringify(authDesktopLayout)}, mobile=${JSON.stringify(authMobileLayout)}`);
