@@ -196,26 +196,22 @@ export default function GrowthPlanPage({
 
       <section className="growth-summary-grid">
         <article>
-          <Target size={15} style={{ color: "var(--lg-ink-muted)" }} />
-          <span>目标岗位</span>
+          <div className="growth-kpi-head"><span>目标岗位</span><Target size={15} /></div>
           <strong>{plan.targetJobTitle}</strong>
           <small>{plan.targetJobTrack}</small>
         </article>
         <article>
-          <Flag size={15} style={{ color: "var(--lg-ink-muted)" }} />
-          <span>实证匹配度</span>
+          <div className="growth-kpi-head"><span>实证匹配度</span><Flag size={15} /></div>
           <strong className="tabular">{plan.verifiedMatchScore} 分</strong>
           <small>初始 {plan.baseMatchScore} 分 · 最近复测</small>
         </article>
         <article className="projected">
-          <TrendingUp size={15} style={{ color: "var(--lg-accent)" }} />
-          <span>证据预测分</span>
+          <div className="growth-kpi-head"><span>证据预测分</span><TrendingUp size={15} style={{ color: "var(--lg-accent)" }} /></div>
           <strong className="tabular">{plan.projectedMatchScore} 分</strong>
           <small>随已完成任务变化</small>
         </article>
         <article>
-          <CheckCircle2 size={15} style={{ color: "var(--lg-emerald)" }} />
-          <span>证据打卡进度</span>
+          <div className="growth-kpi-head"><span>证据打卡进度</span><CheckCircle2 size={15} style={{ color: "var(--lg-emerald)" }} /></div>
           <strong className="tabular">{progress.percentage}%</strong>
           <small>{progress.completed}/{progress.total} 项已验证{revisionTaskCount ? ` · ${revisionTaskCount} 项待补` : ""}</small>
         </article>
@@ -245,13 +241,16 @@ export default function GrowthPlanPage({
       </div>
 
       <div className={`growth-stage-overview ${activeStageInfo.unlocked ? "" : "locked"}`}>
-        <div className="glass-card-head">
+        <div className="growth-stage-overview-row">
           <div>
-            <span className="growth-stage-meta">{stageLabel(plan, activeStageIndex)} · 截止 {activeStageInfo.endDate || plan.targetDate}</span>
+            <span className="growth-stage-meta">{stageLabel(plan, activeStageIndex)}</span>
             <h2 style={{ margin: "2px 0", fontSize: 15.5 }}>{activeStageInfo.title}</h2>
             <p style={{ margin: 0, fontSize: 13, color: "var(--lg-ink-secondary)" }}>{activeStageInfo.outcome}</p>
           </div>
-          <StatusBadge tone="info">已完成 {stageCompleted}/{stageTasks.length}</StatusBadge>
+          <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 3, fontSize: 12, color: "var(--lg-ink-muted)" }}>
+            <span>截止 {activeStageInfo.endDate || plan.targetDate}</span>
+            <span className="tabular">预计投入 {stageTasks.reduce((sum, t) => sum + t.estimatedHours, 0)} 小时</span>
+          </div>
         </div>
         {message ? <small style={{ color: status === "error" ? "var(--lg-rose)" : "var(--lg-ink-muted)" }}>{message}</small> : null}
       </div>
@@ -259,6 +258,7 @@ export default function GrowthPlanPage({
       <div className="growth-task-grid growth-task-list">
         {stageTasks.map((task) => {
           const draft = drafts[task.id] ?? { text: "", url: "" };
+          const hasDraft = Boolean(draft.text.trim() || draft.url.trim());
           return (
             <article key={task.id} className={`growth-task-card evidence-${task.evidenceStatus} ${task.completed ? "completed" : ""}`}>
               <div className="glass-card-head">
@@ -276,7 +276,7 @@ export default function GrowthPlanPage({
                 </StatusBadge>
               </div>
 
-              <p>{task.description}</p>
+              <p className="growth-task-desc">{task.description}</p>
               <div className="growth-task-evidence-rule">
                 <FileCheck2 size={14} />
                 <span>验收要求：{task.evidenceRequirement}</span>
@@ -322,7 +322,7 @@ export default function GrowthPlanPage({
                   />
                   <button
                     type="button"
-                    className="ui-btn ui-btn--primary ui-btn--sm"
+                    className={`ui-btn ${hasDraft ? "ui-btn--primary" : "ui-btn--secondary"} ui-btn--sm`}
                     onClick={() => void submitTask(task, true)}
                     disabled={!activeStageInfo.unlocked || workingTask === task.id || status === "saving"}
                   >

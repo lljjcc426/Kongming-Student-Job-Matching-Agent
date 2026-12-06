@@ -32,7 +32,7 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
             </div>
           </a>
 
-          <div style={{ display: "flex", flexDirection: "column", gap: 22 }}>
+          <div className="auth-showcase-center">
             <div className="auth-hero-copy">
               <h1>面向高校求职的点对点智能工作台</h1>
               <p>从原件校对与 LaTeX 工程编译，到真实岗位 RAG 适配诊断与语音模拟面试，让每次投递都有清晰依据。</p>
@@ -41,7 +41,7 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
           </div>
 
           <p style={{ margin: 0, fontSize: 12, color: "var(--lg-ink-muted)" }}>
-            Light Solid Porcelain Workspace · 支持访客免注册体验
+            面向高校毕业生与实习求职群体 · 支持访客免注册体验
           </p>
         </section>
       ) : null}

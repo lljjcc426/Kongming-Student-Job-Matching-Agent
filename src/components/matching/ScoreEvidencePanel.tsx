@@ -1,3 +1,4 @@
+import { ChevronDown } from "lucide-react";
 import type { MatchResult } from "../../matchEngine";
 import { StatusBadge } from "../lumina/GlassPrimitives";
 
@@ -21,8 +22,8 @@ export default function ScoreEvidencePanel({ result }: ScoreEvidencePanelProps) 
             直接基于简历原文与岗位要求逐项对照（当前引用 {result.scoreExplanation.usedEvidenceCount} 条简历证据）
           </p>
         </div>
-        <StatusBadge tone={result.total >= 82 ? "success" : result.total >= 68 ? "info" : "warning"}>
-          综合匹配 {result.total} 分
+        <StatusBadge tone="neutral">
+          引用 {result.scoreExplanation.usedEvidenceCount} 条原文证据
         </StatusBadge>
       </div>
 
@@ -39,9 +40,12 @@ export default function ScoreEvidencePanel({ result }: ScoreEvidencePanelProps) 
                     {dimension.description}（{cited.length ? `已定位 ${cited.length} 条原文证据` : "待补强对应证据"}）
                   </span>
                 </div>
-                <b className="tabular" style={{ fontSize: 13.5, whiteSpace: "nowrap", color: "var(--lg-ink)" }}>
-                  {dimension.score} 分
-                </b>
+                <div style={{ display: "inline-flex", alignItems: "center", gap: 8, flexShrink: 0 }}>
+                  <b className="tabular" style={{ fontSize: 13.5, whiteSpace: "nowrap", color: "var(--lg-ink)" }}>
+                    {dimension.score} 分
+                  </b>
+                  <ChevronDown size={15} className="ah-disclosure-icon" aria-hidden="true" />
+                </div>
               </summary>
 
               <div className="dimension-evidence-body">

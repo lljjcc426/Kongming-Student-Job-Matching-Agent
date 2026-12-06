@@ -460,20 +460,22 @@ export default function InterviewPage({
           onClick={() => void handleStart()}
           disabled={status === "thinking" || status === "feedback"}
         >
-          <Play size={14} />
+          {status === "idle" || status === "finished" ? <Play size={14} /> : <RotateCcw size={14} />}
           <span>{status === "idle" || status === "finished" ? "开始面试" : "重新开始"}</span>
         </button>
       </WorkbenchHeaderActions>
 
       <div className="interview-telemetry-bar">
-        <div className="interview-meta-grid">
-          <article><span>目标岗位</span><strong>{hasAnalysis ? job.title : "目标岗位待确认"}</strong></article>
-          <article><span>胜任力方向</span><strong>{competencyModel.name.replace("胜任力模型", "")}</strong></article>
-          <article><span>当前轮次</span><strong className="tabular">{Math.max(0, currentRound)} / {sessionEvaluation.policy.maximumRounds}</strong></article>
-          <article><span>已用时间</span><strong className="tabular">{formatSeconds(elapsedSeconds)} / {sessionEvaluation.policy.targetMinutes}:00</strong></article>
-        </div>
+        <div className="interview-telemetry-inner">
+          <div className="interview-meta-grid">
+            <article><span>目标岗位</span><strong>{hasAnalysis ? job.title : "目标岗位待确认"}</strong></article>
+            <article><span>胜任力方向</span><strong>{competencyModel.name.replace("胜任力模型", "")}</strong></article>
+            <article><span>当前轮次</span><strong className="tabular">{Math.max(0, currentRound)} / {sessionEvaluation.policy.maximumRounds}</strong></article>
+            <article><span>已用时间</span><strong className="tabular">{formatSeconds(elapsedSeconds)} / {sessionEvaluation.policy.targetMinutes}:00</strong></article>
+          </div>
 
-        <InterviewDots state={avatarState} label={statusLabel[status]} answer={answer} />
+          <InterviewDots state={avatarState} label={statusLabel[status]} answer={answer} />
+        </div>
       </div>
 
       <div className={`interview-report-dock ${feedback && reportPinned ? "" : "is-inline"}`}>
@@ -559,21 +561,23 @@ export default function InterviewPage({
                       <SkipForward size={14} />
                       <span>跳过</span>
                     </button>
+                  </div>
+
+                  <div className="interview-composer-submit-group">
                     <button type="button" className="ui-btn ui-btn--danger ui-btn--sm interview-tool-btn" onClick={handleFinish} disabled={inputDisabled || turns.length === 0}>
                       <Square size={13} />
                       <span>结束面试</span>
                     </button>
+                    <button
+                      type="button"
+                      className="ui-btn ui-btn--primary ui-btn--sm interview-send-btn"
+                      onClick={() => void handleSendAnswer(inputMode)}
+                      disabled={!answer.trim() || inputDisabled}
+                    >
+                      <ArrowUp size={15} />
+                      <span>发送</span>
+                    </button>
                   </div>
-
-                  <button
-                    type="button"
-                    className="ui-btn ui-btn--primary ui-btn--sm interview-send-btn"
-                    onClick={() => void handleSendAnswer(inputMode)}
-                    disabled={!answer.trim() || inputDisabled}
-                  >
-                    <ArrowUp size={15} />
-                    <span>发送</span>
-                  </button>
                 </div>
 
                 {speechStatus === "unsupported" ? <p className="interview-hint">当前浏览器不支持 Web Speech API，请直接使用文字作答。</p> : null}

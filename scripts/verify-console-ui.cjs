@@ -60,10 +60,12 @@ async function main() {
     await page.waitForURL("**/console");
     await page.locator(".console-stat-grid").waitFor();
     await page.evaluate(() => {
-      const label = document.createElement("div");
+      const footer = document.querySelector(".console-footer");
+      if (!footer) return;
+      const label = document.createElement("span");
       label.textContent = "演示环境 · 临时账号与数据库";
-      label.style.cssText = "position:fixed;right:18px;bottom:12px;z-index:9999;background:#eff7f2;color:#326751;border:1px solid #c7dfd0;border-radius:6px;padding:8px 12px;font:12px sans-serif";
-      document.body.append(label);
+      label.style.cssText = "background:#eff7f2;color:#326751;border:1px solid #c7dfd0;border-radius:6px;padding:3px 9px;font:11.5px sans-serif";
+      footer.append(label);
     });
     await page.screenshot({ path: path.join(output, "overview.png"), fullPage: true });
     await page.getByRole("button", { name: "用户管理", exact: true }).click();

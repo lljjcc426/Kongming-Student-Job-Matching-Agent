@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { History, X } from "lucide-react";
+import { ChevronDown, History, X } from "lucide-react";
 import { loadInterviewHistory, type InterviewReview } from "../../features/assistant/agentMemoryClient";
 import { GlassButton, StatusBadge } from "../lumina/GlassPrimitives";
 
@@ -84,6 +84,7 @@ export default function InterviewHistory({ userId }: { userId: string }) {
                                 {record.reportKind === "formal" ? "正式" : "阶段"} · {record.overallScore}分
                               </StatusBadge>
                               <small>{new Date(record.createdAt).toLocaleDateString("zh-CN")}</small>
+                              <ChevronDown size={14} className="ah-disclosure-icon" aria-hidden="true" />
                             </div>
                           </summary>
                           <div className="interview-history-detail">

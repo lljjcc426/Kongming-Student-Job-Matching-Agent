@@ -374,14 +374,16 @@ export default function ResumeStudioPage({
                 }}
               />
             </label>
-            <GlassButton
-              size="sm"
-              tone={inspectorOpen ? "secondary" : "quiet"}
-              icon={<PanelRight size={14} />}
-              onClick={() => setInspectorOpen((v) => !v)}
-            >
-              {inspectorOpen ? "收起检查面板" : "检查面板"}
-            </GlassButton>
+            {!inspectorOpen ? (
+              <GlassButton
+                size="sm"
+                tone="secondary"
+                icon={<PanelRight size={14} />}
+                onClick={() => setInspectorOpen(true)}
+              >
+                展开检查面板
+              </GlassButton>
+            ) : null}
           </>
         ) : null}
       </WorkbenchHeaderActions>
@@ -398,6 +400,7 @@ export default function ResumeStudioPage({
         style={studioMode === "tex" ? { display: "none" } : undefined}
       >
         <div className="studio-editor-pane">
+          <div className="studio-editor-inner">
           <div className="studio-status-strip">
             <div className="resume-original-upload-bar">
               <strong>{original.name || "简历解析状态"}</strong>
@@ -426,6 +429,7 @@ export default function ResumeStudioPage({
             <SegmentedControl
               ariaLabel="左侧视图切换"
               value={leftTab}
+              variant="underline"
               onChange={(tab) => {
                 setLeftTab(tab);
                 if (tab === "original" && inspectorTab === "proof") {
@@ -549,6 +553,7 @@ export default function ResumeStudioPage({
               resume={currentResume}
             />
           ) : null}
+          </div>
         </div>
 
         <WorkbenchDrawer
@@ -611,7 +616,10 @@ export default function ResumeStudioPage({
                   <small>AI 靶向结论 · {selectedJob.title}</small>
                   <strong>{matchResult.verdict}</strong>
                 </div>
-                <div className="studio-verdict-score tabular">{matchResult.total}</div>
+                <div className="studio-verdict-wrap">
+                  <span className="studio-verdict-caption">综合匹配</span>
+                  <div className="studio-verdict-score tabular">{matchResult.total}</div>
+                </div>
               </div>
 
               <div className="studio-kw-block">
@@ -674,7 +682,7 @@ export default function ResumeStudioPage({
                 </div>
               </div>
 
-              <div style={{ display: "flex", gap: 8, flexWrap: "wrap", paddingTop: 4 }}>
+              <div className="studio-drawer-footer-actions">
                 <GlassButton size="sm" icon={<Download size={14} />} onClick={onDownloadReport}>
                   下载分析报告
                 </GlassButton>

@@ -134,7 +134,7 @@ export default function MatchingWorkspacePage({
               />
               <textarea
                 className="jd-textarea"
-                rows={3}
+                rows={2}
                 value={jd.text}
                 onChange={(e) => jd.onTextChange(e.target.value)}
                 aria-label="目标岗位 JD"
@@ -176,17 +176,23 @@ export default function MatchingWorkspacePage({
           ) : null}
 
           {match.hasAnalysis ? (
-            <div className="job-board">
-              {match.rankedJobs.map((job) => (
-                <JobCard
-                  key={job.id}
-                  job={job}
-                  active={job.id === match.selectedJob.id}
-                  result={analyzeMatch(match.profile, job, resume.text, resume.structured)}
-                  onSelect={() => jd.onSelect(job.id)}
-                />
-              ))}
-            </div>
+            <>
+              <div className="matching-board-head">
+                <span>推荐岗位清单</span>
+                <small className="tabular">{match.rankedJobs.length} 个匹配结果</small>
+              </div>
+              <div className="job-board">
+                {match.rankedJobs.map((job) => (
+                  <JobCard
+                    key={job.id}
+                    job={job}
+                    active={job.id === match.selectedJob.id}
+                    result={analyzeMatch(match.profile, job, resume.text, resume.structured)}
+                    onSelect={() => jd.onSelect(job.id)}
+                  />
+                ))}
+              </div>
+            </>
           ) : (
             <div style={{ padding: 20, display: "flex", flexDirection: "column", gap: 8, alignItems: "flex-start" }}>
               <BriefcaseBusiness size={22} style={{ color: "var(--lg-accent)" }} />
@@ -213,8 +219,11 @@ export default function MatchingWorkspacePage({
                       <h2>{match.selectedJob.title}</h2>
                       <p>{match.selectedJob.summary}</p>
                     </div>
-                    <div className={`studio-verdict-score tabular ${toneOf(match.result.total)}`}>
-                      {match.result.total}
+                    <div className="studio-verdict-wrap">
+                      <span className="studio-verdict-caption">综合匹配</span>
+                      <div className={`studio-verdict-score tabular ${toneOf(match.result.total)}`}>
+                        {match.result.total}
+                      </div>
                     </div>
                   </div>
 
@@ -270,23 +279,27 @@ export default function MatchingWorkspacePage({
                   <div className="matching-advice-cols">
                     <div>
                       <strong style={{ fontSize: 12.5 }}>核心优势与差距</strong>
-                      <ul className="compact-bullets">
-                        {match.result.strengths.slice(0, 2).map((s) => <li key={s}>[优势] {s}</li>)}
-                        {match.result.risks.slice(0, 2).map((r) => <li key={r}>[差距] {r}</li>)}
+                      <ul className="advice-list">
+                        {match.result.strengths.slice(0, 2).map((s) => (
+                          <li key={s}><span className="advice-chip is-pro">优势</span><span>{s}</span></li>
+                        ))}
+                        {match.result.risks.slice(0, 2).map((r) => (
+                          <li key={r}><span className="advice-chip is-gap">差距</span><span>{r}</span></li>
+                        ))}
                       </ul>
                     </div>
                     <div>
                       <strong style={{ fontSize: 12.5 }}>优化后简历总结建议</strong>
-                      <p style={{ margin: "6px 0 0", fontSize: 13, color: "var(--lg-ink-secondary)", lineHeight: 1.6 }}>
+                      <p style={{ margin: "8px 0 0", fontSize: 13, color: "var(--lg-ink-secondary)", lineHeight: 1.65 }}>
                         {match.optimizedDraft.summary}
                       </p>
                     </div>
                   </div>
 
-                  {insight.modelMessage || insight.modelInsight ? (
+                  {insight.modelInsight ? (
                     <div className="model-insight-box">
-                      {insight.modelMessage ? <strong style={{ display: "block", marginBottom: 6 }}>{insight.modelMessage}</strong> : null}
-                      {insight.modelInsight ? <ModelInsightMarkdown content={insight.modelInsight} /> : null}
+                      <ModelInsightMarkdown content={insight.modelInsight} />
+                      {insight.modelMessage ? <p className="model-insight-meta">{insight.modelMessage}</p> : null}
                     </div>
                   ) : null}
                 </div>

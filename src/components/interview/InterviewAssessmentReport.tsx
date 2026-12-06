@@ -1,4 +1,4 @@
-import { Download, FileCheck2, PanelRight, ShieldCheck, TrendingUp } from "lucide-react";
+import { ChevronDown, Download, FileCheck2, PanelRight, ShieldCheck, TrendingUp } from "lucide-react";
 import type { InterviewDimensionReport, InterviewFeedbackReport } from "../../types/interview";
 import InterviewGrowthComparisonPanel from "./InterviewGrowthComparisonPanel";
 import { GlassButton, StatusBadge } from "../lumina/GlassPrimitives";
@@ -70,30 +70,32 @@ export default function InterviewAssessmentReport({
       aria-label={report.reportKind === "formal" ? "岗位胜任力正式评估报告" : "岗位胜任力阶段性诊断报告"}
     >
       <header className="assessment-report-head">
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", marginBottom: 4 }}>
-            <div className="assessment-verdict-pill">
-              <strong className="assessment-verdict-score tabular">{report.overallScore}</strong>
-              <span>分 · 岗位适配 {report.professionalFit}%</span>
+        <div className="assessment-report-head-top">
+          <div>
+            <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", marginBottom: 4 }}>
+              <div className="assessment-verdict-pill">
+                <strong className="assessment-verdict-score tabular">{report.overallScore}</strong>
+                <span>分 · 岗位适配 {report.professionalFit}%</span>
+              </div>
+              <span style={{ fontSize: 11.5, color: "var(--lg-ink-muted)", display: "inline-flex", alignItems: "center", gap: 4 }}>
+                <FileCheck2 size={13} /> {report.reportKind === "formal" ? "正式评估" : "阶段性诊断"}
+              </span>
             </div>
-            <span style={{ fontSize: 11.5, color: "var(--lg-ink-muted)", display: "inline-flex", alignItems: "center", gap: 4 }}>
-              <FileCheck2 size={13} /> {report.reportKind === "formal" ? "正式评估" : "阶段性诊断"}
-            </span>
+            <h3 style={{ margin: "2px 0 0", fontSize: 16 }}>{report.modelName}{report.reportKind === "formal" ? "正式评估报告" : "阶段性诊断报告"}</h3>
           </div>
-          <h3 style={{ margin: "2px 0 4px", fontSize: 16 }}>{report.modelName}{report.reportKind === "formal" ? "正式评估报告" : "阶段性诊断报告"}</h3>
-          <p style={{ margin: 0, fontSize: 13.5, color: "var(--lg-ink-secondary)", lineHeight: 1.6 }}>{report.summary}</p>
-        </div>
 
-        <div style={{ display: "flex", alignItems: "center", gap: 6, flexShrink: 0 }}>
-          {onTogglePin ? (
-            <GlassButton size="sm" icon={<PanelRight size={14} />} onClick={onTogglePin}>
-              {pinned ? "移回对话区" : "右侧对照"}
+          <div style={{ display: "flex", alignItems: "center", gap: 6, flexShrink: 0 }}>
+            {onTogglePin ? (
+              <GlassButton size="sm" icon={<PanelRight size={14} />} onClick={onTogglePin}>
+                {pinned ? "移回对话区" : "右侧对照"}
+              </GlassButton>
+            ) : null}
+            <GlassButton size="sm" icon={<Download size={14} />} onClick={() => downloadReport(report)}>
+              下载报告
             </GlassButton>
-          ) : null}
-          <GlassButton size="sm" icon={<Download size={14} />} onClick={() => downloadReport(report)}>
-            下载报告
-          </GlassButton>
+          </div>
         </div>
+        <p>{report.summary}</p>
       </header>
 
       <div className="assessment-session-summary" data-testid="assessment-session-summary">
@@ -110,14 +112,18 @@ export default function InterviewAssessmentReport({
       <div className="assessment-evidence-summary">
         <div>
           <strong style={{ fontSize: 13 }}>核心优势与待补短板</strong>
-          <ul className="compact-bullets">
-            {report.strengths.slice(0, 3).map((s) => <li key={s}>[优势] {s}</li>)}
-            {report.weaknesses.slice(0, 3).map((w) => <li key={w}>[短板] {w}</li>)}
+          <ul className="advice-list">
+            {report.strengths.slice(0, 3).map((s) => (
+              <li key={s}><span className="advice-chip is-pro">优势</span><span>{s}</span></li>
+            ))}
+            {report.weaknesses.slice(0, 3).map((w) => (
+              <li key={w}><span className="advice-chip is-gap">短板</span><span>{w}</span></li>
+            ))}
           </ul>
         </div>
-        <div>
+        <div className="assessment-optimized-sample">
           <strong style={{ fontSize: 13 }}>AI 示范优化回答</strong>
-          <p style={{ margin: "6px 0 0", fontSize: 13, color: "var(--lg-ink-secondary)", lineHeight: 1.6 }}>{report.optimizedAnswer}</p>
+          <p>{report.optimizedAnswer}</p>
         </div>
       </div>
 
@@ -125,13 +131,16 @@ export default function InterviewAssessmentReport({
         {report.dimensionReports.map((dimension) => (
           <details key={dimension.id} className={`assessment-dimension-card ${dimension.status}`}>
             <summary>
-              <div>
+              <div style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
                 <strong style={{ fontSize: 13.5 }}>{dimension.name}</strong>
-                <small style={{ marginLeft: 8, fontSize: 11.5, color: "var(--lg-ink-muted)" }}>
+                <StatusBadge tone={dimension.status === "supported" ? "success" : dimension.status === "insufficient" ? "warning" : "neutral"}>
                   {dimensionStatusLabel[dimension.status]}
-                </small>
+                </StatusBadge>
               </div>
-              <em className="tabular">{dimension.score} 分</em>
+              <div style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+                <em className="tabular">{dimension.score} 分</em>
+                <ChevronDown size={15} className="ah-disclosure-icon" aria-hidden="true" />
+              </div>
             </summary>
             <div className="assessment-dimension-body">
               <p><strong>考察锚点：</strong>{dimension.anchorText}</p>

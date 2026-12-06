@@ -114,8 +114,8 @@ export default function AssistantChatPanel({
                 : memoryStatus === "error"
                   ? "记忆暂不可用"
                   : memoryCount > 0
-                    ? `长期记忆 ${memoryCount} 条`
-                    : "长期记忆已启用"}
+                    ? <><span className="assistant-memory-prefix">长期</span>记忆 {memoryCount} 条</>
+                    : <><span className="assistant-memory-prefix">长期</span>记忆已启用</>}
             </StatusBadge>
           </div>
           <button
@@ -148,6 +148,10 @@ export default function AssistantChatPanel({
                 <article key={message.id} className={`assistant-message-row ${message.role}`}>
                   {message.role === "assistant" ? (
                     <div className="assistant-bot-prose">
+                      <div className="assistant-bot-head">
+                        <span className="assistant-bot-avatar" aria-hidden="true">K</span>
+                        <span>孔明助手</span>
+                      </div>
                       <ModelInsightMarkdown className="assistant-markdown-message" content={message.content} />
                       <div className="assistant-feedback-row" aria-label="评价这条回答">
                         <button

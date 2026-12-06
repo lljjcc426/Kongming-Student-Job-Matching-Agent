@@ -306,17 +306,23 @@ export default function AdminConsolePage({
               <section className="lg-glass console-card">
                 <div className="glass-card-head">
                   <div>
-                    <h2 style={{ margin: 0, fontSize: 15 }}>请求趋势</h2>
-                    <small style={{ color: "var(--ink-tertiary)" }}>按{range === "7d" ? "天" : "小时"}统计应用接口请求</small>
+                    <h2 style={{ margin: 0, fontSize: 15, display: "inline-flex", alignItems: "center", gap: 6 }}>
+                      <Activity size={15} />
+                      <span>请求趋势</span>
+                    </h2>
+                    <small style={{ display: "block", color: "var(--ink-tertiary)" }}>按{range === "7d" ? "天" : "小时"}统计应用接口请求</small>
                   </div>
-                  <div style={{ display: "flex", gap: 12, fontSize: 12, color: "var(--ink-secondary)" }}>
+                  <div className="console-chart-meta">
+                    <span className="console-legend-item"><i style={{ background: "#007aff" }} /> 请求量</span>
+                    <span className="console-legend-item"><i style={{ background: "#d97706" }} /> 错误请求</span>
+                    <span className="console-chart-sep" aria-hidden="true" />
                     <span><Clock3 size={12} style={{ verticalAlign: "-1px" }} /> 平均 {fmtDuration(overview.summary.averageMs)}</span>
                     <span>P95 {fmtDuration(overview.summary.p95Ms)}</span>
                   </div>
                 </div>
                 <div className="console-chart">
                   <ResponsiveContainer width="100%" height={220}>
-                    <AreaChart data={overview.trend} margin={{ top: 10, right: 10, left: -24, bottom: 0 }}>
+                    <AreaChart data={overview.trend} margin={{ top: 10, right: 14, left: -22, bottom: 0 }}>
                       <defs>
                         <linearGradient id="requests-fill" x1="0" y1="0" x2="0" y2="1">
                           <stop offset="0%" stopColor="#007aff" stopOpacity={0.22} />
@@ -326,7 +332,12 @@ export default function AdminConsolePage({
                       <CartesianGrid vertical={false} stroke="rgba(15,23,42,0.06)" strokeDasharray="3 5" />
                       <XAxis
                         dataKey="time"
-                        tickFormatter={(v: string) => new Date(v).toLocaleString("zh-CN", range === "7d" ? { month: "2-digit", day: "2-digit" } : { hour: "2-digit", minute: "2-digit", hour12: false })}
+                        tickFormatter={(v: string) => {
+                          const dt = new Date(v);
+                          if (range === "7d") return dt.toLocaleString("zh-CN", { month: "2-digit", day: "2-digit" });
+                          const hm = dt.toLocaleString("zh-CN", { hour: "2-digit", minute: "2-digit", hour12: false });
+                          return dt.getHours() <= 1 ? `${dt.toLocaleString("zh-CN", { month: "2-digit", day: "2-digit" })} ${hm}` : hm;
+                        }}
                         tickLine={false}
                         axisLine={false}
                         minTickGap={36}
@@ -365,7 +376,7 @@ export default function AdminConsolePage({
                 <section className="lg-glass console-card">
                   <div className="glass-card-head">
                     <strong><Database size={15} /> 资源与业务统计</strong>
-                    <small>{overview.resources.cpuCount} 核 · 磁盘余 {fmtBytes(overview.resources.diskFreeBytes)}</small>
+                    <small>活跃账号与存储指标</small>
                   </div>
                   <div className="console-count-grid">
                     <div><strong className="tabular">{num(overview.accounts.registered)}</strong><span>正式账号</span></div>
@@ -374,6 +385,10 @@ export default function AdminConsolePage({
                     <div><strong className="tabular">{num(overview.storage.interviews)}</strong><span>面试</span></div>
                     <div><strong className="tabular">{num(overview.storage.growthPlans)}</strong><span>成长计划</span></div>
                     <div><strong className="tabular">{fmtBytes(overview.resources.processMemoryBytes)}</strong><span>应用内存</span></div>
+                  </div>
+                  <div className="console-host-summary">
+                    <span>主机配置：{overview.resources.cpuCount} 核处理器</span>
+                    <span>可用磁盘：{fmtBytes(overview.resources.diskFreeBytes)}</span>
                   </div>
                 </section>
               </div>
@@ -444,13 +459,13 @@ export default function AdminConsolePage({
                             <td className="tabular">{num(account.modelCalls)}</td>
                             <td>
                               {account.role === "admin" ? (
-                                <span style={{ fontSize: 12, color: "var(--ink-tertiary)" }}>服务器维护</span>
+                                <StatusBadge tone="neutral">服务器维护</StatusBadge>
                               ) : (
-                                <div style={{ display: "flex", gap: 6 }}>
+                                <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
                                   <button type="button" className="ui-btn ui-btn--secondary ui-btn--sm" disabled={Boolean(pendingUser)} onClick={() => void manage(account, account.status === "active" ? "disable" : "enable")}>
                                     {account.status === "active" ? "停用" : "恢复"}
                                   </button>
-                                  <button type="button" className="ui-btn ui-btn--quiet ui-btn--sm" disabled={Boolean(pendingUser)} onClick={() => void manage(account, "revoke-sessions")}>
+                                  <button type="button" className="ui-btn ui-btn--secondary ui-btn--sm" disabled={Boolean(pendingUser)} onClick={() => void manage(account, "revoke-sessions")}>
                                     撤销会话
                                   </button>
                                 </div>

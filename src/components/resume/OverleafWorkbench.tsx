@@ -301,6 +301,7 @@ export default function OverleafWorkbench({ userId, resume }: OverleafWorkbenchP
             <span>导入文件夹</span>
             <input ref={folderInputRef} type="file" multiple hidden onChange={(e) => { void ingestFiles(e.target.files, true); e.currentTarget.value = ""; }} />
           </label>
+          <span className="overleaf-toolbar-sep" aria-hidden="true" />
           <GlassButton size="sm" icon={<Play size={13} />} busy={compileStatus === "compiling"} onClick={() => void runCompile(entryPath, files)}>
             编译 PDF
           </GlassButton>
@@ -308,7 +309,7 @@ export default function OverleafWorkbench({ userId, resume }: OverleafWorkbenchP
             下载工程
           </GlassButton>
           <GlassButton size="sm" icon={<ExternalLink size={13} />} onClick={() => void exportZip(true)}>
-            Overleaf ↗
+            Overleaf
           </GlassButton>
           <GlassButton tone="primary" size="sm" icon={<Download size={13} />} onClick={handleExportPdf}>
             导出 PDF

@@ -251,7 +251,9 @@ export default function IdentityDialog({
             {required ? <ArrowRight size={15} aria-hidden="true" /> : null}
           </button>
 
-          <button type="button" className="ui-btn ui-btn--secondary ui-btn--md identity-demo-action" onClick={() => void loginDemo()} disabled={busy || loading}>
+          {required ? <div className="identity-demo-divider"><span>或</span></div> : null}
+
+          <button type="button" className="ui-btn ui-btn--quiet ui-btn--md identity-demo-action" onClick={() => void loginDemo()} disabled={busy || loading}>
             <Compass size={15} aria-hidden="true" />
             <span>{required ? "访客体验" : "以访客身份体验"}</span>
           </button>
@@ -337,7 +339,8 @@ export default function IdentityDialog({
                 <span>{busy ? "正在创建" : "注册"}</span>
                 <ArrowRight size={15} aria-hidden="true" />
               </button>
-              <button type="button" className="ui-btn ui-btn--secondary ui-btn--md identity-demo-action" onClick={() => void loginDemo()} disabled={busy || loading}>
+              <div className="identity-demo-divider"><span>或</span></div>
+              <button type="button" className="ui-btn ui-btn--quiet ui-btn--md identity-demo-action" onClick={() => void loginDemo()} disabled={busy || loading}>
                 <Compass size={15} aria-hidden="true" />
                 <span>访客体验</span>
               </button>

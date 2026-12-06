@@ -230,7 +230,7 @@ function Workspace({
     resume: { title: "简历工作台", subtitle: hasAnalysis ? selectedJob.title : undefined },
     jobs: { title: "岗位推荐", subtitle: hasAnalysis ? selectedJob.title : undefined },
     interview: { title: "模拟面试", subtitle: hasAnalysis ? selectedJob.title : undefined },
-    growth: { title: "成长规划", subtitle: growth.plan ? `目标日期 ${growth.plan.targetDate}` : undefined },
+    growth: { title: "成长规划", subtitle: growth.plan ? growth.plan.targetJobTitle : undefined },
     assistant: { title: "AI 助手" },
   };
   const currentHeader = pageTitles[activePage];
