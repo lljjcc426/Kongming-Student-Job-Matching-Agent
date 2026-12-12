@@ -45,6 +45,7 @@ class NeuralJobSearch(LexicalJobKnowledgeBase):
         return {"ready": True, "loaded": True, "manifest": {
             "version_id": self.version, "record_count": len(self.jobs), "node_count": len(self.sections),
             "embedding_model": "BAAI/bge-small-zh-v1.5", "vector_backend": "exact-cosine"},
+            "database": {"ready": True, "pointsCount": len(self.sections)},
             "reranker": {"configured": True, "loaded": False, "model": "BAAI/bge-reranker-v2-m3",
                          "localModelAvailable": True, "device": "cpu", "maxLength": 64, "topN": 2}}
 
@@ -101,7 +102,8 @@ class NeuralJobSearch(LexicalJobKnowledgeBase):
                 "retrievalDiagnostics": {"backend": "bm25+exact-cosine", "denseNodesRetrieved": len(self.sections),
                 "denseCandidatesRetrieved": len(dense), "rerankerEnabled": body.get("rerank") is not False,
                 "rerankerApplied": bool(scores), "rerankerModel": "BAAI/bge-reranker-v2-m3", "rerankCandidates": len(scores),
-                "rerankElapsedMs": round((time.perf_counter()-rank_start)*1000, 1), "cacheHit": False}}
+                "rerankElapsedMs": round((time.perf_counter()-rank_start)*1000, 1), "cacheHit": False,
+                "cacheBypassed": bypass}}
         if not bypass:
             self.cache._cache_put(cache_key, response)
         return response

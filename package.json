@@ -17,6 +17,7 @@
     "collect:jobs": "node scripts/collect-official-jobs.cjs",
     "verify:parsers": "node scripts/verify-parsers.cjs",
     "verify:provider": "node scripts/verify-provider-config.cjs",
+    "verify:skills": "node scripts/verify-career-skills.mjs",
     "verify:server": "node scripts/verify-server.cjs",
     "verify:jobs": "node scripts/verify-job-dataset.cjs",
     "verify:job-db": "node scripts/verify-job-database.cjs",

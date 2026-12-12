@@ -91,7 +91,7 @@ const localStatus = async () => {
 
 export async function runJobKnowledgeSearch(
   body,
-  { allowLocal = true, allowRemote = true } = {},
+  { allowLocal = true, allowRemote = true, signal } = {},
 ) {
   const validationError = validateSearchBody(body);
   if (validationError) {
@@ -102,7 +102,7 @@ export async function runJobKnowledgeSearch(
   const mode = backendMode();
   if (mode === "remote" || (!allowLocal && mode !== "local")) {
     return allowRemote
-      ? searchRemoteJobKnowledge(normalizedBody)
+      ? searchRemoteJobKnowledge(normalizedBody, signal)
       : { status: 503, payload: { ok: false, error: "远程岗位知识库未启用。" } };
   }
   if (mode === "local" && !allowLocal) {
@@ -118,7 +118,7 @@ export async function runJobKnowledgeSearch(
     } catch (error) {
       if (mode === "auto" && allowRemote && hasRemoteJobKnowledge()) {
         console.warn("[job-rag] local search unavailable; using remote backend");
-        return searchRemoteJobKnowledge(normalizedBody);
+        return searchRemoteJobKnowledge(normalizedBody, signal);
       }
       return {
         status: 503,

@@ -182,7 +182,15 @@ MODEL_VISION_MODEL=your_vision_model_id
 
 ## 联网搜索
 
-求职助手的联网招聘查询默认使用国家大学生就业服务平台。需要通用网页搜索时，可在服务端设置 `WEB_SEARCH_BASE_URL` 指向启用了 JSON 搜索格式的 SearXNG 实例。岗位库检索沿用岗位知识库配置。
+求职助手默认查询国家大学生就业服务平台。岗位库检索沿用岗位知识库配置。需要核对招聘公告原文时，启动 [Agent Web Search](https://github.com/pythc/agent-web-search)，在应用服务端设置以下环境变量并重启应用。
+
+```dotenv
+WEB_SEARCH_MCP_URL=http://127.0.0.1:4496/mcp
+```
+
+应用与检索服务部署在不同主机时，填写可访问的 HTTPS 地址。启用鉴权时，在服务端设置 `WEB_SEARCH_MCP_TOKEN`。搜索网关按自身策略保存查询和公开网页快照。
+
+助手可以合并最多三条检索词。原文核对从本轮候选中读取最多三个页面，每页提取两段，标注历史快照与部分失败。未配置 MCP 时，可设置 `WEB_SEARCH_BASE_URL` 指向启用 JSON 搜索的 SearXNG 实例，该模式仅提供搜索摘要。
 
 ## 模拟面试语音
 

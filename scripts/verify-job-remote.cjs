@@ -8,9 +8,9 @@ const { spawn } = require("node:child_process");
 const { pathToFileURL } = require("node:url");
 
 const PYTHON_PATH = process.env.JOB_RAG_PYTHON_PATH
-  || "D:\\conda_envs\\kongming-rag\\python.exe";
+  || (process.platform === "win32" ? "D:\\conda_envs\\kongming-rag\\python.exe" : "python3");
 const REPORT_PATH = process.env.JOB_RAG_REMOTE_REPORT_PATH
-  || "D:\\Kongming-RAG\\jobs-v1\\index\\remote-rag-verification.json";
+  || path.resolve("output/verification/remote-rag-verification.json");
 const SERVICE_PATH = path.resolve("server/job_rag_http_service.py");
 const CORE_URL = pathToFileURL(path.resolve("server/jobKnowledgeCore.js")).href;
 const SEARCH_API_URL = pathToFileURL(path.resolve("api/jobs/search.js")).href;
@@ -97,7 +97,7 @@ const mockResponse = () => {
 const closeServer = (server) => new Promise((resolve) => server.close(resolve));
 
 async function main() {
-  if (!fs.existsSync(PYTHON_PATH)) {
+  if (path.isAbsolute(PYTHON_PATH) && !fs.existsSync(PYTHON_PATH)) {
     throw new Error(`RAG Python 环境不存在：${PYTHON_PATH}`);
   }
 
@@ -133,7 +133,9 @@ async function main() {
   let failureServer;
   try {
     const directStatus = await waitForService(baseUrl, serviceProcess, stderrLines);
-    assert.equal(directStatus.payload.database.pointsCount, 1500);
+    const nodeCount = directStatus.payload.manifest.node_count;
+    assert.ok(nodeCount > 0);
+    assert.equal(directStatus.payload.database.pointsCount, nodeCount);
     assert.equal("path" in directStatus.payload.database, false);
     assert.equal("dataset_path" in directStatus.payload.manifest, false);
     assert.equal("storage_dir" in directStatus.payload.manifest, false);
@@ -184,7 +186,7 @@ async function main() {
     });
     assert.equal(status.status, 200);
     assert.equal(status.payload.ready, true);
-    assert.equal(status.payload.database.pointsCount, 1500);
+    assert.equal(status.payload.database.pointsCount, nodeCount);
     assert.equal("path" in status.payload.database, false);
     assert.equal(JSON.stringify(status.payload).includes("D:\\"), false);
 

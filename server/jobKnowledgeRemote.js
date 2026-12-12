@@ -120,7 +120,7 @@ const sanitizeStatusPayload = (payload) => ({
   loadedAt: payload.loaded_at || null,
 });
 
-const requestRemote = async (kind, body) => {
+const requestRemote = async (kind, body, signal) => {
   let endpoint;
   try {
     endpoint = endpointFromEnvironment(kind);
@@ -162,7 +162,7 @@ const requestRemote = async (kind, body) => {
       },
       body: kind === "search" ? JSON.stringify(body) : undefined,
       redirect: "error",
-      signal: controller.signal,
+      signal: signal ? AbortSignal.any([signal, controller.signal]) : controller.signal,
     });
     const payload = await parseJsonResponse(response);
     if (!response.ok) {
@@ -214,8 +214,8 @@ export const hasRemoteJobKnowledge = () => Boolean(
   || process.env.JOB_RAG_REMOTE_BASE_URL?.trim(),
 );
 
-export const searchRemoteJobKnowledge = (body) =>
-  requestRemote("search", body);
+export const searchRemoteJobKnowledge = (body, signal) =>
+  requestRemote("search", body, signal);
 
 export const getRemoteJobKnowledgeStatus = () =>
   requestRemote("status");

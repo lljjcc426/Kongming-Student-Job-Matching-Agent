@@ -54,7 +54,10 @@ export function createApp({ distPath = DIST_PATH } = {}) {
     const connection = resolveModelConnection(request.body?.task === "resume-vision");
     response.locals.modelName = connection.model;
     response.locals.modelProvider = connection.provider;
+    const controller = new AbortController();
+    response.once("close", () => controller.abort());
     const result = await runArkCompletion(request.body || {}, {
+      signal: controller.signal,
       account: request.account, sessionToken: sessionTokenFrom(request), allowLocal: allowLocalJobs, allowLocalOcr: true,
     });
     response.locals.modelUsage = result.payload.usage;

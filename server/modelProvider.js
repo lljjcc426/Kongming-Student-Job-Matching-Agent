@@ -18,7 +18,7 @@ export function resolveModelConnection(vision = false) {
   return { legacy, provider, apiKey, baseUrl, model };
 }
 
-export async function runModelCompletion({ messages, vision, maxTokens }) {
+export async function runModelCompletion({ messages, vision, maxTokens, signal }) {
   const env = process.env;
   const { legacy, provider, apiKey, baseUrl, model } = resolveModelConnection(vision);
   const timeout = Number((legacy ? env.DEEPSEEK_REQUEST_TIMEOUT_MS : env.MODEL_REQUEST_TIMEOUT_MS) || 65000);
@@ -62,7 +62,7 @@ export async function runModelCompletion({ messages, vision, maxTokens }) {
   try {
     response = await fetch(`${baseUrl}/${provider === "anthropic" ? "messages" : "chat/completions"}`, {
       method: "POST",
-      signal: AbortSignal.timeout(timeout),
+      signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(timeout)]) : AbortSignal.timeout(timeout),
       headers,
       body: JSON.stringify(requestBody),
     });
@@ -81,7 +81,7 @@ export async function runModelCompletion({ messages, vision, maxTokens }) {
   const content = provider === "anthropic"
     ? (data.content || []).filter((part) => part.type === "text").map((part) => part.text).join("\n")
     : data.choices?.[0]?.message?.content;
-  if (!content) return { status: 502, payload: { ok: false, error: "模型未返回文本，请检查模型能力与输出 token 上限。" } };
+  if (typeof content !== "string" || !content.trim()) return { status: 502, payload: { ok: false, error: "模型未返回文本，请检查模型能力与输出 token 上限。" } };
   const reported = data.usage;
   const inputTokens = reported?.input_tokens ?? reported?.prompt_tokens;
   const completionTokens = reported?.output_tokens ?? reported?.completion_tokens;

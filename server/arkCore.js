@@ -1,6 +1,7 @@
 import { runModelCompletion } from "./modelProvider.js";
 import { reviewResume } from "./resumeReview.js";
-import { completeWithSkills, searchRecruitingLinks } from "./careerSkills.js";
+import { completeWithSkills } from "./careerSkills.js";
+import { recruitingLinks } from "./careerSearch.js";
 
 const ALLOWED_TASKS = new Set(["match-analysis", "resume-vision", "resume-structure", "job-recommendations", "jd-analysis", "interview-feedback", "career-chat"]);
 const MAX_RESUME_CHARS = 12000;
@@ -126,7 +127,7 @@ const compactPersistentMemory = (memory = {}) => {
 };
 
 const buildTextPrompt = (body) => {
-  const job = compactJob(body.selectedJob);
+  const job = compactJob(body.selectedJob ?? {});
   const match = body.matchResult
     ? {
         total: body.matchResult.total,
@@ -165,7 +166,7 @@ const buildTextPrompt = (body) => {
       olderMessages: persistentMemory.relevantMessages?.filter(old => !messages.some(m => m?.role === old.role && asText(m.content, MAX_MEMORY_MESSAGE_CHARS) === old.content)),
       history: safeMessages,
       resume: asText(body.resumeText, MAX_RESUME_CHARS),
-      profile: body.resumeProfile ?? persistentMemory.resumeProfile,
+      profile: body.resumeProfile ? compactResumeProfile(body.resumeProfile) : persistentMemory.resumeProfile,
       job: body.selectedJob ? job : persistentMemory.targetJob,
       match: match ?? persistentMemory.matchResult,
     };
@@ -325,7 +326,7 @@ const extractJsonContent = (content) => {
 };
 
 
-const attachRecruitingLinks = async (content, task) => {
+const attachRecruitingLinks = async (content, task, signal) => {
   if (task !== "job-recommendations" && task !== "jd-analysis") return content;
 
   let parsed;
@@ -336,7 +337,7 @@ const attachRecruitingLinks = async (content, task) => {
   }
 
   const jobs = Array.isArray(parsed) ? parsed : [parsed];
-  const searchedLinks = await Promise.all(jobs.map((job) => searchRecruitingLinks(job)));
+  const searchedLinks = await recruitingLinks(jobs, signal);
   jobs.forEach((job, index) => {
     if (job && typeof job === "object") {
       job.applicationLinks = searchedLinks[index];
@@ -347,7 +348,7 @@ const attachRecruitingLinks = async (content, task) => {
 };
 
 export async function runArkCompletion(body, context = {}) {
-  if (body?.task === "resume-review") return reviewResume(body);
+  if (body?.task === "resume-review") return reviewResume(body, context.signal);
   const validationError = validateRequest(body);
   if (validationError) {
     return {
@@ -360,6 +361,7 @@ export async function runArkCompletion(body, context = {}) {
   }
 
   const request = {
+    signal: context.signal,
     messages: buildMessages(body),
     vision: body.task === "resume-vision",
     maxTokens: body.task === "job-recommendations" ? Math.max(700, asCount(body.jobCount) * 420) : body.task === "jd-analysis" ? 1400 : body.task === "career-chat" ? 1600 : body.task === "resume-vision" ? (imageCountOf(body) > 1 ? 2200 : 1500) : body.task === "resume-structure" ? 2400 : 1200,
@@ -368,7 +370,7 @@ export async function runArkCompletion(body, context = {}) {
     ? await completeWithSkills(request, { ...context, body }, runModelCompletion)
     : await runModelCompletion(request);
   if (result.payload.ok) {
-    result.payload.content = await attachRecruitingLinks(result.payload.content, body.task);
+    result.payload.content = await attachRecruitingLinks(result.payload.content, body.task, context.signal);
   }
   return result;
 }
