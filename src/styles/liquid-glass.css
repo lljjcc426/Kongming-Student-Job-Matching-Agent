@@ -1,0 +1,125 @@
+/* Shared materials. Keep document and overlay surfaces dense enough for reading. */
+:root {
+  --lg-canvas: #eff4f9;
+  --lg-glass: rgb(255 255 255 / 78%);
+  --lg-glass-elevated: #fcfdff;
+  --lg-glass-rail: rgb(240 247 253 / 68%);
+  --lg-glass-subtle: rgb(245 249 254 / 78%);
+  --lg-glass-inset: rgb(44 83 126 / 7%);
+  --lg-glass-inset-hover: rgb(44 83 126 / 13%);
+  --lg-rim: rgb(30 62 102 / 11%);
+  --lg-rim-strong: rgb(30 62 102 / 21%);
+  --lg-ink: #172232;
+  --lg-ink-secondary: #3c5066;
+  --lg-ink-muted: #51657a;
+  --lg-accent: #0066cb;
+  --lg-accent-soft: #e0f0ff;
+  --lg-accent-border: #92c6ff;
+  --lg-user-bubble-bg: linear-gradient(160deg, #e3f4ff, #cde6ff);
+  --lg-cta-bg: linear-gradient(#1484f5, #0068db 80%, #0972e4);
+  --lg-cta-shadow: inset 0 1px 1px #ffffff91, inset 0 -1px 1px #00439e52,
+    0 1px 2px #0053b52e, 0 5px 14px -5px #0072ee78;
+  --glass-edge: inset 0 1px 1px #fff, inset 1px 0 1px #ffffff9c,
+    inset -1px -1px 1px #ffffff75;
+  --lg-shadow-card: var(--glass-edge), 0 0 0 1px #2447670e, 0 8px 22px -12px #25476530;
+  --lg-shadow-pill: var(--glass-edge), 0 1px 3px #21415b19, 0 3px 8px -4px #274a6524;
+  --lg-shadow-composer: var(--glass-edge), 0 2px 5px #19354b0a, 0 12px 32px -10px #27486a29;
+  --frost: blur(18px) saturate(145%);
+  --field: linear-gradient(155deg, #ffffffba, #f8fcff8c);
+}
+
+/* The same wallpaper continues through the two halves of the login screen. */
+.auth-page {
+  background:
+    radial-gradient(ellipse 104% 104% at 100% -38%, transparent 76%, #ffffff91 76.2%, #fff3 78%, transparent 88%),
+    radial-gradient(ellipse 122% 99% at 2% 139%, #c2e7ff 44%, #91c5fd88 64%, #fff9 64.25%, transparent 82%),
+    linear-gradient(126deg, #d6eaff, #f3f9ff 38%, #d6e8fc 60%, #e6f6f3 82%, #fff1dd);
+}
+
+.auth-page .auth-showcase, .auth-page .auth-form-pane {
+  background: transparent;
+  border-color: transparent;
+}
+
+.auth-form-wrap {
+  border: 1px solid #ffffffc9;
+  background: linear-gradient(130deg, #ffffffa8, #ffffff73 65%, #ffffff9e);
+  box-shadow: var(--glass-edge), 0 0 0 1px #2d496107, 0 2px 4px #1f436809,
+    0 24px 60px -16px #18426e33;
+  border-radius: 26px;
+}
+
+.auth-form-wrap, .chat-header, .app-nav, .composer-shell, .ui-modal, .ui-toast-pill {
+  -webkit-backdrop-filter: var(--frost);
+  backdrop-filter: var(--frost);
+}
+
+.auth-brand .product-avatar, .portrait-brand .product-avatar {
+  background: #ffffff9c;
+  border-color: #ffffffc7;
+  box-shadow: var(--lg-shadow-pill);
+}
+
+.auth-brand-text strong, .auth-heading, .ah-empty-greeting { letter-spacing: 0; }
+.identity-login-links button, .auth-tabs-wrap [aria-selected="true"] { color: var(--lg-accent); }
+.auth-tabs-wrap .ah-selection-indicator--underline { background: var(--lg-accent); }
+
+.chat-shell {
+  background: linear-gradient(126deg, #d8eaff, #f7fafd 43%, #f2f7fb 62%, #e3f4f3 92%, #f6eee4);
+}
+.chat-main { background: transparent; }
+.assistant-chat-panel { background: #ffffff47; }
+.app-nav, .chat-shell-secondary { background: var(--lg-glass-rail); }
+.chat-header { background: #ffffff80; }
+.nav-list button.active {
+  background: #ffffffc7;
+  border-color: #ffffffcf;
+  box-shadow: var(--lg-shadow-pill);
+  color: #075dbb;
+}
+.ui-modal, .identity-modal-shell .identity-dialog, .session-panel,
+.overleaf-codemirror, .resume-annotated-doc { background: var(--lg-glass-elevated); }
+
+.ui-btn--secondary, .ah-starter-btn, .identity-demo-action, .nav-identity,
+.ah-selection-indicator--pill, .composer-shell {
+  background: var(--field);
+  box-shadow: var(--lg-shadow-pill);
+  border-color: #ffffffca;
+}
+.composer-shell { box-shadow: var(--lg-shadow-composer); }
+.identity-wide-action, .identity-demo-action, .ah-starter-btn { border-radius: 999px; }
+.ui-seg-track:not(.is-underline) { box-shadow: inset 0 1px 3px #1b3d5a0d; }
+
+.ui-input-shell:not(.is-error), .collab-target-field {
+  background: var(--field);
+  border-color: #3e64851c;
+  box-shadow: inset 0 1px 2px #2646660c, 0 1px 1px #fff9;
+}
+.auth-input.ui-input-shell {
+  border-radius: 16px;
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+}
+.ui-input-shell:not(.is-error):focus-within, .collab-target-field:focus-within,
+.composer-shell:focus-within {
+  border-color: #167de4ba;
+  box-shadow: var(--glass-edge), 0 0 0 3px #007aff21;
+}
+.ui-btn:focus-visible, .ah-starter-btn:focus-visible, .nav-list button:focus-visible {
+  outline: 2px solid var(--lg-accent);
+  outline-offset: 2px;
+}
+
+@media (max-width: 800px) {
+  .app-nav { background: #f2f7fef5; }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  :root {
+    --frost: none;
+    --field: #fff;
+    --lg-glass: #fff;
+    --lg-glass-rail: #f3f7fc;
+    --lg-rim: #b6c4d1;
+  }
+  .auth-form-wrap, .chat-header, .assistant-chat-panel { background: #fff; }
+}
