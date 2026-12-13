@@ -1,11 +1,22 @@
 import { useEffect, useRef, type CSSProperties } from "react";
 import KCharacter from "../companion/KCharacter";
+import type { KSkinId } from "../../features/companion/kCompanionSkins";
 
-const cast = [
-  { x: 27, y: 21, size: 39, entry: -40, tilt: 6, delay: 0, light: "#344d73", dark: "#203550" },
-  { x: 11, y: 22, size: 28, entry: -45, tilt: -6, delay: 0.08, light: "#66aace", dark: "#35779c" },
-  { x: 48, y: 35, size: 34, entry: 45, tilt: 6, delay: 0.14, light: "#62a89e", dark: "#35776f" },
-  { x: 65, y: 26, size: 24, entry: 50, tilt: 8, delay: 0.2, light: "#d9b466", dark: "#b3853e" },
+const cast: Array<{
+  x: number;
+  y: number;
+  size: number;
+  entry: number;
+  tilt: number;
+  delay: number;
+  light: string;
+  dark: string;
+  skin: KSkinId;
+}> = [
+  { x: 27, y: 21, size: 39, entry: -40, tilt: 6, delay: 0, light: "#2b3240", dark: "#11151d", skin: "obsidian" },
+  { x: 11, y: 22, size: 28, entry: -45, tilt: -6, delay: 0.08, light: "#3b82f6", dark: "#1d4ed8", skin: "cobalt" },
+  { x: 48, y: 35, size: 34, entry: 45, tilt: 6, delay: 0.14, light: "#14b8a6", dark: "#0f766e", skin: "lagoon" },
+  { x: 65, y: 26, size: 24, entry: 50, tilt: 8, delay: 0.2, light: "#fb923c", dark: "#c2410c", skin: "citrus" },
 ];
 
 export default function AuthCoordinationGraphic() {
@@ -59,12 +70,12 @@ export default function AuthCoordinationGraphic() {
   return (
     <div ref={scene} className="auth-ensemble" role="img" aria-label="四个 K 围看笔记本电脑">
       <div className="floor" />
-      {cast.map(({ x, y, size, entry, tilt, delay, light, dark }, i) => (
+      {cast.map(({ x, y, size, entry, tilt, delay, light, dark, skin }, i) => (
         <div key={light} className={i === 0 ? "player lead" : "player"} style={{
           "--x": x + "%", "--y": y + "%", "--size": size + "%", "--dx": entry + "%",
           "--tilt": tilt + "deg", "--delay": delay + "s", "--light": light, "--dark": dark,
         } as CSSProperties}>
-          <KCharacter phase="idle" />
+          <KCharacter phase="idle" skin={skin} interactive />
         </div>
       ))}
       <div className="notebook"><div className="chassis"><div className="base" /><div className="lid" /></div></div>

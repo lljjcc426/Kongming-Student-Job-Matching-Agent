@@ -2,7 +2,9 @@ import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "re
 import { ArrowUp, ClipboardPaste, Database, FileCode2, Mic, PanelRight, ThumbsDown, ThumbsUp, Trash2, Upload, Volume2, VolumeX } from "lucide-react";
 import ModelInsightMarkdown from "./model/ModelInsightMarkdown";
 import KCharacter from "./companion/KCharacter";
-import { deriveAssistantCompanionState } from "../features/companion/companionState";
+import KCompanionPopover from "./companion/KCompanionPopover";
+import { deriveAssistantCompanionState, type CompanionPhase } from "../features/companion/companionState";
+import { useKCompanionAppearance } from "../features/companion/kCompanionSkins";
 import type {
   AgentFeedback,
   AgentFeedbackRating,
@@ -91,6 +93,9 @@ export default function AssistantChatPanel({
   const [justCompleted, setJustCompleted] = useState(false);
   const [greetingTick, setGreetingTick] = useState(0);
   const [composerFocused, setComposerFocused] = useState(false);
+  const [customizerOpen, setCustomizerOpen] = useState(false);
+  const [previewPhase, setPreviewPhase] = useState<CompanionPhase | null>(null);
+  const { skin, activeGesture, gestureSeq } = useKCompanionAppearance();
   const prevBusyRef = useRef(false);
 
   const busyNow = status === "loading" || speaking;
@@ -210,14 +215,43 @@ export default function AssistantChatPanel({
       {messages.length > 0 ? (
         <div className="assistant-companion-strip" data-phase={companion.phase}>
           <div className="assistant-companion-strip-inner">
-            <div className="k-companion-pill" data-phase={companion.phase}>
-              <KCharacter phase={companion.phase} activeAudio={companion.activeAudio} size="sm" />
-              <div className="k-companion-copy">
-                <span className="k-companion-title">孔明助手</span>
-                {companion.phase !== "idle" && companion.phase !== "completed" ? (
-                  <span className="k-companion-status" role="status">{companion.label}</span>
-                ) : null}
-              </div>
+            <div className="k-customizer-anchor">
+              <button
+                type="button"
+                className="k-companion-pill k-companion-pill-trigger"
+                data-phase={previewPhase ?? companion.phase}
+                data-k-popover-trigger
+                aria-label="定制 K 小人样式与动效"
+                title="点击切换 K 小人皮肤与动效"
+                onClick={() => setCustomizerOpen((v) => !v)}
+              >
+                <KCharacter
+                  phase={previewPhase ?? companion.phase}
+                  skin={skin}
+                  gesture={activeGesture ?? undefined}
+                  gestureTrigger={gestureSeq}
+                  activeAudio={companion.activeAudio || previewPhase === "listening" || previewPhase === "speaking"}
+                  size="sm"
+                  interactive={false}
+                />
+                <div className="k-companion-copy">
+                  <span className="k-companion-title">孔明助手</span>
+                  {companion.phase !== "idle" && companion.phase !== "completed" ? (
+                    <span className="k-companion-status" role="status">{companion.label}</span>
+                  ) : null}
+                </div>
+              </button>
+              <KCompanionPopover
+                open={customizerOpen}
+                onClose={() => {
+                  setCustomizerOpen(false);
+                  setPreviewPhase(null);
+                }}
+                phase={companion.phase}
+                previewPhase={previewPhase}
+                onPreviewPhaseChange={setPreviewPhase}
+                anchorClassName="k-customizer-popover--strip"
+              />
             </div>
           </div>
         </div>
@@ -226,14 +260,36 @@ export default function AssistantChatPanel({
       <div className="assistant-chat-body" ref={bodyRef} aria-live="polite">
         {messages.length === 0 ? (
           <div className="ah-empty-companion-stage">
-            <div className="k-companion-hero-solo" data-phase={companion.phase}>
-              <KCharacter
+            <div className="k-companion-hero-solo k-customizer-anchor" data-phase={previewPhase ?? companion.phase}>
+              <button
+                type="button"
+                className="k-hero-trigger"
+                data-k-popover-trigger
+                aria-label="定制 K 小人样式与动效"
+                title="点击体验 K 小人多种样式与物理动效"
+                onClick={() => setCustomizerOpen((v) => !v)}
+              >
+                <KCharacter
+                  phase={previewPhase ?? companion.phase}
+                  skin={skin}
+                  gesture={activeGesture ?? undefined}
+                  gestureTrigger={gestureSeq}
+                  activeAudio={companion.activeAudio || previewPhase === "listening" || previewPhase === "speaking"}
+                  greeting={greetingTick}
+                  size="lg"
+                  trackPointer
+                  interactive={false}
+                />
+              </button>
+              <KCompanionPopover
+                open={customizerOpen}
+                onClose={() => {
+                  setCustomizerOpen(false);
+                  setPreviewPhase(null);
+                }}
                 phase={companion.phase}
-                activeAudio={companion.activeAudio}
-                greeting={greetingTick}
-                size="lg"
-                trackPointer
-                interactive
+                previewPhase={previewPhase}
+                onPreviewPhaseChange={setPreviewPhase}
               />
               {companion.phase !== "idle" && companion.phase !== "completed" ? (
                 <span className="k-companion-status" role="status">{companion.label}</span>

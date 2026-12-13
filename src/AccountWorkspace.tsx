@@ -13,6 +13,7 @@ import { loadWorkspace, type WorkspaceSnapshot } from "./features/workspace/work
 import { useWorkspacePersistence } from "./features/workspace/useWorkspacePersistence";
 import ResumeStudioPage from "./pages/ResumeStudioPage";
 import { AgentRuntimeProvider } from "./features/runtime/useAgentRuntimeTimeline";
+import { KCompanionProvider } from "./features/companion/kCompanionSkins";
 import { GlassButton } from "./components/lumina/GlassPrimitives";
 
 const AIAssistantPage = lazy(() => import("./pages/AIAssistantPage"));
@@ -63,19 +64,21 @@ export default function AccountWorkspace(props: WorkspaceProps) {
   if (!loaded) return <PageLoadingFallback />;
 
   return (
-    <AgentRuntimeProvider key={`${props.identity.userId}-${revision}`}>
-      <Workspace
-        {...props}
-        key={revision}
-        initialWorkspace={loaded.snapshot}
-        initialPage={entryPage}
-        onClearWorkspace={(page) => {
-          setLoaded({ snapshot: null });
-          setEntryPage(page);
-          setRevision((value) => value + 1);
-        }}
-      />
-    </AgentRuntimeProvider>
+    <KCompanionProvider userId={props.identity.userId}>
+      <AgentRuntimeProvider key={`${props.identity.userId}-${revision}`}>
+        <Workspace
+          {...props}
+          key={revision}
+          initialWorkspace={loaded.snapshot}
+          initialPage={entryPage}
+          onClearWorkspace={(page) => {
+            setLoaded({ snapshot: null });
+            setEntryPage(page);
+            setRevision((value) => value + 1);
+          }}
+        />
+      </AgentRuntimeProvider>
+    </KCompanionProvider>
   );
 }
 

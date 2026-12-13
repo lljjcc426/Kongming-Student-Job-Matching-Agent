@@ -626,6 +626,7 @@ export default function InterviewPage({
                 activeAudio={companion.activeAudio}
                 greeting={messages.length === 0 ? greetingTick : undefined}
                 size="sm"
+                interactive
               />
               <div className="k-companion-copy">
                 <span className="k-companion-title">AI 面试官</span>
