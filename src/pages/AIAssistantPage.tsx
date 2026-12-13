@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type RefObject } from "react";
 import AssistantChatPanel, { type AssistantChatMessage, type AssistantChatStatus } from "../components/AssistantChatPanel";
 import ResumeCollabPane, { type CollabPaneMode } from "../components/assistant/ResumeCollabPane";
+import { SegmentedControl } from "../components/lumina/GlassPrimitives";
 import type { AsyncStatus } from "../app/types";
 import type { StructuredResume } from "../modelParsers";
 import type {
@@ -74,13 +75,23 @@ export default function AIAssistantPage({
   const [startInEdit, setStartInEdit] = useState(false);
   const [jobTitle, setJobTitle] = useState(defaultJobTitle);
   const [mobileView, setMobileView] = useState<"chat" | "review" | "latex">("chat");
+  const [collabWidthPct, setCollabWidthPct] = useState<number | null>(null);
+  const [resizingSplit, setResizingSplit] = useState(false);
 
+  const containerRef = useRef<HTMLDivElement | null>(null);
   const pendingUploadReviewRef = useRef(false);
   const prevDocStatusRef = useRef(documentStatus);
+  const seededDefaultJobRef = useRef(Boolean(defaultJobTitle.trim()));
 
   useEffect(() => {
-    if (!jobTitle.trim() && defaultJobTitle.trim()) {
+    const trimmed = defaultJobTitle.trim();
+    if (!trimmed) {
+      seededDefaultJobRef.current = false;
+      return;
+    }
+    if (!seededDefaultJobRef.current && !jobTitle.trim()) {
       setJobTitle(defaultJobTitle);
+      seededDefaultJobRef.current = true;
     }
   }, [defaultJobTitle, jobTitle]);
 
@@ -146,47 +157,77 @@ export default function AIAssistantPage({
     }
   };
 
+  const effectiveWidthPct = collabWidthPct ?? (collabMode === "latex" ? 62 : 47);
+
+  const handleSplitPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const container = containerRef.current;
+    if (!container) return;
+    event.preventDefault();
+    setResizingSplit(true);
+    const updateFromClientX = (clientX: number) => {
+      const rect = container.getBoundingClientRect();
+      if (!rect.width) return;
+      const rightRatio = ((rect.right - clientX) / rect.width) * 100;
+      setCollabWidthPct(Math.max(30, Math.min(70, Number(rightRatio.toFixed(1)))));
+    };
+    updateFromClientX(event.clientX);
+    const onMove = (moveEvent: PointerEvent) => updateFromClientX(moveEvent.clientX);
+    const onUp = () => {
+      setResizingSplit(false);
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onUp);
+    };
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onUp);
+  };
+
+  const handleSplitKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (event.key === "ArrowLeft") {
+      event.preventDefault();
+      setCollabWidthPct((prev) => Math.min(70, (prev ?? effectiveWidthPct) + 3));
+    } else if (event.key === "ArrowRight") {
+      event.preventDefault();
+      setCollabWidthPct((prev) => Math.max(30, (prev ?? effectiveWidthPct) - 3));
+    } else if (event.key === "Home" || event.key === "Enter") {
+      event.preventDefault();
+      setCollabWidthPct(null);
+    }
+  };
+
   return (
     <div
+      ref={containerRef}
       className={`ai-assistant-page ${collabOpen ? "has-collab" : ""} ${collabOpen && collabMode === "latex" ? "is-latex-mode" : ""}`}
       data-mobile-view={mobileView}
+      style={
+        collabOpen && collabWidthPct !== null
+          ? ({ "--collab-width": `${collabWidthPct}%` } as CSSProperties)
+          : undefined
+      }
     >
-      <div className="assistant-mobile-tabs" role="tablist" aria-label="手机端视图切换">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={mobileView === "chat"}
-          className={mobileView === "chat" ? "is-active" : ""}
-          onClick={() => setMobileView("chat")}
-        >
-          对话助手
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={mobileView === "review"}
-          className={mobileView === "review" ? "is-active" : ""}
-          onClick={() => {
-            setCollabOpen(true);
-            setCollabMode("review");
-            setMobileView("review");
+      <div className="assistant-mobile-tabs">
+        <SegmentedControl
+          ariaLabel="手机端视图切换"
+          variant="pill"
+          value={mobileView}
+          onChange={(next) => {
+            if (next === "review") {
+              setCollabOpen(true);
+              setCollabMode("review");
+            } else if (next === "latex") {
+              setCollabOpen(true);
+              setCollabMode("latex");
+            }
+            setMobileView(next);
           }}
-        >
-          原文批注{annotations.length ? ` (${annotations.length})` : ""}
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={mobileView === "latex"}
-          className={mobileView === "latex" ? "is-active" : ""}
-          onClick={() => {
-            setCollabOpen(true);
-            setCollabMode("latex");
-            setMobileView("latex");
-          }}
-        >
-          LaTeX 编译
-        </button>
+          options={[
+            { value: "chat" as const, label: "对话助手" },
+            { value: "review" as const, label: `原文批注${annotations.length ? ` (${annotations.length})` : ""}` },
+            { value: "latex" as const, label: "LaTeX 编译" },
+          ]}
+        />
       </div>
 
       <AssistantChatPanel
@@ -221,7 +262,23 @@ export default function AIAssistantPage({
       />
 
       {collabOpen ? (
-        <ResumeCollabPane
+        <>
+          <div
+            className="harness-split-resizer"
+            role="separator"
+            aria-orientation="vertical"
+            aria-label="调整协作区宽度"
+            aria-valuenow={Math.round(effectiveWidthPct)}
+            aria-valuemin={30}
+            aria-valuemax={70}
+            tabIndex={0}
+            title="拖拽调整分栏宽度（双击恢复默认）"
+            data-dragging={resizingSplit ? "true" : undefined}
+            onPointerDown={handleSplitPointerDown}
+            onDoubleClick={() => setCollabWidthPct(null)}
+            onKeyDown={handleSplitKeyDown}
+          />
+          <ResumeCollabPane
           userId={userId}
           resumeText={resumeText}
           structuredResume={structuredResume}
@@ -253,11 +310,12 @@ export default function AIAssistantPage({
           onUploadFile={handleUploadWithReview}
           onPasteSubmit={(rawText) => onPasteResume(rawText)}
           onEditResumeText={(nextText) => onReplaceResumeText(nextText)}
-          onClose={() => {
-            setCollabOpen(false);
-            setMobileView("chat");
-          }}
-        />
+            onClose={() => {
+              setCollabOpen(false);
+              setMobileView("chat");
+            }}
+          />
+        </>
       ) : null}
     </div>
   );

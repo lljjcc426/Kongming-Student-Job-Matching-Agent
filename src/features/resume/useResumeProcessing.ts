@@ -27,6 +27,7 @@ import {
 import { MAX_RESUME_UPLOAD_BYTES } from "./fileProcessing";
 import type { OriginalResumePreview } from "./types";
 import type { WorkspaceSnapshot } from "../workspace/workspaceClient";
+import { useAgentRuntimeActions } from "../runtime/useAgentRuntimeTimeline";
 
 type RunMatchAnalysisOptions = {
   selectedJob: Job;
@@ -81,6 +82,8 @@ export function useResumeProcessing(initial?: WorkspaceSnapshot["resume"]) {
     : INITIAL_UPLOAD_MESSAGE);
   const [resumeSource, setResumeSource] = useState(initial?.source ?? "等待上传");
   const pipelineRunRef = useRef(0);
+  const timelineRunRef = useRef<Record<number, string>>({});
+  const runtime = useAgentRuntimeActions();
   const activeProfile = useMemo(
     () => profileFromStructuredResume(structuredResume, resumeText),
     [resumeText, structuredResume],
@@ -136,11 +139,36 @@ export function useResumeProcessing(initial?: WorkspaceSnapshot["resume"]) {
     setUploadMessage(rawText.trim() ? "简历原文已更新。" : INITIAL_UPLOAD_MESSAGE);
   };
 
+  const ensureResumeRun = (runId: number, title: string) => {
+    if (timelineRunRef.current[runId]) return timelineRunRef.current[runId];
+    const timelineRunId = runtime.startRun({
+      scope: "resume",
+      title,
+    });
+    timelineRunRef.current[runId] = timelineRunId;
+    return timelineRunId;
+  };
+
   const submitPastedResume = (rawText: string, context: ResumeUploadContext & { sourceLabel?: string } = {}) => {
     const trimmed = rawText.trim();
     if (!trimmed) return;
     const runId = pipelineRunRef.current + 1;
     pipelineRunRef.current = runId;
+    const timelineRunId = runtime.startRun({
+      scope: "resume",
+      title: `粘贴简历分析 · ${context.sourceLabel || "直接粘贴"}`,
+      steps: [
+        {
+          id: "intake",
+          action: "文本载入",
+          target: `${trimmed.length} 字`,
+          status: "done",
+          source: "client",
+          detail: "已载入简历原文，启动画像与岗位推荐",
+        },
+      ],
+    });
+    timelineRunRef.current[runId] = timelineRunId;
     setResumeOcrDocument(null);
     setOriginalResumePreview({ kind: "text", name: context.sourceLabel || "粘贴简历文本" });
     setResumeText(trimmed);
@@ -158,6 +186,14 @@ export function useResumeProcessing(initial?: WorkspaceSnapshot["resume"]) {
     runId: number,
   ) => {
     if (runId !== pipelineRunRef.current) return;
+    const timelineRunId = ensureResumeRun(runId, "岗位知识库检索与推荐");
+    runtime.upsertStep(timelineRunId, {
+      id: "knowledge",
+      action: "知识库检索",
+      target: "studentOnly · topK=30",
+      status: "running",
+      source: "client",
+    });
     setPipelineStep("jobs");
     setModelMessage("正在从职业知识库检索真实岗位");
     const knowledgeQueries = buildJobKnowledgeQueries(
@@ -188,6 +224,12 @@ export function useResumeProcessing(initial?: WorkspaceSnapshot["resume"]) {
       },
     );
     if (knowledgeJobs.length) {
+      runtime.upsertStep(timelineRunId, {
+        id: "knowledge",
+        status: "done",
+        detail: `筛选 ${knowledgeJobs.length} 个真实岗位`,
+      });
+      runtime.finishRun(timelineRunId, "done");
       setModelJobs(knowledgeJobs);
       setModelStatus("ready");
       setPipelineStep("done");
@@ -198,11 +240,26 @@ export function useResumeProcessing(initial?: WorkspaceSnapshot["resume"]) {
       return;
     }
 
+    runtime.upsertStep(timelineRunId, {
+      id: "knowledge",
+      status: "done",
+      detail: "知识库暂无直达结果，回退模型多方向推荐",
+    });
     setModelMessage("职业知识库暂不可用，正在回退到模型岗位方向推荐");
     const agents = buildJobDiscoveryAgents(nextResume);
+    for (const [idx, agent] of agents.entries()) {
+      runtime.upsertStep(timelineRunId, {
+        id: `job-agent-${idx}`,
+        action: "模型岗位发现",
+        target: agent.focus,
+        status: "running",
+        source: "client",
+        parallelGroup: "job-agents",
+      });
+    }
     const responses = await Promise.allSettled(
-      agents.map((agent) =>
-        callArkAgent(
+      agents.map(async (agent, idx) => {
+        const res = await callArkAgent(
           {
             task: "job-recommendations",
             resumeText: nextResumeText,
@@ -212,8 +269,17 @@ export function useResumeProcessing(initial?: WorkspaceSnapshot["resume"]) {
             jobCount: agent.jobCount,
           },
           { timeoutMs: 38000 },
-        ),
-      ),
+        );
+        if (runId === pipelineRunRef.current) {
+          if (res.toolTrace?.length) runtime.appendBackendToolTrace(timelineRunId, res.toolTrace);
+          runtime.upsertStep(timelineRunId, {
+            id: `job-agent-${idx}`,
+            status: res.ok && res.content ? "done" : "error",
+            detail: res.ok ? `返回 ${agent.focus} 候选方向` : res.error || "子任务失败",
+          });
+        }
+        return res;
+      }),
     );
     if (runId !== pipelineRunRef.current) return;
     const parsedJobs = superviseRecommendedJobs(
@@ -233,12 +299,14 @@ export function useResumeProcessing(initial?: WorkspaceSnapshot["resume"]) {
     );
 
     if (!parsedJobs.length) {
+      runtime.finishRun(timelineRunId, "error");
       setModelStatus("error");
       setPipelineStep("error");
       setModelMessage("岗位推荐子任务均未返回有效结果，请补充简历信息后重试。");
       return;
     }
 
+    runtime.finishRun(timelineRunId, "done");
     setModelJobs(parsedJobs);
     setModelStatus("ready");
     setPipelineStep("done");
@@ -249,6 +317,14 @@ export function useResumeProcessing(initial?: WorkspaceSnapshot["resume"]) {
   const runModelPipeline = async (nextResumeText: string, recommendationJdText: string, runId: number) => {
     if (!nextResumeText.trim()) return;
     if (runId !== pipelineRunRef.current) return;
+    const timelineRunId = ensureResumeRun(runId, "简历画像抽取与岗位推荐");
+    runtime.upsertStep(timelineRunId, {
+      id: "structure",
+      action: "结构化抽取",
+      target: "resume-structure",
+      status: "running",
+      source: "client",
+    });
     setModelStatus("loading");
     setPipelineStep("structure");
     setModelMessage("正在调用模型解析简历并生成岗位推荐");
@@ -257,7 +333,16 @@ export function useResumeProcessing(initial?: WorkspaceSnapshot["resume"]) {
 
     const structureResponse = await callArkAgent({ task: "resume-structure", resumeText: nextResumeText });
     if (runId !== pipelineRunRef.current) return;
+    if (structureResponse.toolTrace?.length) {
+      runtime.appendBackendToolTrace(timelineRunId, structureResponse.toolTrace);
+    }
     if (!structureResponse.ok || !structureResponse.content) {
+      runtime.upsertStep(timelineRunId, {
+        id: "structure",
+        status: "error",
+        detail: structureResponse.error || "模型简历解析失败",
+      });
+      runtime.finishRun(timelineRunId, "error");
       setModelStatus("error");
       setPipelineStep("error");
       setModelMessage(structureResponse.error || "模型简历解析失败。");
@@ -267,10 +352,21 @@ export function useResumeProcessing(initial?: WorkspaceSnapshot["resume"]) {
 
     try {
       const parsedResume = parseStructuredResume(structureResponse.content, nextResumeText);
+      runtime.upsertStep(timelineRunId, {
+        id: "structure",
+        status: "done",
+        detail: `抽取技能 ${parsedResume.skills.length} 项 · 经历 ${parsedResume.internships.length + parsedResume.projects.length} 段`,
+      });
       setStructuredResume(parsedResume);
       await runJobRecommendations(nextResumeText, parsedResume, recommendationJdText, runId);
     } catch (error) {
       if (runId !== pipelineRunRef.current) return;
+      runtime.upsertStep(timelineRunId, {
+        id: "structure",
+        status: "error",
+        detail: error instanceof Error ? error.message : "结构化格式解析失败",
+      });
+      runtime.finishRun(timelineRunId, "error");
       setModelStatus("error");
       setPipelineStep("error");
       setModelMessage(error instanceof Error ? `模型返回格式无法解析：${error.message}` : "模型返回格式无法解析。");
@@ -289,13 +385,29 @@ export function useResumeProcessing(initial?: WorkspaceSnapshot["resume"]) {
     setUploadMessage(result.uploadMessage);
     if (result.source) setResumeSource(result.source);
 
+    const timelineRunId = timelineRunRef.current[runId];
     if (!result.ok) {
+      if (timelineRunId) {
+        runtime.upsertStep(timelineRunId, {
+          id: "intake",
+          status: "error",
+          detail: result.modelMessage || result.uploadMessage,
+        });
+        runtime.finishRun(timelineRunId, "error");
+      }
       setDocumentStatus("error");
       setModelStatus("error");
       setPipelineStep("error");
       return;
     }
 
+    if (timelineRunId) {
+      runtime.upsertStep(timelineRunId, {
+        id: "intake",
+        status: "done",
+        detail: `提取 ${result.text.length} 字`,
+      });
+    }
     setResumeText(result.text);
     setOriginalResumeText(result.text);
     if (result.insight) setModelInsight(result.insight);
@@ -346,6 +458,19 @@ export function useResumeProcessing(initial?: WorkspaceSnapshot["resume"]) {
       setUploadMessage("文件超过 8MB，请压缩后重新上传。");
       return;
     }
+    timelineRunRef.current[runId] = runtime.startRun({
+      scope: "resume",
+      title: `简历上传与解析 · ${file.name}`,
+      steps: [
+        {
+          id: "intake",
+          action: isImage ? "图片 OCR 识别" : isPdf ? "PDF 文本解析" : isDocx ? "DOCX 读取" : "文本读取",
+          target: file.name,
+          status: "running",
+          source: "client",
+        },
+      ],
+    });
     setUploadMessage(`正在读取 ${file.name}…`);
     setDocumentStatus("loading");
     rememberOriginalResume(file);
@@ -371,6 +496,11 @@ export function useResumeProcessing(initial?: WorkspaceSnapshot["resume"]) {
       }
       if (runId !== pipelineRunRef.current) return;
       if (!text.trim()) throw new Error("文档中没有可读取的文字，请检查内容或转换为 PDF 后上传。");
+      runtime.upsertStep(timelineRunRef.current[runId], {
+        id: "intake",
+        status: "done",
+        detail: `提取 ${text.trim().length} 字`,
+      });
       setResumeText(text);
       setOriginalResumeText(text);
       setDocumentStatus("ready");
@@ -385,6 +515,12 @@ export function useResumeProcessing(initial?: WorkspaceSnapshot["resume"]) {
       const message = isDocx
         ? `未能读取 ${file.name}，请确认文件是有效的 DOCX 文档，并包含文字。`
         : error instanceof Error ? error.message : `未能读取 ${file.name}，请检查文件格式后重试。`;
+      runtime.upsertStep(timelineRunRef.current[runId], {
+        id: "intake",
+        status: "error",
+        detail: message,
+      });
+      runtime.finishRun(timelineRunRef.current[runId], "error");
       setModelMessage(message);
       setUploadMessage(message);
     }
@@ -414,6 +550,19 @@ export function useResumeProcessing(initial?: WorkspaceSnapshot["resume"]) {
       return;
     }
     const runId = ++pipelineRunRef.current;
+    const matchTimelineRun = runtime.startRun({
+      scope: "matching",
+      title: `模型增强分析 · ${selectedJob.title}`,
+      steps: [
+        {
+          id: "match-analysis",
+          action: "深度人岗评估",
+          target: "match-analysis",
+          status: "running",
+          source: "client",
+        },
+      ],
+    });
     setModelStatus("loading");
     setPipelineStep("analysis");
     setModelMessage("正在调用模型生成增强分析");
@@ -424,8 +573,17 @@ export function useResumeProcessing(initial?: WorkspaceSnapshot["resume"]) {
       matchResult,
     });
     if (runId !== pipelineRunRef.current) return;
+    if (response.toolTrace?.length) {
+      runtime.appendBackendToolTrace(matchTimelineRun, response.toolTrace);
+    }
 
     if (response.ok && response.content) {
+      runtime.upsertStep(matchTimelineRun, {
+        id: "match-analysis",
+        status: "done",
+        detail: "已完成深度岗位适配建议",
+      });
+      runtime.finishRun(matchTimelineRun, "done");
       setModelInsight(response.content);
       setModelStatus("ready");
       setPipelineStep("done");
@@ -433,6 +591,12 @@ export function useResumeProcessing(initial?: WorkspaceSnapshot["resume"]) {
       return;
     }
 
+    runtime.upsertStep(matchTimelineRun, {
+      id: "match-analysis",
+      status: "error",
+      detail: response.error || "模型增强分析失败",
+    });
+    runtime.finishRun(matchTimelineRun, "error");
     setModelStatus("error");
     setPipelineStep("error");
     setModelMessage(response.error || "模型增强分析失败，请检查运行环境。");

@@ -20,8 +20,9 @@ import {
 } from "../../features/resumeReview/highlightRanges";
 import type { ResumeReviewerRole } from "../../features/resumeReview/resumeReviewClient";
 import type { ReviewerStateMap } from "../../features/resumeReview/useResumeReview";
-import { GlassButton, SegmentedControl, StatusBadge } from "../lumina/GlassPrimitives";
+import { GlassButton, GlassInput, SegmentedControl, StatusBadge } from "../lumina/GlassPrimitives";
 import OverleafWorkbench from "../resume/OverleafWorkbench";
+import AgentRuntimeTimeline from "../runtime/AgentRuntimeTimeline";
 
 export type CollabPaneMode = "review" | "latex";
 
@@ -221,17 +222,17 @@ export default function ResumeCollabPane({
                 {editingText ? "返回高亮视图" : "粘贴 / 编辑原文"}
               </GlassButton>
 
-              <div className="collab-target-input-wrap">
-                <label className="collab-target-field">
-                  <span>岗位</span>
-                  <input
-                    className="collab-target-input"
-                    value={jobTitle}
-                    onChange={(e) => onJobTitleChange(e.target.value)}
-                    placeholder="目标岗位（可选）"
-                    aria-label="审阅目标岗位"
-                  />
-                </label>
+              <div className="collab-target-input-wrap flex items-center gap-3">
+                <GlassInput
+                  size="sm"
+                  value={jobTitle}
+                  onChange={(e) => onJobTitleChange(e.target.value)}
+                  placeholder="目标岗位（可选）"
+                  aria-label="审阅目标岗位"
+                  clearable
+                  clearLabel="清空"
+                  className="w-[185px]"
+                />
                 <GlassButton
                   size="sm"
                   tone="primary"
@@ -293,6 +294,8 @@ export default function ResumeCollabPane({
                 <span>{staleNotice}</span>
               </div>
             ) : null}
+
+            <AgentRuntimeTimeline scopes={["review"]} maxRuns={1} />
           </div>
 
           <div className="collab-split-scroll">
@@ -372,35 +375,17 @@ export default function ResumeCollabPane({
                 <section className="collab-annotations-section" aria-label="审阅批注列表">
                   <div className="collab-section-head">
                     <span className="collab-section-label">批注 ({annotations.length})</span>
-                    <div className="collab-filter-pills" role="tablist" aria-label="按审阅者筛选批注">
-                      <button
-                        type="button"
-                        role="tab"
-                        aria-selected={roleFilter === "all"}
-                        className={roleFilter === "all" ? "is-active" : ""}
-                        onClick={() => setRoleFilter("all")}
-                      >
-                        全部 ({annotations.length})
-                      </button>
-                      <button
-                        type="button"
-                        role="tab"
-                        aria-selected={roleFilter === "evidence"}
-                        className={roleFilter === "evidence" ? "is-active" : ""}
-                        onClick={() => setRoleFilter("evidence")}
-                      >
-                        实证 ({evidenceCount})
-                      </button>
-                      <button
-                        type="button"
-                        role="tab"
-                        aria-selected={roleFilter === "expression"}
-                        className={roleFilter === "expression" ? "is-active" : ""}
-                        onClick={() => setRoleFilter("expression")}
-                      >
-                        表达 ({expressionCount})
-                      </button>
-                    </div>
+                    <SegmentedControl
+                      ariaLabel="按审阅者筛选批注"
+                      variant="pill"
+                      value={roleFilter}
+                      onChange={setRoleFilter}
+                      options={[
+                        { value: "all" as const, label: `全部 (${annotations.length})` },
+                        { value: "evidence" as const, label: `实证 (${evidenceCount})` },
+                        { value: "expression" as const, label: `表达 (${expressionCount})` },
+                      ]}
+                    />
                   </div>
 
                   <div ref={listContainerRef} className="review-annotations-list">
@@ -419,26 +404,26 @@ export default function ResumeCollabPane({
                                 <StatusBadge tone={meta.tone} dot>{meta.label}</StatusBadge>
                                 {!ann.validRange ? <StatusBadge tone="neutral">全文建议</StatusBadge> : null}
                               </div>
-                              <div className="review-ann-actions">
+                              <div className="review-ann-actions flex items-center gap-2">
                                 {ann.validRange ? (
-                                  <button
-                                    type="button"
-                                    className="ui-btn ui-btn--quiet ui-btn--sm"
+                                  <GlassButton
+                                    tone="quiet"
+                                    size="sm"
+                                    icon={<LocateFixed size={12} />}
                                     onClick={() => focusAnnotationInDoc(ann)}
                                   >
-                                    <LocateFixed size={12} />
-                                    <span>定位</span>
-                                  </button>
+                                    定位
+                                  </GlassButton>
                                 ) : null}
                                 {ann.validRange && ann.suggestion ? (
-                                  <button
-                                    type="button"
-                                    className="ui-btn ui-btn--secondary ui-btn--sm"
+                                  <GlassButton
+                                    tone="secondary"
+                                    size="sm"
+                                    icon={<Check size={12} />}
                                     onClick={() => handleApplySuggestion(ann)}
                                   >
-                                    <Check size={12} />
-                                    <span>采纳建议</span>
-                                  </button>
+                                    采纳建议
+                                  </GlassButton>
                                 ) : null}
                               </div>
                             </header>

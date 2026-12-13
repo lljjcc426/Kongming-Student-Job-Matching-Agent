@@ -109,6 +109,16 @@ async function main() {
             ok: true,
             model: "mock",
             content: "建议重点补齐项目指标口径，并在右侧协作区对照“实证/表达”批注直接改写。",
+            toolTrace: [
+              {
+                id: "mock-kb-tool",
+                name: "search_resume_evidence",
+                label: "后端实证检索",
+                status: "done",
+                durationMs: 240,
+                outputSummary: "命中 2 条可量化项目片段",
+              },
+            ],
           },
         });
         return;
@@ -245,12 +255,17 @@ async function main() {
     assert.equal(await page.locator(".ai-assistant-page").getByText("支持语音输入").count(), 0);
     await page.screenshot({ path: path.join(artifactDir, "desktop-home.png") });
 
-    // 2. 直接问答
+    // 2. 直接问答 + 验证 AgentRuntimeTimeline 与后端 toolTrace 挂载位
     await page.locator("textarea[aria-label='AI 助手输入']").fill("结合我的简历，优先补强哪类实证？");
     await page.getByRole("button", { name: "发送", exact: true }).click();
     await page.getByText("建议重点补齐项目指标口径").waitFor();
+    const chatTimeline = page.locator('.assistant-chat-panel [data-testid="agent-runtime-timeline"][data-run-scope="assistant"]');
+    await chatTimeline.waitFor({ state: "visible" });
+    assert.equal((await chatTimeline.getByText("后端工具").count()) >= 1, true);
+    await chatTimeline.locator(".runtime-step-row", { hasText: "后端实证检索" }).click();
+    await chatTimeline.getByText("命中 2 条可量化项目片段").waitFor({ state: "visible" });
 
-    // 3. 在助手输入框附件入口直接上传支持的简历（DOCX，含 UTF-16 代理对 emoji），自动展开协作区并验证并行双发 + 局部失败恢复
+    // 3. 在助手输入框附件入口直接上传支持的简历（DOCX，含 UTF-16 代理对 emoji），自动展开协作区并验证并行双发 + 局部失败恢复 + 可拖拽分栏
     const docxPath = path.join(directory, "workbench-resume.docx");
     await fs.writeFile(
       docxPath,
@@ -262,6 +277,15 @@ async function main() {
     );
     await page.locator("input[aria-label='选择简历文件']").setInputFiles(docxPath);
     await page.locator(".assistant-collab-pane").waitFor();
+    const resizer = page.locator('.harness-split-resizer[role="separator"]');
+    await resizer.waitFor({ state: "visible" });
+    const beforeCollabBox = await page.locator(".assistant-collab-pane").boundingBox();
+    await resizer.focus();
+    await page.keyboard.press("ArrowLeft");
+    await page.keyboard.press("ArrowLeft");
+    const afterCollabBox = await page.locator(".assistant-collab-pane").boundingBox();
+    assert.equal(Boolean(beforeCollabBox && afterCollabBox && afterCollabBox.width > beforeCollabBox.width), true);
+    await resizer.dblclick();
 
     // 必须同时收到 evidence 与 expression 两次请求（不等对方结束才发第二个）
     await bothParallelArrived;
@@ -285,6 +309,7 @@ async function main() {
     assert.equal(reviewRequests.at(-1).reviewer, "expression");
     assert.equal(await page.locator(".review-annotation-card").count(), 2);
 
+    await page.waitForTimeout(240);
     await page.screenshot({ path: path.join(artifactDir, "desktop-collab.png") });
 
     // 4. 采纳一条建议修改原文：必须立刻替换文本并丢弃剩余过期批注，防止旧 UTF-16 偏移错位
@@ -294,9 +319,13 @@ async function main() {
     assert.equal(await page.locator(".review-annotation-card").count(), 0);
     assert.equal((await page.locator(".resume-annotated-doc").innerText()).includes("支持 50 并发"), true);
 
-    // 5. 粘贴新简历与目标岗位后触发并行双审阅
+    // 5. 测试 Liquid Glass 输入框液滴清空 + 粘贴新简历与目标岗位后触发并行双审阅
     await page.getByRole("button", { name: "粘贴 / 编辑原文", exact: true }).click();
-    await page.getByLabel("审阅目标岗位").fill("大模型产品实习生");
+    const targetInput = page.getByLabel("审阅目标岗位");
+    await targetInput.fill("临时误填岗位");
+    await page.locator(".collab-target-input-wrap button[aria-label='清空']").click();
+    assert.equal(await targetInput.inputValue(), "");
+    await targetInput.fill("大模型产品实习生");
     await page.getByLabel("简历原文编辑框").fill("粘贴测试简历：完成 3 轮压测并落地缓存方案；熟悉 TypeScript 与 React。");
     await page.getByRole("button", { name: "保存并双人审阅", exact: true }).click();
     await page.locator('.reviewer-progress-chip[data-reviewer="evidence"].is-done').waitFor();
@@ -306,6 +335,8 @@ async function main() {
     // 6. 同一工作区切换至 LaTeX 编辑编译再切回原文批注
     await page.locator(".assistant-collab-pane").getByRole("tab", { name: "LaTeX 编译", exact: true }).click();
     await page.locator(".assistant-collab-pane .overleaf-workbench").waitFor();
+    await page.waitForTimeout(750);
+    await page.waitForFunction(() => !document.querySelector(".assistant-collab-pane [data-glass-moving], .assistant-collab-pane [data-glass-traveling]"));
     await page.screenshot({ path: path.join(artifactDir, "desktop-latex.png") });
     await page.locator(".assistant-collab-pane").getByRole("tab", { name: "原文批注", exact: true }).click();
     await page.locator("mark.collab-highlight").first().waitFor();
@@ -314,6 +345,8 @@ async function main() {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.locator(".assistant-mobile-tabs").getByRole("tab", { name: /原文批注/ }).click();
     await page.locator(".assistant-collab-pane mark.collab-highlight").first().waitFor();
+    await page.waitForFunction(() => !document.querySelector("[data-glass-moving], [data-glass-traveling]"));
+    await page.waitForTimeout(220);
     await page.screenshot({ path: path.join(artifactDir, "mobile-collab.png") });
     const mobileNoOverflow = await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1);
     assert.equal(mobileNoOverflow, true);

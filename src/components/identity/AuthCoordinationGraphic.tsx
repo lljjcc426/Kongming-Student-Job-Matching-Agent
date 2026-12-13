@@ -2,10 +2,10 @@ import { useEffect, useRef, type CSSProperties } from "react";
 import KCharacter from "../companion/KCharacter";
 
 const cast = [
-  { x: 27, y: 21, size: 39, entry: -130, tilt: 10, delay: 0, light: "#344d73", dark: "#203550" },
-  { x: 11, y: 22, size: 28, entry: -145, tilt: -12, delay: 3.08, light: "#66aace", dark: "#35779c" },
-  { x: 48, y: 35, size: 34, entry: 155, tilt: 12, delay: 3.26, light: "#62a89e", dark: "#35776f" },
-  { x: 65, y: 26, size: 24, entry: 160, tilt: 16, delay: 3.52, light: "#d9b466", dark: "#b3853e" },
+  { x: 27, y: 21, size: 39, entry: -40, tilt: 6, delay: 0, light: "#344d73", dark: "#203550" },
+  { x: 11, y: 22, size: 28, entry: -45, tilt: -6, delay: 0.08, light: "#66aace", dark: "#35779c" },
+  { x: 48, y: 35, size: 34, entry: 45, tilt: 6, delay: 0.14, light: "#62a89e", dark: "#35776f" },
+  { x: 65, y: 26, size: 24, entry: 50, tilt: 8, delay: 0.2, light: "#d9b466", dark: "#b3853e" },
 ];
 
 export default function AuthCoordinationGraphic() {
@@ -41,8 +41,8 @@ export default function AuthCoordinationGraphic() {
       if (!event.relatedTarget) { pointer = null; schedule(); }
     }
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const open = window.setTimeout(schedule, reduced ? 0 : 2970);
-    const gather = window.setTimeout(() => { ready = true; schedule(); }, reduced ? 0 : 4790);
+    const open = window.setTimeout(schedule, reduced ? 0 : 280);
+    const gather = window.setTimeout(() => { ready = true; schedule(); }, reduced ? 0 : 520);
     document.addEventListener("pointermove", move, { passive: true });
     document.addEventListener("pointerout", leave);
     window.addEventListener("resize", schedule);

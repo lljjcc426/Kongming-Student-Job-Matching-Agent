@@ -8,6 +8,8 @@ type KCharacterProps = {
   greeting?: number;
   size?: "sm" | "md" | "lg";
   className?: string;
+  trackPointer?: boolean;
+  interactive?: boolean;
 };
 
 const SPIRAL_EYE_PATH = Array.from({ length: 65 }, (_, i) => {
@@ -31,15 +33,22 @@ export default function KCharacter({
   greeting,
   size = "md",
   className = "",
+  trackPointer,
+  interactive,
 }: KCharacterProps) {
   const gradId = useId();
   const [visualPhase, setVisualPhase] = useState<CompanionPhase>(phase);
   const [docHidden, setDocHidden] = useState(() => (typeof document !== "undefined" ? document.hidden : false));
+  const [localGreeting, setLocalGreeting] = useState(0);
   const effectivePaused = paused || docHidden;
+  const shouldTrackPointer = trackPointer ?? size === "lg";
+  const isInteractive = interactive ?? (size === "lg" || greeting !== undefined);
+  const combinedGreeting = (greeting ?? 0) + localGreeting;
 
   const characterRef = useRef<HTMLSpanElement | null>(null);
   const poseRef = useRef<HTMLSpanElement | null>(null);
   const bodyRef = useRef<HTMLSpanElement | null>(null);
+  const eyesRef = useRef<HTMLSpanElement | null>(null);
   const waveArmRef = useRef<HTMLSpanElement | null>(null);
   const previousPoseRef = useRef<string | null>(null);
   const bridgeRef = useRef<Animation | null>(null);
@@ -61,7 +70,7 @@ export default function KCharacter({
     const character = characterRef.current;
     const pose = poseRef.current;
     const arm = waveArmRef.current;
-    if (!greeting || !character || !pose || !arm || getMotionPreference().matches) return;
+    if (!combinedGreeting || !character || !pose || !arm || getMotionPreference().matches) return;
 
     const liftFrom = getComputedStyle(pose).transform;
     const armStyle = getComputedStyle(arm);
@@ -96,7 +105,7 @@ export default function KCharacter({
       greetingAnimsRef.current = [];
       delete character.dataset.greeting;
     };
-  }, [greeting, stopGreeting]);
+  }, [combinedGreeting, stopGreeting]);
 
   // Capture intermediate transform matrix before switching CSS keyframes so rapid phase changes stay continuous
   useLayoutEffect(() => {
@@ -149,13 +158,60 @@ export default function KCharacter({
     };
   }, [stopGreeting]);
 
+  useEffect(() => {
+    const eyes = eyesRef.current;
+    if (!eyes) return;
+    const resetEyes = () => {
+      eyes.style.removeProperty("--k-eye-x");
+      eyes.style.removeProperty("--k-eye-y");
+    };
+    if (
+      !shouldTrackPointer
+      || effectivePaused
+      || visualPhase === "thinking"
+      || typeof window === "undefined"
+      || !window.matchMedia("(pointer: fine)").matches
+      || getMotionPreference().matches
+    ) {
+      resetEyes();
+      return;
+    }
+
+    let rafId = 0;
+    const onPointerMove = (event: PointerEvent) => {
+      const host = characterRef.current;
+      if (!host) return;
+      if (rafId) window.cancelAnimationFrame(rafId);
+      rafId = window.requestAnimationFrame(() => {
+        const rect = host.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        const dx = (event.clientX - (rect.left + rect.width * 0.5)) / 180;
+        const dy = (event.clientY - (rect.top + rect.height * 0.4)) / 180;
+        const clampedX = Math.max(-1.8, Math.min(1.8, dx * 1.8));
+        const clampedY = Math.max(-1.2, Math.min(1.2, dy * 1.2));
+        eyes.style.setProperty("--k-eye-x", `${clampedX.toFixed(2)}px`);
+        eyes.style.setProperty("--k-eye-y", `${clampedY.toFixed(2)}px`);
+      });
+    };
+
+    window.addEventListener("pointermove", onPointerMove, { passive: true });
+    window.addEventListener("blur", resetEyes);
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+      window.removeEventListener("pointermove", onPointerMove);
+      window.removeEventListener("blur", resetEyes);
+      resetEyes();
+    };
+  }, [shouldTrackPointer, effectivePaused, visualPhase]);
+
   return (
     <span
       ref={characterRef}
-      className={`k-character k-character--${size} ${className}`.trim()}
+      className={`k-character k-character--${size} ${isInteractive ? "k-character--interactive" : ""} ${className}`.trim()}
       data-phase={visualPhase}
       data-audio={activeAudio ? "true" : undefined}
       data-paused={effectivePaused ? "true" : undefined}
+      onClick={isInteractive ? () => setLocalGreeting((n) => n + 1) : undefined}
       aria-hidden="true"
     >
       <span className="k-pose" ref={poseRef}>
@@ -199,7 +255,7 @@ export default function KCharacter({
           </svg>
 
           {/* Animated Eyes Layer positioned in K's rounded crown */}
-          <span className="k-eyes">
+          <span className="k-eyes" ref={eyesRef}>
             <span className="k-eye-layer k-eyes-open">
               <i />
               <i />
@@ -222,7 +278,7 @@ export default function KCharacter({
         </span>
 
         {/* Transient greeting wave hand attached to K's upper arm */}
-        {greeting !== undefined ? <span className="k-greeting-arm" ref={waveArmRef} /> : null}
+        {isInteractive ? <span className="k-greeting-arm" ref={waveArmRef} /> : null}
       </span>
 
       {/* Phase-reactive lightweight auxiliary glyphs */}

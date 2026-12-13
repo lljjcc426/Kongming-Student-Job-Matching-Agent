@@ -24,6 +24,7 @@ import {
   type TexFallbackDocument,
 } from "../../features/resume/latexClient";
 import { GlassButton, StatusBadge } from "../lumina/GlassPrimitives";
+import { GlassButtonGroup, GlassButtonGroupItem, GlassButtonGroupSeparator } from "@/components/liquid-glass/glass-button-group";
 import { useToast } from "../lumina/ToastProvider";
 
 type OverleafWorkbenchProps = {
@@ -293,7 +294,7 @@ export default function OverleafWorkbench({ userId, resume, compact = false }: O
           ) : null}
         </div>
 
-        <div className="overleaf-toolbar-group">
+        <div className="overleaf-toolbar-group flex items-center gap-2 flex-wrap">
           <label className="ui-btn ui-btn--secondary ui-btn--sm" style={{ cursor: "pointer" }}>
             <Upload size={13} />
             <span>导入 .tex</span>
@@ -304,16 +305,24 @@ export default function OverleafWorkbench({ userId, resume, compact = false }: O
             <span>导入文件夹</span>
             <input ref={folderInputRef} type="file" multiple hidden onChange={(e) => { void ingestFiles(e.target.files, true); e.currentTarget.value = ""; }} />
           </label>
-          <span className="overleaf-toolbar-sep" aria-hidden="true" />
-          <GlassButton size="sm" icon={<Play size={13} />} busy={compileStatus === "compiling"} onClick={() => void runCompile(entryPath, files)}>
-            编译 PDF
-          </GlassButton>
-          <GlassButton size="sm" icon={<Download size={13} />} onClick={() => void exportZip(false)}>
-            下载工程
-          </GlassButton>
-          <GlassButton size="sm" icon={<ExternalLink size={13} />} onClick={() => void exportZip(true)}>
-            Overleaf
-          </GlassButton>
+          <GlassButtonGroup aria-label="LaTeX 编译与导出工具组" size="sm" material="clear">
+            <GlassButtonGroupItem
+              disabled={compileStatus === "compiling"}
+              onClick={() => void runCompile(entryPath, files)}
+            >
+              <Play size={13} />
+              <span>{compileStatus === "compiling" ? "编译中" : "编译 PDF"}</span>
+            </GlassButtonGroupItem>
+            <GlassButtonGroupSeparator />
+            <GlassButtonGroupItem onClick={() => void exportZip(false)}>
+              <Download size={13} />
+              <span>下载工程</span>
+            </GlassButtonGroupItem>
+            <GlassButtonGroupItem onClick={() => void exportZip(true)}>
+              <ExternalLink size={13} />
+              <span>Overleaf</span>
+            </GlassButtonGroupItem>
+          </GlassButtonGroup>
           <GlassButton tone="primary" size="sm" icon={<Download size={13} />} onClick={handleExportPdf}>
             导出 PDF
           </GlassButton>

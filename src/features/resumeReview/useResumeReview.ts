@@ -5,6 +5,7 @@ import {
   type ResumeReviewerRole,
 } from "./resumeReviewClient";
 import { resolveUtf16Annotations } from "./highlightRanges";
+import { useAgentRuntimeActions } from "../runtime/useAgentRuntimeTimeline";
 
 export type ReviewerProgressStatus = "idle" | "running" | "done" | "error";
 
@@ -41,6 +42,7 @@ export function useResumeReview(currentResumeText: string) {
   const currentTextRef = useRef(currentResumeText);
   currentTextRef.current = currentResumeText;
   const abortRefs = useRef<Partial<Record<ResumeReviewerRole, AbortController>>>({});
+  const runtime = useAgentRuntimeActions();
 
   const cancelInflight = useCallback((roles: ResumeReviewerRole[] = ["evidence", "expression"]) => {
     for (const role of roles) {
@@ -105,8 +107,24 @@ export function useResumeReview(currentResumeText: string) {
       return next;
     });
 
-    await Promise.allSettled(
-      reviewers.map(async (role) => {
+    const timelineRunId = runtime.startRun({
+      scope: "review",
+      title: reviewers.length === 2
+        ? "双角色简历协同审阅"
+        : `简历审阅 · ${reviewers[0] === "evidence" ? "实证" : "表达"}`,
+      steps: reviewers.map((role) => ({
+        id: `review-${role}`,
+        action: role === "evidence" ? "实证审阅" : "表达审阅",
+        target: role,
+        status: "running",
+        source: "client",
+        parallelGroup: reviewers.length > 1 ? "reviewers" : undefined,
+        ...(jobTitle?.trim() ? { meta: { jobTitle: jobTitle.trim() } } : {}),
+      })),
+    });
+
+    const settledOutcomes = await Promise.all(
+      reviewers.map(async (role): Promise<"done" | "error" | "aborted"> => {
         const controller = new AbortController();
         abortRefs.current[role] = controller;
         const roleVersion = ++roleVersionRef.current[role];
@@ -126,20 +144,34 @@ export function useResumeReview(currentResumeText: string) {
           || roleVersionRef.current[role] !== roleVersion
           || currentTextRef.current !== targetText
         ) {
-          return;
+          return "aborted";
         }
         if (!result.ok && result.error === "aborted") {
-          return;
+          return "aborted";
+        }
+
+        if (result.ok && result.toolTrace?.length) {
+          runtime.appendBackendToolTrace(timelineRunId, result.toolTrace);
         }
 
         if (!result.ok) {
+          runtime.upsertStep(timelineRunId, {
+            id: `review-${role}`,
+            status: "error",
+            detail: result.error,
+          });
           setReviewerStates((prev) => ({
             ...prev,
             [role]: { reviewer: role, status: "error", summary: "", error: result.error, count: 0 },
           }));
-          return;
+          return "error";
         }
 
+        runtime.upsertStep(timelineRunId, {
+          id: `review-${role}`,
+          status: "done",
+          detail: `命中 ${result.annotations.length} 处原文批注`,
+        });
         setAnnotationsByRole((prev) => ({
           ...prev,
           [role]: result.annotations,
@@ -154,9 +186,23 @@ export function useResumeReview(currentResumeText: string) {
             count: result.annotations.length,
           },
         }));
+        return "done";
       }),
     );
-  }, [cancelInflight, reviewedText]);
+
+    if (settledOutcomes.every((outcome) => outcome === "aborted")) {
+      runtime.upsertStep(timelineRunId, {
+        id: `review-${reviewers[0]}`,
+        status: "done",
+        detail: "原文已更新，旧版审阅已取消",
+      });
+      runtime.finishRun(timelineRunId, "done");
+      return;
+    }
+
+    const anySuccess = settledOutcomes.some((outcome) => outcome === "done");
+    runtime.finishRun(timelineRunId, anySuccess ? "done" : "error");
+  }, [cancelInflight, reviewedText, runtime]);
 
   const rawAnnotations = useMemo(
     () => [...annotationsByRole.evidence, ...annotationsByRole.expression],

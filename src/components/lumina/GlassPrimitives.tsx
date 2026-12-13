@@ -1,7 +1,13 @@
+import { GlassButton as LiquidGlassButton } from "@/components/liquid-glass/glass-button";
+import { GlassInput as LiquidGlassInput } from "@/components/liquid-glass/glass-input";
+import { GlassLens } from "@/components/liquid-glass/glass-lens";
+import type { GlassOptics } from "@/components/liquid-glass/glass-layer";
 import {
   useRef,
   useState,
   type ButtonHTMLAttributes,
+  type ChangeEvent,
+  type ComponentProps,
   type HTMLAttributes,
   type InputHTMLAttributes,
   type ReactNode,
@@ -10,7 +16,9 @@ import {
 import { Loader2, UploadCloud } from "lucide-react";
 import { PorcelainModal, PorcelainSegmentedControl } from "./PorcelainPrimitives";
 
-/** Porcelain container card preserving legacy `.lg-glass` hooks cleanly without frosted blur. */
+export { GlassLens };
+
+/** Readable Liquid Glass surface container; reserve WebGL GlassCard for small floating focal cards over colour. */
 export function GlassCard({
   className = "",
   children,
@@ -23,11 +31,12 @@ export function GlassCard({
   );
 }
 
-export interface GlassButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+export interface GlassButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, "color"> {
   tone?: "primary" | "secondary" | "quiet" | "danger";
   size?: "sm" | "md" | "lg";
   busy?: boolean;
   icon?: ReactNode;
+  iconPosition?: "start" | "end";
 }
 
 export function GlassButton({
@@ -36,21 +45,51 @@ export function GlassButton({
   busy = false,
   disabled,
   icon,
+  iconPosition = "start",
   className = "",
   children,
+  type = "button",
   ...props
 }: GlassButtonProps) {
+  if (tone === "quiet") {
+    return (
+      <button
+        type={type}
+        {...props}
+        disabled={disabled || busy}
+        aria-busy={busy || undefined}
+        className={`ui-btn ui-btn--quiet ui-btn--${size} ${className}`.trim()}
+      >
+        {busy ? <Loader2 size={14} className="spin-icon" aria-hidden="true" /> : iconPosition === "start" ? icon : null}
+        {children}
+        {!busy && iconPosition === "end" ? icon : null}
+      </button>
+    );
+  }
+
+  const toneClasses =
+    tone === "primary"
+      ? "bg-[#0a6fe8] text-white shadow-[0_6px_18px_-4px_rgba(10,111,232,0.45)] hover:bg-[#0560cf]"
+      : tone === "danger"
+        ? "bg-[#ffeef2] text-[#c81845] border border-[#fecdd8]"
+        : "";
+
+  const material = tone === "secondary" ? "clear" : "tinted";
+
   return (
-    <button
-      type="button"
-      {...props}
+    <LiquidGlassButton
+      type={type}
+      material={material}
+      size={size}
       disabled={disabled || busy}
       aria-busy={busy || undefined}
-      className={`ui-btn ui-btn--${tone} ui-btn--${size} ${className}`.trim()}
+      icon={busy ? <Loader2 size={14} className="spin-icon" aria-hidden="true" /> : icon}
+      iconPosition={iconPosition}
+      className={`${toneClasses} ${className}`.trim()}
+      {...(props as Omit<ComponentProps<typeof LiquidGlassButton>, "children" | "className" | "size" | "material" | "icon" | "iconPosition" | "type">)}
     >
-      {busy ? <Loader2 size={14} className="spin-icon" aria-hidden="true" /> : icon}
       {children}
-    </button>
+    </LiquidGlassButton>
   );
 }
 
@@ -64,28 +103,65 @@ export function GlassIconButton({
   label: string;
   tone?: "primary" | "secondary" | "quiet" | "danger";
 }) {
+  if (tone === "quiet") {
+    return (
+      <button
+        type="button"
+        title={label}
+        aria-label={label}
+        {...props}
+        className={`ui-btn ui-btn--quiet ui-icon-btn ${className}`.trim()}
+      >
+        {children}
+      </button>
+    );
+  }
+
   return (
-    <button
+    <LiquidGlassButton
       type="button"
+      material={tone === "secondary" ? "clear" : "tinted"}
+      size="sm"
       title={label}
       aria-label={label}
-      {...props}
-      className={`ui-btn ui-btn--${tone} ui-icon-btn ${className}`.trim()}
+      className={`w-8 !px-0 ${tone === "primary" ? "bg-[#0a6fe8] text-white" : ""} ${className}`.trim()}
+      {...(props as Omit<ComponentProps<typeof LiquidGlassButton>, "children" | "className" | "size" | "material" | "type">)}
     >
       {children}
-    </button>
+    </LiquidGlassButton>
   );
 }
 
-export interface GlassInputProps extends InputHTMLAttributes<HTMLInputElement> {
+export interface GlassInputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "size"> {
   label?: string;
   hint?: string;
   error?: string;
   icon?: ReactNode;
   trailing?: ReactNode;
+  size?: "sm" | "md" | "lg";
+  clearable?: boolean;
+  clearLabel?: string;
+  material?: "clear" | "tinted";
+  optics?: GlassOptics;
+  onValueChange?: (value: string) => void;
 }
 
-export function GlassInput({ label, hint, error, icon, trailing, className = "", ...props }: GlassInputProps) {
+export function GlassInput({
+  label,
+  hint,
+  error,
+  icon,
+  trailing,
+  size = "md",
+  clearable = true,
+  clearLabel = "清空",
+  material = "clear",
+  optics,
+  onValueChange,
+  onChange,
+  className = "",
+  ...props
+}: GlassInputProps) {
   return (
     <div className={`ui-field ${className}`.trim()}>
       {label ? (
@@ -94,11 +170,31 @@ export function GlassInput({ label, hint, error, icon, trailing, className = "",
           {hint ? <small>{hint}</small> : null}
         </label>
       ) : null}
-      <div className={`ui-input-shell ${error ? "is-error" : ""}`}>
-        {icon ? <span style={{ display: "inline-flex", flexShrink: 0 }}>{icon}</span> : null}
-        <input {...props} />
-        {trailing}
-      </div>
+      <LiquidGlassInput
+        size={size}
+        material={material}
+        optics={optics}
+        start={icon}
+        end={trailing}
+        clearable={clearable}
+        clearLabel={clearLabel}
+        className={`w-full ${error ? "ring-2 ring-rose-500/60" : ""}`}
+        aria-invalid={props["aria-invalid"] ?? (error ? true : undefined)}
+        onChange={onChange}
+        onValueChange={(next, details) => {
+          onValueChange?.(next);
+          if (details.reason === "clear-press" && onChange) {
+            onChange({
+              target: { value: next },
+              currentTarget: { value: next },
+            } as unknown as ChangeEvent<HTMLInputElement>);
+          }
+        }}
+        {...(props as Omit<
+          ComponentProps<typeof LiquidGlassInput>,
+          "size" | "material" | "optics" | "start" | "end" | "clearable" | "clearLabel" | "className" | "onValueChange" | "onChange"
+        >)}
+      />
       {error ? <span className="ui-field-hint is-error">{error}</span> : null}
     </div>
   );
@@ -163,7 +259,7 @@ export function StatusBadge({
   return (
     <span className={`ui-badge ui-badge--${tone}`}>
       {dot ? <span className="ui-badge-dot" aria-hidden="true" /> : null}
-      <span>{children}</span>
+      <span className="whitespace-nowrap">{children}</span>
     </span>
   );
 }

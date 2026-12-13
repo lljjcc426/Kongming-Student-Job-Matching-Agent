@@ -8,9 +8,10 @@ import type {
   AgentFeedbackRating,
   AgentMemoryStatus,
 } from "../features/assistant/agentMemoryClient";
-import { StatusBadge } from "./lumina/GlassPrimitives";
+import { GlassButton, GlassIconButton, StatusBadge } from "./lumina/GlassPrimitives";
 import { StarterActionsBar } from "./lumina/PorcelainPrimitives";
 import { WorkbenchHeaderActions } from "./layout/WorkbenchShell";
+import AgentRuntimeTimeline from "./runtime/AgentRuntimeTimeline";
 
 export type AssistantChatMessage = {
   id: string;
@@ -89,6 +90,7 @@ export default function AssistantChatPanel({
   const [feedbackErrorFor, setFeedbackErrorFor] = useState<string | null>(null);
   const [justCompleted, setJustCompleted] = useState(false);
   const [greetingTick, setGreetingTick] = useState(0);
+  const [composerFocused, setComposerFocused] = useState(false);
   const prevBusyRef = useRef(false);
 
   const busyNow = status === "loading" || speaking;
@@ -152,20 +154,19 @@ export default function AssistantChatPanel({
     <section className="assistant-chat-panel" aria-label="AI 求职助手对话面板">
       <WorkbenchHeaderActions>
         {onToggleCollab ? (
-          <button
-            type="button"
-            className={`ui-btn ${collabOpen ? "ui-btn--secondary" : "ui-btn--quiet"} ui-btn--sm assistant-collab-toggle`}
+          <GlassButton
+            size="sm"
+            tone={collabOpen ? "secondary" : "quiet"}
+            icon={<PanelRight size={14} />}
+            className="assistant-collab-toggle"
             onClick={onToggleCollab}
           >
-            <PanelRight size={14} />
-            <span>
-              {collabOpen
-                ? "收起简历协作"
-                : hasResume
-                  ? `简历批注${annotationCount ? ` (${annotationCount})` : ""}`
-                  : "打开简历协作"}
-            </span>
-          </button>
+            {collabOpen
+              ? "收起简历协作"
+              : hasResume
+                ? `简历批注${annotationCount ? ` (${annotationCount})` : ""}`
+                : "打开简历协作"}
+          </GlassButton>
         ) : null}
         {memoryStatus !== "temporary" ? (
           <div
@@ -185,27 +186,24 @@ export default function AssistantChatPanel({
           </div>
         ) : null}
         {onToggleVoiceOutput ? (
-          <button
-            type="button"
-            className={`ui-btn ${voiceOutputEnabled || speaking ? "ui-btn--secondary" : "ui-btn--quiet"} ui-icon-btn`}
-            aria-label={speaking ? "停止语音播报" : voiceOutputEnabled ? "关闭自动语音播报" : "开启自动语音播报"}
-            title={speaking ? "正在语音播报，点击停止" : voiceOutputEnabled ? "自动语音播报已开启" : "开启自动语音播报"}
+          <GlassIconButton
+            tone={voiceOutputEnabled || speaking ? "secondary" : "quiet"}
+            label={speaking ? "停止语音播报" : voiceOutputEnabled ? "关闭自动语音播报" : "开启自动语音播报"}
             onClick={onToggleVoiceOutput}
           >
             {voiceOutputEnabled || speaking ? <Volume2 size={14} /> : <VolumeX size={14} />}
-          </button>
+          </GlassIconButton>
         ) : null}
         {memoryStatus !== "temporary" ? (
-          <button
-            type="button"
-            className="ui-btn ui-btn--quiet ui-icon-btn assistant-memory-clear"
-            aria-label="清除长期记忆"
-            title="清除当前账号的工作区与长期记忆"
+          <GlassIconButton
+            tone="quiet"
+            label="清除长期记忆"
+            className="assistant-memory-clear"
             onClick={onClearMemory}
             disabled={memoryStatus === "loading" || status === "loading"}
           >
             <Trash2 size={14} />
-          </button>
+          </GlassIconButton>
         ) : null}
       </WorkbenchHeaderActions>
 
@@ -233,7 +231,9 @@ export default function AssistantChatPanel({
                 phase={companion.phase}
                 activeAudio={companion.activeAudio}
                 greeting={greetingTick}
-                size="md"
+                size="lg"
+                trackPointer
+                interactive
               />
               {companion.phase !== "idle" && companion.phase !== "completed" ? (
                 <span className="k-companion-status" role="status">{companion.label}</span>
@@ -257,6 +257,11 @@ export default function AssistantChatPanel({
                         : []),
                     ]
               }
+            />
+            <AgentRuntimeTimeline
+              scopes={["assistant", "review", "resume"]}
+              maxRuns={1}
+              className="mt-2 w-full max-w-[680px]"
             />
           </div>
         ) : (
@@ -314,25 +319,26 @@ export default function AssistantChatPanel({
                             placeholder="城市、岗位方向等偏好"
                             onChange={(e) => setFeedbackDraft(e.target.value)}
                           />
-                          <div style={{ display: "flex", gap: 6, justifyContent: "flex-end" }}>
-                            <button
-                              type="button"
-                              className="ui-btn ui-btn--secondary ui-btn--sm"
+                          <div className="flex items-center justify-end gap-2">
+                            <GlassButton
+                              tone="secondary"
+                              size="sm"
                               onClick={() => {
                                 setFeedbackDraftFor(null);
                                 setFeedbackDraft("");
                               }}
                             >
                               取消
-                            </button>
-                            <button
-                              type="button"
-                              className="ui-btn ui-btn--primary ui-btn--sm"
+                            </GlassButton>
+                            <GlassButton
+                              tone="primary"
+                              size="sm"
+                              busy={feedbackSavingFor === message.id}
                               disabled={feedbackSavingFor === message.id}
                               onClick={() => void submitFeedback(message.id, "negative", feedbackDraft)}
                             >
                               {feedbackSavingFor === message.id ? "保存中" : "保存反馈"}
-                            </button>
+                            </GlassButton>
                           </div>
                         </div>
                       ) : null}
@@ -346,6 +352,11 @@ export default function AssistantChatPanel({
                 </article>
               );
             })}
+
+            <AgentRuntimeTimeline
+              scopes={["assistant", "review", "resume"]}
+              maxRuns={2}
+            />
 
             {status === "loading" ? (
               <article className="assistant-message-row assistant pending">
@@ -375,71 +386,76 @@ export default function AssistantChatPanel({
       ) : null}
 
       <footer className="composer-dock">
-        <div className="composer-shell">
-          <textarea
-            value={input}
-            onChange={(e) => onInputChange(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey) {
-                e.preventDefault();
-                onSend();
-              }
-            }}
-            aria-label="AI 助手输入"
-            placeholder="输入求职问题"
-          />
-          <div className="composer-footer">
-            <div className="composer-footer-left">
-              {onUploadResume ? (
-                <>
-                  <input
-                    ref={uploadInputRef}
-                    type="file"
-                    accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document,.txt,.md,.text,.pdf,application/pdf,image/*"
-                    hidden
-                    aria-label="选择简历文件"
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      if (file) void onUploadResume(file);
-                      e.currentTarget.value = "";
-                    }}
-                  />
-                  <button
-                    type="button"
-                    className="ui-btn ui-btn--quiet ui-icon-btn assistant-attach-btn"
-                    aria-label="上传简历文件"
-                    title="上传简历"
-                    onClick={() => uploadInputRef.current?.click()}
-                  >
-                    <Upload size={15} />
-                  </button>
-                </>
-              ) : null}
-              {status === "listening" || status === "loading" ? (
-                <span className="composer-status-hint">
-                  {status === "listening" ? "正在收听语音…" : "正在生成回复…"}
-                </span>
-              ) : null}
-            </div>
-            <div style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
-              <button
-                type="button"
-                className={`assistant-round-button voice ${status === "listening" ? "listening" : ""}`}
-                aria-label="语音输入"
-                onClick={onVoiceInput}
-                disabled={status === "listening" || status === "loading"}
-              >
-                <Mic size={16} />
-              </button>
-              <button
-                type="button"
-                className="assistant-round-button primary send"
-                aria-label="发送"
-                onClick={onSend}
-                disabled={!input.trim() || status === "loading"}
-              >
-                <ArrowUp size={16} />
-              </button>
+        <div
+          className={`composer-irid-wrap ${composerFocused || status === "loading" || status === "listening" || speaking ? "is-active" : ""}`}
+        >
+          <div className="composer-shell">
+            <textarea
+              value={input}
+              onFocus={() => setComposerFocused(true)}
+              onBlur={() => setComposerFocused(false)}
+              onChange={(e) => onInputChange(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.shiftKey) {
+                  e.preventDefault();
+                  onSend();
+                }
+              }}
+              aria-label="AI 助手输入"
+              placeholder="输入求职问题"
+            />
+            <div className="composer-footer">
+              <div className="composer-footer-left">
+                {onUploadResume ? (
+                  <>
+                    <input
+                      ref={uploadInputRef}
+                      type="file"
+                      accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document,.txt,.md,.text,.pdf,application/pdf,image/*"
+                      hidden
+                      aria-label="选择简历文件"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) void onUploadResume(file);
+                        e.currentTarget.value = "";
+                      }}
+                    />
+                    <GlassIconButton
+                      tone="quiet"
+                      label="上传简历文件"
+                      className="assistant-attach-btn"
+                      onClick={() => uploadInputRef.current?.click()}
+                    >
+                      <Upload size={15} />
+                    </GlassIconButton>
+                  </>
+                ) : null}
+                {status === "listening" || status === "loading" ? (
+                  <span className="composer-status-hint">
+                    {status === "listening" ? "正在收听语音…" : "正在生成回复…"}
+                  </span>
+                ) : null}
+              </div>
+              <div style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+                <button
+                  type="button"
+                  className={`assistant-round-button voice ${status === "listening" ? "listening" : ""}`}
+                  aria-label="语音输入"
+                  onClick={onVoiceInput}
+                  disabled={status === "listening" || status === "loading"}
+                >
+                  <Mic size={16} />
+                </button>
+                <button
+                  type="button"
+                  className="assistant-round-button primary send"
+                  aria-label="发送"
+                  onClick={onSend}
+                  disabled={!input.trim() || status === "loading"}
+                >
+                  <ArrowUp size={16} />
+                </button>
+              </div>
             </div>
           </div>
         </div>

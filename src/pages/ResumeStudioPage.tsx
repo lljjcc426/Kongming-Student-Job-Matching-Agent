@@ -28,13 +28,14 @@ import { findOcrHighlightRects } from "../ocrHighlight";
 import type { OcrDocument } from "../ocrTypes";
 import { findResumeHighlightRanges, RESUME_FIELD_LABELS, type ResumeFieldKey } from "../resumeHighlight";
 import type { OptimizedResumeDraft } from "../resumeOptimizer";
-import { GlassButton, SegmentedControl, StatusBadge } from "../components/lumina/GlassPrimitives";
+import { GlassButton, GlassInput, SegmentedControl, StatusBadge } from "../components/lumina/GlassPrimitives";
 import { WorkbenchDrawer } from "../components/lumina/PorcelainPrimitives";
 import { useToast } from "../components/lumina/ToastProvider";
 import { WorkbenchHeaderActions } from "../components/layout/WorkbenchShell";
 import ResumeProfileAnalysis from "../components/ResumeProfileAnalysis";
 import OverleafWorkbench from "../components/resume/OverleafWorkbench";
 import { ResumePipelineStatus } from "../components/status/PipelineStatus";
+import AgentRuntimeTimeline from "../components/runtime/AgentRuntimeTimeline";
 
 const ResumePdfPreview = lazy(() => import("./ResumePdfPreview"));
 
@@ -423,6 +424,8 @@ export default function ResumeStudioPage({
             </div>
           </div>
 
+          <AgentRuntimeTimeline scopes={["resume"]} maxRuns={1} />
+
           <div className="studio-pane-bar">
             <SegmentedControl
               ariaLabel="左侧视图切换"
@@ -504,10 +507,15 @@ export default function ResumeStudioPage({
                       </span>
                     ))}
                   </div>
-                  <div className="resume-skill-adder">
-                    <input
+                  <div className="resume-skill-adder flex items-center gap-2">
+                    <GlassInput
+                      size="sm"
                       value={newSkill}
                       placeholder="手动添加技能词，例如 React / SQL"
+                      aria-label="添加技能词"
+                      clearable
+                      clearLabel="清空"
+                      className="w-[240px]"
                       onChange={(e) => setNewSkill(e.target.value)}
                       onKeyDown={(e) => {
                         if (e.key === "Enter") {
@@ -524,15 +532,17 @@ export default function ResumeStudioPage({
                 </div>
 
                 {/* Single direct-child button inside .resume-structured-form for E2E & clean single CTA semantics */}
-                <button
-                  type="button"
-                  className="ui-btn ui-btn--primary ui-btn--lg primary-action"
+                <GlassButton
+                  tone="primary"
+                  size="lg"
+                  busy={isGenerating}
+                  icon={<BriefcaseBusiness size={16} />}
+                  className="primary-action justify-center"
                   onClick={onGenerateRecommendations}
                   disabled={!hasResume || isUploading || isGenerating}
                 >
-                  <BriefcaseBusiness size={16} />
-                  <span>{isGenerating ? "正在生成推荐…" : "生成岗位推荐"}</span>
-                </button>
+                  {isGenerating ? "正在生成推荐…" : "生成岗位推荐"}
+                </GlassButton>
               </form>
             </>
           ) : null}
@@ -662,7 +672,7 @@ export default function ResumeStudioPage({
                 <p>{optimizedDraft.summary}</p>
                 <div className="ah-delivery-actions">
                   <GlassButton size="sm" icon={copyStatus === "已复制" ? <Check size={13} /> : <Copy size={13} />} onClick={onCopyDraft}>
-                    {copyStatus || "复制优化稿"}
+                    <span>{copyStatus || "复制优化稿"}</span>
                   </GlassButton>
                   <GlassButton
                     size="sm"

@@ -29,12 +29,26 @@ export type ArkRequest = {
   persistentMemory?: AgentMemoryPromptContext;
 };
 
+export type BackendToolTraceItem = {
+  id?: string;
+  name: string;
+  label?: string;
+  status?: "pending" | "running" | "done" | "error";
+  detail?: string;
+  durationMs?: number;
+  startedAt?: number;
+  finishedAt?: number;
+  inputSummary?: string;
+  outputSummary?: string;
+};
+
 export type ArkResponse = {
   annotations?: ResumeAnnotation[];
   ok: boolean;
   model?: string;
   content?: string;
   error?: string;
+  toolTrace?: BackendToolTraceItem[];
 };
 
 const DEFAULT_TIMEOUT_MS = 75_000;

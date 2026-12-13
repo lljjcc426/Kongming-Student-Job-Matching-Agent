@@ -1,3 +1,5 @@
+import type { BackendToolTraceItem } from "../../arkClient";
+
 export type ResumeReviewerRole = "evidence" | "expression";
 
 export type ResumeReviewAnnotation = {
@@ -24,6 +26,7 @@ export type ResumeReviewApiResponse = {
   content?: string;
   error?: string;
   model?: string;
+  toolTrace?: BackendToolTraceItem[];
 };
 
 const DEFAULT_TIMEOUT_MS = 65_000;
@@ -31,7 +34,10 @@ const DEFAULT_TIMEOUT_MS = 65_000;
 export async function requestResumeReview(
   payload: ResumeReviewRequest,
   options: { signal?: AbortSignal; timeoutMs?: number } = {},
-): Promise<{ ok: true; annotations: ResumeReviewAnnotation[]; content: string; model?: string } | { ok: false; error: string }> {
+): Promise<
+  | { ok: true; annotations: ResumeReviewAnnotation[]; content: string; model?: string; toolTrace?: BackendToolTraceItem[] }
+  | { ok: false; error: string }
+> {
   const endpoint = import.meta.env.VITE_ARK_API_URL || "/api/ark";
   const timeoutController = new AbortController();
   const timeoutId = window.setTimeout(() => timeoutController.abort(), options.timeoutMs ?? DEFAULT_TIMEOUT_MS);
@@ -76,6 +82,7 @@ export async function requestResumeReview(
       annotations,
       content: typeof data.content === "string" ? data.content.trim() : "",
       model: data.model,
+      toolTrace: Array.isArray(data.toolTrace) ? data.toolTrace : undefined,
     };
   } catch (error) {
     if (error instanceof DOMException && error.name === "AbortError") {

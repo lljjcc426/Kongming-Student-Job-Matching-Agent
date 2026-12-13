@@ -42,7 +42,9 @@ import InterviewExitDialog from "../components/interview/InterviewExitDialog";
 import KCharacter from "../components/companion/KCharacter";
 import { deriveInterviewCompanionState } from "../features/companion/companionState";
 import { WorkbenchHeaderActions } from "../components/layout/WorkbenchShell";
-import { SegmentedControl } from "../components/lumina/GlassPrimitives";
+import { GlassButton, SegmentedControl } from "../components/lumina/GlassPrimitives";
+import AgentRuntimeTimeline from "../components/runtime/AgentRuntimeTimeline";
+import { useAgentRuntimeActions } from "../features/runtime/useAgentRuntimeTimeline";
 
 type InterviewPageProps = {
   userId: string;
@@ -127,6 +129,7 @@ export default function InterviewPage({
   const [reportPinned, setReportPinned] = useState(false);
   const [justFinished, setJustFinished] = useState(false);
   const [greetingTick, setGreetingTick] = useState(1);
+  const [composerFocused, setComposerFocused] = useState(false);
   const prevStatusRef = useRef<InterviewStatus>(status);
 
   useEffect(() => {
@@ -148,6 +151,7 @@ export default function InterviewPage({
   const ttsRef = useRef(new ServerSpeechAdapter());
   const voiceOutputRef = useRef(voiceOutputEnabled);
   const isFinalizingRef = useRef(false);
+  const runtime = useAgentRuntimeActions();
 
   useEffect(() => {
     voiceOutputRef.current = voiceOutputEnabled;
@@ -214,31 +218,71 @@ export default function InterviewPage({
     nextMessages: InterviewMessage[],
     nextTurns: InterviewTurn[],
     nextGrounding: InterviewGroundingContext = grounding,
+    existingRunId?: string,
   ) => {
-    setStatus("thinking");
-    const reply = await modelProvider.generateInterviewReply({
-      messages: nextMessages,
-      turns: nextTurns,
-      jobTarget: job,
-      interviewType,
-      resumeSummary,
-      currentRound: nextTurns.length + 1,
-      grounding: nextGrounding,
+    const roundNumber = nextTurns.length + 1;
+    const runId = existingRunId ?? runtime.startRun({
+      scope: "interview",
+      title: `第 ${roundNumber} 轮追问决策`,
+      steps: [
+        {
+          id: "eval-turn",
+          action: "问题生成与策略决策",
+          target: `round-${roundNumber}`,
+          status: "running",
+          source: "client",
+        },
+      ],
     });
-    const interviewerMessage = createMessage("interviewer", reply.question);
-    if (nextTurns.length && reply.decision.previousAssessment) {
-      setTurns(nextTurns.map((turn, idx) => idx === nextTurns.length - 1 ? {
-        ...turn,
-        followUp: reply.question,
-        followUpIntent: reply.decision.strategy,
-        assessment: reply.decision.previousAssessment ?? turn.assessment,
-      } : turn));
+    if (existingRunId) {
+      runtime.upsertStep(runId, {
+        id: "eval-turn",
+        action: "首轮提问生成",
+        target: "round-1",
+        status: "running",
+        source: "client",
+      });
     }
-    setActiveDecision(reply.decision);
-    setMessages((prev) => [...prev, interviewerMessage]);
-    setCurrentQuestion(reply.question);
-    await speakAsAvatar(reply.question, "listening");
-  }, [grounding, interviewType, job, modelProvider, resumeSummary, speakAsAvatar]);
+    setStatus("thinking");
+    try {
+      const reply = await modelProvider.generateInterviewReply({
+        messages: nextMessages,
+        turns: nextTurns,
+        jobTarget: job,
+        interviewType,
+        resumeSummary,
+        currentRound: roundNumber,
+        grounding: nextGrounding,
+      });
+      const interviewerMessage = createMessage("interviewer", reply.question);
+      if (nextTurns.length && reply.decision.previousAssessment) {
+        setTurns(nextTurns.map((turn, idx) => idx === nextTurns.length - 1 ? {
+          ...turn,
+          followUp: reply.question,
+          followUpIntent: reply.decision.strategy,
+          assessment: reply.decision.previousAssessment ?? turn.assessment,
+        } : turn));
+      }
+      runtime.upsertStep(runId, {
+        id: "eval-turn",
+        status: "done",
+        detail: `${reply.decision.targetCompetencyName} · 策略 ${reply.decision.strategy}`,
+      });
+      runtime.finishRun(runId, "done");
+      setActiveDecision(reply.decision);
+      setMessages((prev) => [...prev, interviewerMessage]);
+      setCurrentQuestion(reply.question);
+      await speakAsAvatar(reply.question, "listening");
+    } catch (error) {
+      runtime.upsertStep(runId, {
+        id: "eval-turn",
+        status: "error",
+        detail: error instanceof Error ? error.message : "提问生成失败",
+      });
+      runtime.finishRun(runId, "error");
+      throw error;
+    }
+  }, [grounding, interviewType, job, modelProvider, resumeSummary, runtime, speakAsAvatar]);
 
   async function finishInterview(
     finalMessages: InterviewMessage[],
@@ -253,6 +297,35 @@ export default function InterviewPage({
     setMessages(finalMessages);
     setTurns(finalTurns);
     ttsRef.current.stop();
+    const runId = runtime.startRun({
+      scope: "interview",
+      title: `生成${reportKind === "formal" ? "正式" : "阶段性"}评估报告`,
+      steps: [
+        {
+          id: "report",
+          action: "多维度评估合成",
+          target: `${finalTurns.length} 轮对话`,
+          status: "running",
+          source: "client",
+        },
+        ...(!isGuestId(userId)
+          ? [{
+              id: "memory",
+              action: "写入面试记忆",
+              target: job.title,
+              status: "pending" as const,
+              source: "client" as const,
+            }]
+          : []),
+        {
+          id: "growth",
+          action: "同步成长行动计划",
+          target: interviewType,
+          status: "pending",
+          source: "client",
+        },
+      ],
+    });
     try {
       const report = await modelProvider.generateFeedback({
         messages: finalMessages,
@@ -266,8 +339,14 @@ export default function InterviewPage({
         completionReason,
         elapsedSeconds,
       });
+      runtime.upsertStep(runId, {
+        id: "report",
+        status: "done",
+        detail: `综合评分 ${report.overallScore} 分`,
+      });
       setFeedback(report);
       if (!isGuestId(userId)) {
+        runtime.upsertStep(runId, { id: "memory", status: "running" });
         setInterviewMemoryStatus("saving");
         void saveInterviewMemory(userId, {
           interviewId: `interview-${Date.now()}`,
@@ -276,23 +355,37 @@ export default function InterviewPage({
           interviewType,
           report,
           turns: finalTurns.map(({ question, answer: ans }) => ({ question, answer: ans })),
-        }).then(() => setInterviewMemoryStatus("saved")).catch(() => setInterviewMemoryStatus("error"));
+        })
+          .then(() => {
+            setInterviewMemoryStatus("saved");
+            runtime.upsertStep(runId, { id: "memory", status: "done", detail: "已归档本次表现" });
+          })
+          .catch(() => {
+            setInterviewMemoryStatus("error");
+            runtime.upsertStep(runId, { id: "memory", status: "error", detail: "面试归档失败" });
+          });
       }
 
+      runtime.upsertStep(runId, { id: "growth", status: "running" });
       setGrowthPlanStatus("saving");
       try {
         await onComplete(report, finalTurns, interviewType);
         setGrowthPlanStatus("ready");
+        runtime.upsertStep(runId, { id: "growth", status: "done", detail: "成长行动项已更新" });
       } catch {
         setGrowthPlanStatus("error");
+        runtime.upsertStep(runId, { id: "growth", status: "error", detail: "成长计划同步失败" });
       }
 
+      runtime.finishRun(runId, "done");
       const summary = report.reportKind === "formal"
         ? `本次模拟面试已完成，综合评分 ${report.overallScore} 分。建议重点提升：${report.improvements[0] || "继续强化 STAR 量化表达"}。`
         : `已生成阶段性诊断报告（${report.overallScore} 分）。建议补充：${report.sessionEvaluation.missingRequirements[0] || "更多真实项目案例"}。`;
       setMessages((prev) => [...prev, createMessage("interviewer", summary)]);
       await speakAsAvatar(summary, "finished");
     } catch {
+      runtime.upsertStep(runId, { id: "report", status: "error", detail: "评估报告生成异常" });
+      runtime.finishRun(runId, "error");
       setStatus("error");
     } finally {
       isFinalizingRef.current = false;
@@ -312,19 +405,50 @@ export default function InterviewPage({
     isFinalizingRef.current = false;
     ttsRef.current.stop();
 
+    const startRunId = runtime.startRun({
+      scope: "interview",
+      title: `面试准备与开场 · ${job.title}`,
+      steps: [
+        {
+          id: "grounding",
+          action: "岗位与记忆上下文准备",
+          target: job.title,
+          status: "running",
+          source: "client",
+          parallelGroup: "prep",
+        },
+        {
+          id: "opening",
+          action: "开场语音播报",
+          target: interviewType,
+          status: "running",
+          source: "client",
+          parallelGroup: "prep",
+        },
+      ],
+    });
+
     const opening = firstOpeningOf(interviewType);
     const openingMessage = createMessage("interviewer", opening);
     setMessages([openingMessage]);
     setCurrentQuestion("开场介绍");
     const groundingPromise = prepareInterviewGrounding({ userId, job, resumeSummary });
     await speakAsAvatar(opening, "thinking", "opening");
+    runtime.upsertStep(startRunId, { id: "opening", status: "done", detail: "开场已播报" });
     const nextGrounding = await groundingPromise.catch(() => ({
       ...createEmptyInterviewGrounding(),
       knowledgeStatus: "error" as const,
       memoryStatus: "error" as const,
     }));
+    runtime.upsertStep(startRunId, {
+      id: "grounding",
+      status: nextGrounding.knowledgeStatus === "error" ? "error" : "done",
+      detail: nextGrounding.knowledgeStatus === "error"
+        ? "上下文降级使用基础题库"
+        : `关联知识源 ${nextGrounding.knowledgeSources.length} 条 · 历史参考 ${nextGrounding.memoryReferences.length} 条`,
+    });
     setGrounding(nextGrounding);
-    await askQuestion([openingMessage], [], nextGrounding);
+    await askQuestion([openingMessage], [], nextGrounding, startRunId);
   };
 
   const handleSendAnswer = async (mode: InterviewInputMode = inputMode) => {
@@ -462,27 +586,28 @@ export default function InterviewPage({
           />
         </div>
 
-        <button
-          type="button"
-          className="ui-btn ui-btn--secondary ui-btn--sm interview-tool-btn"
-          onClick={() => setVoiceOutputEnabled((v) => !v)}
+        <GlassButton
+          size="sm"
+          tone="secondary"
+          className="interview-tool-btn"
+          icon={voiceOutputEnabled ? <Volume2 size={14} /> : <VolumeX size={14} />}
           title="开启或静音 AI 语音播报"
+          onClick={() => setVoiceOutputEnabled((v) => !v)}
         >
-          {voiceOutputEnabled ? <Volume2 size={14} /> : <VolumeX size={14} />}
-          <span>{voiceOutputEnabled ? "语音播报开" : "已静音"}</span>
-        </button>
+          {voiceOutputEnabled ? "语音播报开" : "已静音"}
+        </GlassButton>
 
         <InterviewHistory key={userId} userId={userId} />
 
-        <button
-          type="button"
-          className="ui-btn ui-btn--primary ui-btn--sm"
+        <GlassButton
+          tone="primary"
+          size="sm"
+          icon={status === "idle" || status === "finished" ? <Play size={14} /> : <RotateCcw size={14} />}
           onClick={() => void handleStart()}
           disabled={status === "thinking" || status === "feedback"}
         >
-          {status === "idle" || status === "finished" ? <Play size={14} /> : <RotateCcw size={14} />}
-          <span>{status === "idle" || status === "finished" ? "开始面试" : "重新开始"}</span>
-        </button>
+          {status === "idle" || status === "finished" ? "开始面试" : "重新开始"}
+        </GlassButton>
       </WorkbenchHeaderActions>
 
       <div className="interview-telemetry-bar">
@@ -545,6 +670,8 @@ export default function InterviewPage({
               </article>
             ) : null}
 
+            <AgentRuntimeTimeline scopes={["interview"]} maxRuns={1} />
+
             {feedback && !reportPinned ? (
               <InterviewAssessmentReport
                 report={feedback}
@@ -559,64 +686,90 @@ export default function InterviewPage({
 
           {!feedback ? (
             <div className="interview-composer">
-              <div className="composer-shell">
-                <textarea
-                  value={answer}
-                  onChange={(e) => {
-                    setAnswer(e.target.value);
-                    setInputMode("text");
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" && !e.shiftKey) {
-                      e.preventDefault();
-                      void handleSendAnswer("text");
-                    }
-                  }}
-                  placeholder={inputDisabled ? "点击开始面试" : "输入或语音回答"}
-                  aria-label="模拟面试回答"
-                  disabled={inputDisabled}
-                />
+              <div
+                className={`composer-irid-wrap ${composerFocused || status === "thinking" || status === "listening" || status === "opening" || status === "asking" ? "is-active" : ""}`}
+              >
+                <div className="composer-shell">
+                  <textarea
+                    value={answer}
+                    onFocus={() => setComposerFocused(true)}
+                    onBlur={() => setComposerFocused(false)}
+                    onChange={(e) => {
+                      setAnswer(e.target.value);
+                      setInputMode("text");
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" && !e.shiftKey) {
+                        e.preventDefault();
+                        void handleSendAnswer("text");
+                      }
+                    }}
+                    placeholder={inputDisabled ? "点击开始面试" : "输入或语音回答"}
+                    aria-label="模拟面试回答"
+                    disabled={inputDisabled}
+                  />
 
-                <div className="interview-composer-actions">
-                  <div className="interview-composer-tools">
-                    <button
-                      type="button"
-                      className={`ui-btn ui-btn--secondary ui-btn--sm interview-tool-btn ${speechStatus === "recording" ? "is-recording" : ""}`}
-                      onClick={() => void handleVoice()}
-                      disabled={inputDisabled}
-                    >
-                      {speechStatus === "recording" ? <MicOff size={14} /> : <Mic size={14} />}
-                      <span>{speechStatus === "recording" ? "停止录音" : speechStatus === "recognizing" ? "正在识别" : "语音回答"}</span>
-                    </button>
-                    <button type="button" className="ui-btn ui-btn--quiet ui-btn--sm interview-tool-btn" onClick={() => { setAnswer(""); setInputMode("text"); }} disabled={inputDisabled}>
-                      <RotateCcw size={14} />
-                      <span>清空重答</span>
-                    </button>
-                    <button type="button" className="ui-btn ui-btn--quiet ui-btn--sm interview-tool-btn" onClick={() => void handleSkip()} disabled={inputDisabled}>
-                      <SkipForward size={14} />
-                      <span>跳过</span>
-                    </button>
+                  <div className="interview-composer-actions">
+                    <div className="interview-composer-tools flex items-center gap-2 flex-wrap">
+                      <GlassButton
+                        tone="secondary"
+                        size="sm"
+                        className={`interview-tool-btn ${speechStatus === "recording" ? "is-recording" : ""}`}
+                        icon={speechStatus === "recording" ? <MicOff size={14} /> : <Mic size={14} />}
+                        onClick={() => void handleVoice()}
+                        disabled={inputDisabled}
+                      >
+                        {speechStatus === "recording" ? "停止录音" : speechStatus === "recognizing" ? "正在识别" : "语音回答"}
+                      </GlassButton>
+                      <GlassButton
+                        tone="quiet"
+                        size="sm"
+                        className="interview-tool-btn"
+                        icon={<RotateCcw size={14} />}
+                        onClick={() => { setAnswer(""); setInputMode("text"); }}
+                        disabled={inputDisabled}
+                      >
+                        清空重答
+                      </GlassButton>
+                      <GlassButton
+                        tone="quiet"
+                        size="sm"
+                        className="interview-tool-btn"
+                        icon={<SkipForward size={14} />}
+                        onClick={() => void handleSkip()}
+                        disabled={inputDisabled}
+                      >
+                        跳过
+                      </GlassButton>
+                    </div>
+
+                    <div className="interview-composer-submit-group flex items-center gap-2">
+                      <GlassButton
+                        tone="danger"
+                        size="sm"
+                        className="interview-tool-btn"
+                        icon={<Square size={13} />}
+                        onClick={handleFinish}
+                        disabled={inputDisabled || turns.length === 0}
+                      >
+                        结束面试
+                      </GlassButton>
+                      <GlassButton
+                        tone="primary"
+                        size="sm"
+                        className="interview-send-btn"
+                        icon={<ArrowUp size={15} />}
+                        onClick={() => void handleSendAnswer(inputMode)}
+                        disabled={!answer.trim() || inputDisabled}
+                      >
+                        发送
+                      </GlassButton>
+                    </div>
                   </div>
 
-                  <div className="interview-composer-submit-group">
-                    <button type="button" className="ui-btn ui-btn--danger ui-btn--sm interview-tool-btn" onClick={handleFinish} disabled={inputDisabled || turns.length === 0}>
-                      <Square size={13} />
-                      <span>结束面试</span>
-                    </button>
-                    <button
-                      type="button"
-                      className="ui-btn ui-btn--primary ui-btn--sm interview-send-btn"
-                      onClick={() => void handleSendAnswer(inputMode)}
-                      disabled={!answer.trim() || inputDisabled}
-                    >
-                      <ArrowUp size={15} />
-                      <span>发送</span>
-                    </button>
-                  </div>
+                  {speechStatus === "unsupported" ? <p className="interview-hint">当前浏览器不支持 Web Speech API，请直接使用文字作答。</p> : null}
+                  {speechStatus === "error" ? <p className="interview-hint error">语音识别未获取到音频，请重试或改用文字作答。</p> : null}
                 </div>
-
-                {speechStatus === "unsupported" ? <p className="interview-hint">当前浏览器不支持 Web Speech API，请直接使用文字作答。</p> : null}
-                {speechStatus === "error" ? <p className="interview-hint error">语音识别未获取到音频，请重试或改用文字作答。</p> : null}
               </div>
             </div>
           ) : null}

@@ -1,3 +1,4 @@
+import { GlassLens } from "@/components/liquid-glass/glass-lens";
 import {
   useCallback,
   useEffect,
@@ -152,7 +153,7 @@ export function StarterActionsBar({
   );
 }
 
-/** Segmented control backed by SelectionIndicator sliding track. */
+/** Segmented control backed by real bilalgursen/liquid-glass traveling GlassLens (pill) or underline track, preserving role="tab". */
 export function PorcelainSegmentedControl<T extends string>({
   options,
   value,
@@ -170,27 +171,68 @@ export function PorcelainSegmentedControl<T extends string>({
 }) {
   const trackRef = useRef<HTMLDivElement | null>(null);
 
+  if (variant === "underline") {
+    return (
+      <div
+        ref={trackRef}
+        className={`ui-seg-track ah-seg-animated is-underline ${className}`.trim()}
+        role="tablist"
+        aria-label={ariaLabel}
+      >
+        <SelectionIndicator containerRef={trackRef} selectionKey={value} variant="underline" />
+        {options.map((opt) => (
+          <button
+            key={opt.value}
+            type="button"
+            role="tab"
+            aria-selected={opt.value === value}
+            className="ui-seg-item"
+            onClick={() => onChange(opt.value)}
+          >
+            {opt.icon}
+            <span>{opt.label}</span>
+          </button>
+        ))}
+      </div>
+    );
+  }
+
   return (
     <div
       ref={trackRef}
-      className={`ui-seg-track ah-seg-animated ${variant === "underline" ? "is-underline" : ""} ${className}`.trim()}
+      data-glass-host=""
+      className={`relative isolate inline-flex items-center gap-1.5 rounded-full bg-black/[0.055] p-1.5 ${className}`.trim()}
       role="tablist"
       aria-label={ariaLabel}
     >
-      <SelectionIndicator containerRef={trackRef} selectionKey={value} variant={variant} />
-      {options.map((opt) => (
-        <button
-          key={opt.value}
-          type="button"
-          role="tab"
-          aria-selected={opt.value === value}
-          className="ui-seg-item"
-          onClick={() => onChange(opt.value)}
-        >
-          {opt.icon}
-          <span>{opt.label}</span>
-        </button>
-      ))}
+      <GlassLens value={value} orientation="horizontal" />
+      {options.map((opt) => {
+        const selected = opt.value === value;
+        return (
+          <button
+            key={opt.value}
+            type="button"
+            role="tab"
+            aria-selected={selected}
+            onClick={() => onChange(opt.value)}
+            className={`relative inline-flex h-7 cursor-pointer items-center justify-center gap-1.5 rounded-full px-3.5 text-[12.5px] font-semibold whitespace-nowrap transition-colors duration-200 outline-none select-none [[data-glass-moving]_&]:transition-none focus-visible:ring-2 focus-visible:ring-[#3291FF] [&_svg]:shrink-0 ${
+              selected
+                ? "text-neutral-900 [[data-glass-traveling]_&]:text-neutral-500"
+                : "text-neutral-500 hover:text-neutral-900"
+            }`}
+          >
+            {selected ? (
+              <span
+                aria-hidden
+                data-glass-highlight=""
+                className="absolute inset-0 rounded-full bg-white shadow-[0_1px_3px_rgba(15,23,42,0.08)] [[data-glass-moving]_&]:opacity-0"
+              />
+            ) : null}
+            {opt.icon ? <span className="relative z-20 flex">{opt.icon}</span> : null}
+            <span className="relative z-20">{opt.label}</span>
+          </button>
+        );
+      })}
     </div>
   );
 }

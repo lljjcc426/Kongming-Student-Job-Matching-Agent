@@ -18,6 +18,7 @@ import {
   type AgentMemoryStatus,
   type AgentFeedbackRating,
 } from "./agentMemoryClient";
+import { useAgentRuntimeActions } from "../runtime/useAgentRuntimeTimeline";
 
 type SpeechRecognitionResultLike = {
   0?: {
@@ -86,6 +87,7 @@ export function useCareerChat({
   const ttsRef = useRef(new ServerSpeechAdapter());
   const voiceOutputRef = useRef(voiceOutputEnabled);
   const recognitionRef = useRef<BrowserSpeechRecognition | null>(null);
+  const runtime = useAgentRuntimeActions();
 
   useEffect(() => {
     voiceOutputRef.current = voiceOutputEnabled;
@@ -215,11 +217,43 @@ export function useCareerChat({
     setSpeaking(false);
     setStatus("loading");
     setStatusMessage("正在生成回复");
+    const runId = runtime.startRun({
+      scope: "assistant",
+      title: "K 助手问答",
+      steps: [
+        {
+          id: "memory",
+          action: "记忆检索",
+          target: isGuestId(userId) ? "临时对话会话" : "用户长期记忆",
+          status: "running",
+          source: "client",
+        },
+        {
+          id: "ark-chat",
+          action: "模型推理",
+          target: "career-chat",
+          status: "pending",
+          source: "client",
+        },
+      ],
+    });
+
     const storedMemory = await saveAgentMemory(userId, [nextUserMessage], memoryContext).catch(() => {
       setMemoryStatus("error");
       return memoryRef.current;
     });
     const persistentMemory = buildAgentMemoryPrompt(storedMemory, message, memoryContext);
+    runtime.upsertStep(runId, {
+      id: "memory",
+      status: "done",
+      detail: persistentMemory.relevantMessages.length
+        ? `命中 ${persistentMemory.relevantMessages.length} 条关联记忆`
+        : "已同步当前会话与画像上下文",
+    });
+    runtime.upsertStep(runId, {
+      id: "ark-chat",
+      status: "running",
+    });
 
     const response = await callArkAgent(
       {
@@ -235,7 +269,17 @@ export function useCareerChat({
       { timeoutMs: 45000 },
     );
 
+    if (response.toolTrace?.length) {
+      runtime.appendBackendToolTrace(runId, response.toolTrace);
+    }
+
     if (response.ok && response.content) {
+      runtime.upsertStep(runId, {
+        id: "ark-chat",
+        status: "done",
+        detail: response.model ? `模型 ${response.model} 已生成解答` : "已生成解答",
+      });
+      runtime.finishRun(runId, "done");
       const assistantMessage: ChatMessage = {
         id: `assistant-${Date.now()}`,
         role: "assistant",
@@ -265,6 +309,12 @@ export function useCareerChat({
       return;
     }
 
+    runtime.upsertStep(runId, {
+      id: "ark-chat",
+      status: "error",
+      detail: response.error || "模型回复失败",
+    });
+    runtime.finishRun(runId, "error");
     setStatus("error");
     setStatusMessage(response.error || "AI 助手暂时无法回复，请稍后重试。");
   };
@@ -276,6 +326,7 @@ export function useCareerChat({
       memoryRef.current = clearedMemory;
       setMemory(clearedMemory);
       setMessages([]);
+      runtime.clearRuns();
       ttsRef.current.stop();
       setSpeaking(false);
       setMemoryStatus("ready");

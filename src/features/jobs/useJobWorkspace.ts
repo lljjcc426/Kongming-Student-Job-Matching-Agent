@@ -11,6 +11,7 @@ import {
 } from "../../modelParsers";
 import { EMPTY_JOB } from "./recommendationSupervisor";
 import type { WorkspaceSnapshot } from "../workspace/workspaceClient";
+import { useAgentRuntimeActions } from "../runtime/useAgentRuntimeTimeline";
 
 type UseJobWorkspaceOptions = {
   resumeText: string;
@@ -36,6 +37,7 @@ export function useJobWorkspace({
   const [jdStatus, setJdStatus] = useState<AsyncStatus>(initial?.customJobs.length ? "ready" : "idle");
   const [jdStep, setJdStep] = useState<JdPipelineStep>(initial?.customJobs.length ? "done" : "idle");
   const [jdMessage, setJdMessage] = useState(initial?.customJobs.length ? "已恢复意向岗位分析" : "");
+  const runtime = useAgentRuntimeActions();
 
   const availableJobs = useMemo(() => {
     if (!resumeText.trim() && !customJobs.length) return [];
@@ -75,6 +77,28 @@ export function useJobWorkspace({
       setJdMessage("请填写岗位名称或目标岗位 JD。");
       return;
     }
+    const timelineRunId = runtime.startRun({
+      scope: "matching",
+      title: `意向岗位评估 · ${customTitle.trim() || draftJob.title}`,
+      steps: [
+        ...(!resumeProfile
+          ? [{
+              id: "structure",
+              action: "简历画像补全",
+              target: "resume-structure",
+              status: "running" as const,
+              source: "client" as const,
+            }]
+          : []),
+        {
+          id: "jd-analysis",
+          action: "JD 匹配评估",
+          target: "jd-analysis",
+          status: resumeProfile ? "running" : "pending",
+          source: "client",
+        },
+      ],
+    });
     setJdStatus("loading");
     setJdStep("parse");
     setJdMessage("正在解析意向岗位 JD");
@@ -85,7 +109,16 @@ export function useJobWorkspace({
         task: "resume-structure",
         resumeText,
       });
+      if (structureResponse.toolTrace?.length) {
+        runtime.appendBackendToolTrace(timelineRunId, structureResponse.toolTrace);
+      }
       if (!structureResponse.ok || !structureResponse.content) {
+        runtime.upsertStep(timelineRunId, {
+          id: "structure",
+          status: "error",
+          detail: structureResponse.error || "简历画像解析失败",
+        });
+        runtime.finishRun(timelineRunId, "error");
         setJdStatus("error");
         setJdStep("error");
         setJdMessage(structureResponse.error || "简历画像解析失败，无法评估意向岗位。");
@@ -94,7 +127,18 @@ export function useJobWorkspace({
       try {
         activeResumeProfile = parseStructuredResume(structureResponse.content, resumeText);
         onResumeProfileChange(activeResumeProfile);
+        runtime.upsertStep(timelineRunId, {
+          id: "structure",
+          status: "done",
+          detail: `抽取技能 ${activeResumeProfile.skills.length} 项`,
+        });
       } catch {
+        runtime.upsertStep(timelineRunId, {
+          id: "structure",
+          status: "error",
+          detail: "简历画像格式无法解析",
+        });
+        runtime.finishRun(timelineRunId, "error");
         setJdStatus("error");
         setJdStep("error");
         setJdMessage("简历画像格式无法解析，无法评估意向岗位。");
@@ -102,6 +146,10 @@ export function useJobWorkspace({
       }
     }
 
+    runtime.upsertStep(timelineRunId, {
+      id: "jd-analysis",
+      status: "running",
+    });
     setJdStep("evaluate");
     setJdMessage("正在评估岗位匹配优先级");
     const response = await callArkAgent(
@@ -114,7 +162,16 @@ export function useJobWorkspace({
       },
       { timeoutMs: 45000 },
     );
+    if (response.toolTrace?.length) {
+      runtime.appendBackendToolTrace(timelineRunId, response.toolTrace);
+    }
     if (!response.ok || !response.content) {
+      runtime.upsertStep(timelineRunId, {
+        id: "jd-analysis",
+        status: "error",
+        detail: response.error || "意向岗位分析失败",
+      });
+      runtime.finishRun(timelineRunId, "error");
       setJdStatus("error");
       setJdStep("error");
       setJdMessage(response.error || "意向岗位分析失败。");
@@ -149,12 +206,24 @@ export function useJobWorkspace({
           actions: analysis.actions,
         },
       };
+      runtime.upsertStep(timelineRunId, {
+        id: "jd-analysis",
+        status: "done",
+        detail: `匹配优先级：${analysis.priority || "已生成评估结论"}`,
+      });
+      runtime.finishRun(timelineRunId, "done");
       setCustomJobs((current) => [nextJob, ...current]);
       setSelectedJobId(nextJob.id);
       setJdStatus("ready");
       setJdStep("done");
       setJdMessage("意向岗位分析已完成");
     } catch (error) {
+      runtime.upsertStep(timelineRunId, {
+        id: "jd-analysis",
+        status: "error",
+        detail: error instanceof Error ? error.message : "结果解析失败",
+      });
+      runtime.finishRun(timelineRunId, "error");
       setJdStatus("error");
       setJdStep("error");
       setJdMessage(

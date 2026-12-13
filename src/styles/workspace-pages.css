@@ -477,9 +477,9 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 30px;
-  padding: 0 8px;
-  border-radius: 8px;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 9999px;
   border: 1px solid var(--lg-rim);
   background: var(--lg-glass);
   font-size: 12px;
@@ -684,18 +684,16 @@
   flex-direction: column;
   gap: 8px;
 }
-.jd-lab input,
 .jd-textarea {
   width: 100%;
   border: 1px solid var(--lg-rim);
-  border-radius: 9px;
+  border-radius: 12px;
   padding: 8px 10px;
   font-size: 13px;
   background: var(--lg-glass);
   color: var(--lg-ink);
   transition: border-color 0.14s ease, box-shadow 0.14s ease;
 }
-.jd-lab input:focus,
 .jd-textarea:focus {
   outline: none;
   border-color: var(--lg-accent);
@@ -1453,11 +1451,10 @@
 
 .growth-evidence-form { display: flex; flex-direction: column; gap: 8px; }
 .growth-evidence-form > button { align-self: flex-end; min-width: 132px; }
-.growth-evidence-form textarea,
-.growth-evidence-form input {
+.growth-evidence-form textarea {
   width: 100%;
   border: 1px solid var(--lg-rim);
-  border-radius: 9px;
+  border-radius: 12px;
   padding: 8px 10px;
   font-size: 13px;
   background: var(--lg-glass-subtle);
@@ -1465,8 +1462,7 @@
   resize: none;
   transition: border-color 0.14s ease, box-shadow 0.14s ease, background-color 0.14s ease;
 }
-.growth-evidence-form textarea:focus,
-.growth-evidence-form input:focus {
+.growth-evidence-form textarea:focus {
   outline: none;
   background: var(--lg-glass);
   border-color: var(--lg-accent);
@@ -1504,10 +1500,10 @@
   overflow: hidden;
 }
 .ai-assistant-page.has-collab {
-  grid-template-columns: minmax(0, 1fr) minmax(440px, 47%);
+  grid-template-columns: minmax(0, 1fr) 8px minmax(360px, var(--collab-width, 47%));
 }
 .ai-assistant-page.has-collab.is-latex-mode {
-  grid-template-columns: minmax(300px, 0.62fr) minmax(580px, 1.38fr);
+  grid-template-columns: minmax(300px, 1fr) 8px minmax(500px, var(--collab-width, 62%));
 }
 .assistant-mobile-tabs {
   display: none;
@@ -1584,14 +1580,25 @@
   overflow: hidden;
 }
 .collab-latex-host .overleaf-toolbar {
-  padding: 6px 12px;
-  gap: 6px;
+  padding: 8px 12px;
+  gap: 8px 10px;
+}
+.collab-latex-host .overleaf-toolbar-group {
+  gap: 8px 10px;
+  flex-wrap: wrap;
 }
 .collab-latex-host .overleaf-fallback-stage {
   padding: 12px;
 }
 .collab-latex-host .overleaf-a4-paper {
-  padding: 22px 24px;
+  min-height: 0;
+  aspect-ratio: 210 / 297;
+  padding: 20px 22px;
+}
+.collab-latex-host .overleaf-textarea,
+.collab-latex-host .overleaf-gutter {
+  font-size: 11.5px;
+  line-height: 1.55;
 }
 .collab-review-layout {
   flex: 1;

@@ -343,7 +343,7 @@ async function main() {
   await page.locator(".nav-identity").click();
   await page.getByRole("button", { name: "退出当前账号" }).click();
   await page.getByRole("heading", { name: "登录孔明职配" }).waitFor({ state: "visible" });
-
+  await page.waitForTimeout(550);
   await page.screenshot({ path: screenshotPaths.identity, fullPage: false });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.waitForTimeout(250);
@@ -465,6 +465,7 @@ async function main() {
   });
   await page.getByRole("button", { name: "开始面试" }).click();
   await page.waitForFunction(() => document.querySelectorAll(".interview-dialogue article.interviewer:not(.pending)").length >= 2, null, { timeout: 8000 });
+  await page.waitForTimeout(220);
   await page.screenshot({ path: path.join(UI_ARTIFACT_DIR, "verify-interview-live.png"), fullPage: false });
   const interviewUiCheck = await page.evaluate(() => {
     const core = document.querySelector(".interview-dots canvas");
@@ -529,6 +530,7 @@ async function main() {
     const data = await response.json();
     return data.memory?.interviews?.length ?? 0;
   });
+  await page.waitForTimeout(220);
   await page.screenshot({ path: screenshotPaths.interview, fullPage: false });
 
   await page.getByRole("button", { name: "基于短板生成成长计划" }).click();
@@ -572,7 +574,11 @@ async function main() {
   });
   await page.locator(".growth-stage-tabs button").nth(1).click();
   const nextStageUnlocked = await page.locator(".growth-task-card textarea").first().isEnabled();
-  await page.waitForTimeout(160);
+  await page.evaluate(() => {
+    const vp = document.querySelector(".workspace-body-viewport");
+    if (vp) vp.scrollTop = 0;
+  });
+  await page.waitForTimeout(220);
   await page.screenshot({ path: screenshotPaths.growth, fullPage: false });
 
   await page.getByRole("button", {name: "AI 助手", exact: true}).click();
@@ -605,6 +611,8 @@ async function main() {
   await page.locator(".assistant-collab-pane mark.collab-highlight").first().waitFor({ state: "visible", timeout: 8000 });
   await page.getByText("推荐适合我的岗位").click();
   const quickQuestionFilled = await page.locator(".assistant-chat-panel textarea[aria-label='AI 助手输入']").inputValue();
+  await page.waitForFunction(() => !document.querySelector('[data-glass-moving]'));
+  await page.waitForTimeout(240);
   await page.screenshot({ path: screenshotPaths.assistant, fullPage: false });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.waitForTimeout(500);

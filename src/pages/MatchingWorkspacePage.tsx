@@ -19,7 +19,8 @@ import ModelInsightMarkdown from "../components/model/ModelInsightMarkdown";
 import { JdPipelineStatus } from "../components/status/PipelineStatus";
 import { WorkbenchHeaderActions } from "../components/layout/WorkbenchShell";
 import { FoldSection } from "../components/lumina/PorcelainPrimitives";
-import { GlassButton, StatusBadge } from "../components/lumina/GlassPrimitives";
+import { GlassButton, GlassInput, StatusBadge } from "../components/lumina/GlassPrimitives";
+import AgentRuntimeTimeline from "../components/runtime/AgentRuntimeTimeline";
 import type { Job, StudentProfile } from "../data";
 import { analyzeMatch, type MatchResult } from "../matchEngine";
 import type { StructuredResume } from "../modelParsers";
@@ -126,9 +127,13 @@ export default function MatchingWorkspacePage({
                 <strong style={{ fontSize: 13 }}>意向岗位 JD 解析</strong>
               </div>
               <JdPipelineStatus jdStatus={jd.status} jdStep={jd.step} jdMessage={jd.message} />
-              <input
+              <GlassInput
+                size="sm"
                 value={jd.title}
+                aria-label="目标岗位名称"
                 placeholder="岗位名称（例如：前端开发实习生）"
+                clearable
+                clearLabel="清空"
                 onChange={(e) => jd.onTitleChange(e.target.value)}
               />
               <textarea
@@ -207,6 +212,7 @@ export default function MatchingWorkspacePage({
         <section className={`matching-right-col ${insight.modelStatus === "loading" ? "km-sheen-host" : ""}`}>
           {insight.modelStatus === "loading" ? <span className="km-sheen-beam" aria-hidden="true" /> : null}
           <div className="matching-canvas-inner">
+            <AgentRuntimeTimeline scopes={["matching"]} maxRuns={2} className="mb-3" />
             {match.hasAnalysis ? (
               <>
                 <header className="selected-job">
@@ -262,7 +268,7 @@ export default function MatchingWorkspacePage({
                     <strong><Sparkles size={15} style={{ verticalAlign: "-2px" }} /> 适配诊断与改写建议</strong>
                     <div style={{ display: "flex", gap: 6 }}>
                       <GlassButton size="sm" icon={insight.copyStatus ? <Check size={13} /> : <Copy size={13} />} onClick={insight.onCopyDraft}>
-                        {insight.copyStatus || "复制优化稿"}
+                        <span>{insight.copyStatus || "复制优化稿"}</span>
                       </GlassButton>
                       <GlassButton size="sm" tone="primary" onClick={insight.onApplySummary}>
                         应用总结到简历

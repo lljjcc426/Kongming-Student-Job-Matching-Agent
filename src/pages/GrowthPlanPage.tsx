@@ -18,7 +18,7 @@ import type { GrowthPlan, GrowthPlanStatus, GrowthStageDays, GrowthTask } from "
 import { growthDateAfterDays } from "../features/growth/growthEngine";
 import { WorkbenchHeaderActions } from "../components/layout/WorkbenchShell";
 import { SelectionIndicator } from "../components/lumina/PorcelainPrimitives";
-import { GlassButton, StatusBadge } from "../components/lumina/GlassPrimitives";
+import { GlassButton, GlassInput, StatusBadge } from "../components/lumina/GlassPrimitives";
 
 type GrowthPlanPageProps = {
   plan: GrowthPlan | null;
@@ -306,22 +306,27 @@ export default function GrowthPlanPage({
                     onChange={(e) => setDrafts((c) => ({ ...c, [task.id]: { ...draft, text: e.target.value } }))}
                     disabled={!activeStageInfo.unlocked}
                   />
-                  <input
+                  <GlassInput
+                    size="sm"
                     aria-label={`${task.title}证据链接（第${task.week}周）`}
                     value={draft.url}
                     placeholder="证据链接（可选）：GitHub / 文档 / 作品链接"
+                    clearable
+                    clearLabel="清空"
+                    className="w-full"
                     onChange={(e) => setDrafts((c) => ({ ...c, [task.id]: { ...draft, url: e.target.value } }))}
                     disabled={!activeStageInfo.unlocked}
                   />
-                  <button
-                    type="button"
-                    className={`ui-btn ${hasDraft ? "ui-btn--primary" : "ui-btn--secondary"} ui-btn--sm`}
+                  <GlassButton
+                    tone={hasDraft ? "primary" : "secondary"}
+                    size="sm"
+                    icon={<CheckCircle2 size={14} />}
+                    busy={workingTask === task.id}
                     onClick={() => void submitTask(task, true)}
                     disabled={!activeStageInfo.unlocked || workingTask === task.id || status === "saving"}
                   >
-                    <CheckCircle2 size={14} />
-                    <span>{workingTask === task.id ? "审核中…" : task.evidenceStatus === "needs_revision" ? "重新提交证据审核" : "提交证据审核"}</span>
-                  </button>
+                    {workingTask === task.id ? "审核中…" : task.evidenceStatus === "needs_revision" ? "重新提交证据审核" : "提交证据审核"}
+                  </GlassButton>
                   {taskError[task.id] ? <small style={{ color: "var(--lg-rose)" }}>{taskError[task.id]}</small> : null}
                 </div>
               )}

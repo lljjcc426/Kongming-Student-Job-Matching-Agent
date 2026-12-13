@@ -12,6 +12,8 @@ import type { AppIdentity } from "./features/identity/identityClient";
 import { loadWorkspace, type WorkspaceSnapshot } from "./features/workspace/workspaceClient";
 import { useWorkspacePersistence } from "./features/workspace/useWorkspacePersistence";
 import ResumeStudioPage from "./pages/ResumeStudioPage";
+import { AgentRuntimeProvider } from "./features/runtime/useAgentRuntimeTimeline";
+import { GlassButton } from "./components/lumina/GlassPrimitives";
 
 const AIAssistantPage = lazy(() => import("./pages/AIAssistantPage"));
 const InterviewPage = lazy(() => import("./pages/InterviewPage"));
@@ -52,26 +54,28 @@ export default function AccountWorkspace(props: WorkspaceProps) {
       <main className="console-denied">
         <h1>工作区暂时无法读取</h1>
         <p>{error}</p>
-        <button type="button" className="ui-btn ui-btn--primary ui-btn--md" onClick={() => setRetry((value) => value + 1)}>
+        <GlassButton tone="primary" size="md" onClick={() => setRetry((value) => value + 1)}>
           重新读取
-        </button>
+        </GlassButton>
       </main>
     );
   }
   if (!loaded) return <PageLoadingFallback />;
 
   return (
-    <Workspace
-      {...props}
-      key={revision}
-      initialWorkspace={loaded.snapshot}
-      initialPage={entryPage}
-      onClearWorkspace={(page) => {
-        setLoaded({ snapshot: null });
-        setEntryPage(page);
-        setRevision((value) => value + 1);
-      }}
-    />
+    <AgentRuntimeProvider key={`${props.identity.userId}-${revision}`}>
+      <Workspace
+        {...props}
+        key={revision}
+        initialWorkspace={loaded.snapshot}
+        initialPage={entryPage}
+        onClearWorkspace={(page) => {
+          setLoaded({ snapshot: null });
+          setEntryPage(page);
+          setRevision((value) => value + 1);
+        }}
+      />
+    </AgentRuntimeProvider>
   );
 }
 

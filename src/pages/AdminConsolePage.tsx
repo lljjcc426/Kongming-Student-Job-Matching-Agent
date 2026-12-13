@@ -25,7 +25,7 @@ import {
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import ProductAvatar from "../components/brand/ProductAvatar";
 import WorkbenchShell from "../components/layout/WorkbenchShell";
-import { StatusBadge } from "../components/lumina/GlassPrimitives";
+import { GlassButton, GlassIconButton, GlassInput, StatusBadge } from "../components/lumina/GlassPrimitives";
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import type { AppIdentity } from "../features/identity/identityClient";
 import {
@@ -79,14 +79,14 @@ function Pagination({ data, onPage }: { data: { total: number; page: number; pag
   return (
     <div className="console-pagination">
       <span>共 {num(data.total)} 条记录</span>
-      <div>
-        <button type="button" className="ui-btn ui-btn--secondary ui-btn--sm" disabled={data.page <= 1} onClick={() => onPage(data.page - 1)} aria-label="上一页">
+      <div className="flex items-center gap-2">
+        <GlassIconButton label="上一页" disabled={data.page <= 1} onClick={() => onPage(data.page - 1)}>
           <ChevronLeft size={15} />
-        </button>
+        </GlassIconButton>
         <span className="tabular">{data.page} / {pages}</span>
-        <button type="button" className="ui-btn ui-btn--secondary ui-btn--sm" disabled={data.page >= pages} onClick={() => onPage(data.page + 1)} aria-label="下一页">
+        <GlassIconButton label="下一页" disabled={data.page >= pages} onClick={() => onPage(data.page + 1)}>
           <ChevronRight size={15} />
-        </button>
+        </GlassIconButton>
       </div>
     </div>
   );
@@ -265,10 +265,16 @@ export default function AdminConsolePage({
                 <option value="7d">最近 7 天</option>
               </select>
             ) : null}
-            <button type="button" className="ui-btn ui-btn--secondary ui-btn--sm" disabled={loading} onClick={() => void refresh()}>
-              <RefreshCw size={14} className={loading ? "spin-icon" : undefined} />
-              <span>{loading ? "读取中" : "刷新数据"}</span>
-            </button>
+            <GlassButton
+              tone="secondary"
+              size="sm"
+              busy={loading}
+              icon={<RefreshCw size={14} />}
+              disabled={loading}
+              onClick={() => void refresh()}
+            >
+              {loading ? "读取中" : "刷新数据"}
+            </GlassButton>
           </>
         ),
       }}
@@ -280,7 +286,7 @@ export default function AdminConsolePage({
             <div className="console-alert" role="alert">
               <CircleAlert size={16} />
               <span>{error}</span>
-              <button type="button" className="ui-btn ui-btn--secondary ui-btn--sm" onClick={onOpenProduct}>返回产品</button>
+              <GlassButton tone="secondary" size="sm" onClick={onOpenProduct}>返回产品</GlassButton>
             </div>
           ) : null}
           {notice ? <div className="console-notice" role="status"><Check size={16} />{notice}</div> : null}
@@ -314,7 +320,7 @@ export default function AdminConsolePage({
                     <span className="console-legend-item"><i style={{ background: "#007aff" }} /> 请求量</span>
                     <span className="console-legend-item"><i style={{ background: "#d97706" }} /> 错误请求</span>
                     <span className="console-chart-sep" aria-hidden="true" />
-                    <span><Clock3 size={12} style={{ verticalAlign: "-1px" }} /> 平均 {fmtDuration(overview.summary.averageMs)}</span>
+                    <span className="inline-flex items-center gap-1"><Clock3 size={12} /> 平均 {fmtDuration(overview.summary.averageMs)}</span>
                     <span>P95 {fmtDuration(overview.summary.p95Ms)}</span>
                   </div>
                 </div>
@@ -415,12 +421,19 @@ export default function AdminConsolePage({
           {view === "users" ? (
             <section className="lg-glass ui-table-shell">
               <div className="ui-table-toolbar">
-                <form className="console-search-form" onSubmit={(e) => { e.preventDefault(); setQuery(search); setPage(1); }}>
-                  <div className="ui-input-shell" style={{ minHeight: 34 }}>
-                    <Search size={14} />
-                    <input aria-label="搜索账号昵称" placeholder="搜索账号昵称" value={search} onChange={(e) => setSearch(e.target.value)} />
-                  </div>
-                  <button type="submit" className="ui-btn ui-btn--secondary ui-btn--sm">搜索</button>
+                <form className="console-search-form flex items-center gap-2" onSubmit={(e) => { e.preventDefault(); setQuery(search); setPage(1); }}>
+                  <GlassInput
+                    size="sm"
+                    icon={<Search size={14} />}
+                    aria-label="搜索账号昵称"
+                    placeholder="搜索账号昵称"
+                    value={search}
+                    clearable
+                    clearLabel="清空"
+                    className="w-[220px]"
+                    onChange={(e) => setSearch(e.target.value)}
+                  />
+                  <GlassButton type="submit" tone="secondary" size="sm">搜索</GlassButton>
                 </form>
                 <select value={kind} className="entry-select" aria-label="账号类型" onChange={(e) => { setKind(e.target.value); setPage(1); }}>
                   <option value="user">正式账号</option>
@@ -457,13 +470,23 @@ export default function AdminConsolePage({
                               {account.role === "admin" ? (
                                 <StatusBadge tone="neutral">服务器维护</StatusBadge>
                               ) : (
-                                <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                                  <button type="button" className="ui-btn ui-btn--secondary ui-btn--sm" disabled={Boolean(pendingUser)} onClick={() => void manage(account, account.status === "active" ? "disable" : "enable")}>
+                                <div className="flex items-center gap-2 flex-wrap">
+                                  <GlassButton
+                                    tone="secondary"
+                                    size="sm"
+                                    disabled={Boolean(pendingUser)}
+                                    onClick={() => void manage(account, account.status === "active" ? "disable" : "enable")}
+                                  >
                                     {account.status === "active" ? "停用" : "恢复"}
-                                  </button>
-                                  <button type="button" className="ui-btn ui-btn--secondary ui-btn--sm" disabled={Boolean(pendingUser)} onClick={() => void manage(account, "revoke-sessions")}>
+                                  </GlassButton>
+                                  <GlassButton
+                                    tone="secondary"
+                                    size="sm"
+                                    disabled={Boolean(pendingUser)}
+                                    onClick={() => void manage(account, "revoke-sessions")}
+                                  >
                                     撤销会话
-                                  </button>
+                                  </GlassButton>
                                 </div>
                               )}
                             </td>

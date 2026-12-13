@@ -26,9 +26,9 @@
     opacity 0.12s ease;
 }
 
-.ui-btn--sm { height: 30px; padding: 0 11px; font-size: 12.5px; border-radius: 9px; }
-.ui-btn--md { height: 36px; padding: 0 14px; font-size: 13px; border-radius: 10px; }
-.ui-btn--lg { height: 42px; padding: 0 18px; font-size: 14px; border-radius: 11px; }
+.ui-btn--sm { height: 32px; padding: 0 13px; font-size: 12.5px; border-radius: 9999px; }
+.ui-btn--md { height: 40px; padding: 0 16px; font-size: 13.5px; border-radius: 9999px; }
+.ui-btn--lg { height: 48px; padding: 0 20px; font-size: 14.5px; border-radius: 9999px; }
 
 .ui-btn--secondary {
   background: var(--lg-glass);
@@ -79,11 +79,13 @@
   border-radius: 9px;
 }
 
-.ui-field {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  width: 100%;
+@layer components {
+  .ui-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    width: 100%;
+  }
 }
 
 .ui-field-label {
@@ -1302,7 +1304,12 @@ details[open] > summary .ah-disclosure-icon {
   flex-wrap: wrap;
 }
 .ah-starter-btn {
-  padding: 8px 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 7px 14px;
   border-radius: 9999px;
   border: 1px solid var(--lg-rim);
   background: var(--lg-glass);
@@ -1505,9 +1512,9 @@ details[open] > summary .ah-disclosure-icon {
 }
 .console-search-form { display: flex; align-items: center; gap: 8px; }
 .entry-select {
-  height: 30px;
+  height: 32px;
   padding: 0 28px 0 10px;
-  border-radius: 9px;
+  border-radius: 9999px;
   border: 1px solid var(--lg-rim);
   background-color: var(--lg-glass);
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
@@ -1753,7 +1760,7 @@ details[open] > summary .ah-disclosure-icon {
   width: var(--size);
   left: var(--x);
   bottom: var(--y);
-  animation: auth-arrive .88s cubic-bezier(.2,.8,.2,1) var(--delay) both;
+  animation: auth-arrive .36s cubic-bezier(.2,.8,.2,1) var(--delay) both;
 }
 .auth-ensemble .player .k-character {
   display: block;
@@ -1791,7 +1798,7 @@ details[open] > summary .ah-disclosure-icon {
 }
 .auth-ensemble .lead .k-svg path:first-of-type {
   transform-origin: 27px 32px;
-  animation: auth-hello 1.04s ease .85s both, auth-reach .75s ease 2s;
+  animation: auth-hello .65s ease .18s both, auth-reach .45s ease .38s;
 }
 .auth-ensemble .lead {
   z-index: 2;
@@ -1807,7 +1814,7 @@ details[open] > summary .ah-disclosure-icon {
   aspect-ratio: 1.55;
   perspective: 750px;
   z-index: 4;
-  animation: auth-putdown .35s ease 1.82s both;
+  animation: auth-putdown .24s ease .08s both;
 }
 .auth-ensemble .chassis {
   position: absolute;
@@ -1831,7 +1838,7 @@ details[open] > summary .ah-disclosure-icon {
   transform: translateZ(2px) rotateX(-106deg);
   background: linear-gradient(130deg,#94aab6,#728995);
   border: 2px solid #4e6572;
-  animation: auth-unfold .92s cubic-bezier(.43,0,.23,1) 2.14s both;
+  animation: auth-unfold .38s cubic-bezier(.43,0,.23,1) .14s both;
 }
 .auth-ensemble .lid:after {
   content: "";
@@ -1849,7 +1856,7 @@ details[open] > summary .ah-disclosure-icon {
   border-radius: 50%;
   background: #dce4e7;
   filter: blur(4px);
-  animation: auth-putdown .8s ease both;
+  animation: auth-putdown .3s ease both;
 }
 @keyframes auth-arrive {
   from {

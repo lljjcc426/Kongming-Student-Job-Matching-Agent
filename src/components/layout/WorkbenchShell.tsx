@@ -8,6 +8,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { Menu, PanelLeft } from "lucide-react";
+import { GlassIconButton } from "../lumina/GlassPrimitives";
 
 export type WorkbenchHeaderProps = {
   rootLabel?: string;
@@ -119,15 +120,14 @@ export default function WorkbenchShell({
               </button>
 
               {header.onToggleSecondary ? (
-                <button
-                  type="button"
-                  className="ui-btn ui-btn--quiet ui-icon-btn"
-                  aria-label={header.secondaryToggleLabel || "切换次级栏"}
+                <GlassIconButton
+                  label={header.secondaryToggleLabel || "切换次级栏"}
+                  tone="quiet"
                   aria-pressed={header.secondaryOpen}
                   onClick={header.onToggleSecondary}
                 >
                   <PanelLeft size={16} />
-                </button>
+                </GlassIconButton>
               ) : null}
 
               <div className="chat-breadcrumb">

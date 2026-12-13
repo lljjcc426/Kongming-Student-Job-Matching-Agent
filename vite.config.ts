@@ -1,3 +1,5 @@
+import path from "node:path";
+import tailwindcss from "@tailwindcss/vite";
 import { defineConfig, loadEnv, type Plugin } from "vite";
 import { createApp } from "./server/app.js";
 import react from "@vitejs/plugin-react";
@@ -32,7 +34,12 @@ export default defineConfig(({ mode }) => {
   }
 
   return {
-    plugins: [react(), apiDevProxy()],
+    plugins: [tailwindcss(), react(), apiDevProxy()],
+    resolve: {
+      alias: {
+        "@": path.resolve(import.meta.dirname, "src"),
+      },
+    },
     build: {
       sourcemap: false,
       minify: "esbuild",
