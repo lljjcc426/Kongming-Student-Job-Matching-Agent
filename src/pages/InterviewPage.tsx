@@ -577,7 +577,7 @@ export default function InterviewPage({
   return (
     <section className="interview-panel" aria-label="AI 模拟面试">
       <WorkbenchHeaderActions>
-        <div style={lockType ? { pointerEvents: "none", opacity: 0.55 } : undefined}>
+        <div className={lockType ? "interview-type-locked" : undefined}>
           <SegmentedControl
             ariaLabel="面试类型选择"
             value={interviewType}
@@ -671,7 +671,7 @@ export default function InterviewPage({
               </article>
             ) : null}
 
-            <AgentRuntimeTimeline scopes={["interview"]} maxRuns={1} />
+            <AgentRuntimeTimeline scopes={["interview"]} maxRuns={1} defaultExpanded={false} />
 
             {feedback && !reportPinned ? (
               <InterviewAssessmentReport

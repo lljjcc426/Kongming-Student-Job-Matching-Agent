@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { CheckCircle2 } from "lucide-react";
+import { AlertCircle, CheckCircle2, CircleDashed, Info } from "lucide-react";
 import type { StructuredResume } from "../modelParsers";
 import { analyzeResumeProfile, type ResumeCompletenessKey } from "../resumeCompleteness";
 import { StatusBadge } from "./lumina/GlassPrimitives";
@@ -17,9 +17,17 @@ const toneOf = (score: number): "success" | "info" | "warning" | "neutral" => {
   return "neutral";
 };
 
+function renderDimensionIcon(score: number) {
+  if (score >= 80) return <CheckCircle2 size={15} />;
+  if (score >= 60) return <Info size={15} />;
+  if (score > 0) return <AlertCircle size={15} />;
+  return <CircleDashed size={15} />;
+}
+
 /** Point-to-point resume completeness breakdown without radar spider SVG clutter. */
 export default function ResumeProfileAnalysis({ resume, resumeText, onSelectDimension }: ResumeProfileAnalysisProps) {
   const analysis = useMemo(() => analyzeResumeProfile(resume, resumeText), [resume, resumeText]);
+  const overallTone = toneOf(analysis.overallScore);
 
   return (
     <div className="resume-profile-analysis">
@@ -35,12 +43,12 @@ export default function ResumeProfileAnalysis({ resume, resumeText, onSelectDime
           <div>
             <strong style={{ fontSize: 13.5 }}>完整度核验</strong>
           </div>
-          <StatusBadge tone={toneOf(analysis.overallScore)}>
+          <StatusBadge tone={overallTone}>
             完整度 {analysis.overallScore}%
           </StatusBadge>
         </header>
 
-        <div className="completeness-progress-bar" aria-hidden="true">
+        <div className={`completeness-progress-bar is-${overallTone}`} aria-hidden="true">
           <i style={{ width: `${Math.max(4, analysis.overallScore)}%` }} />
         </div>
 
@@ -59,7 +67,7 @@ export default function ResumeProfileAnalysis({ resume, resumeText, onSelectDime
                 }
               }}
             >
-              <span className="dimension-check"><CheckCircle2 size={15} /></span>
+              <span className="dimension-check">{renderDimensionIcon(dimension.score)}</span>
               <div>
                 <header>
                   <strong>{dimension.label}</strong>

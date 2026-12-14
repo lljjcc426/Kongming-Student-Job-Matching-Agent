@@ -14,6 +14,7 @@ type AgentRuntimeTimelineProps = {
   maxRuns?: number;
   className?: string;
   compactHistory?: boolean;
+  defaultExpanded?: boolean;
 };
 
 function stepStatusIcon(status: RuntimeStep["status"]) {
@@ -27,15 +28,18 @@ function RuntimeRunCard({
   run,
   nowMs,
   isLatest,
+  defaultExpanded = true,
 }: {
   run: RuntimeRun;
   nowMs: number;
   isLatest: boolean;
+  defaultExpanded?: boolean;
 }) {
   const [userExpanded, setUserExpanded] = useState<boolean | null>(null);
   const [openStepIds, setOpenStepIds] = useState<Record<string, boolean>>({});
 
-  const expanded = userExpanded ?? (run.status === "running" || isLatest);
+  const hasStepError = run.steps.some((step) => step.status === "error");
+  const expanded = userExpanded ?? (run.status === "running" || hasStepError || (defaultExpanded && isLatest));
   const effectiveNow = run.status === "running" ? Math.max(nowMs, run.startedAt) : (run.finishedAt ?? run.startedAt);
   const runElapsedMs = Math.max(0, effectiveNow - run.startedAt);
 
@@ -125,11 +129,6 @@ function RuntimeRunCard({
                   <span
                     className="runtime-step-source"
                     data-source={step.source}
-                    style={
-                      step.source === "backend"
-                        ? { background: "var(--lg-accent-soft)", color: "var(--lg-accent)" }
-                        : undefined
-                    }
                   >
                     {step.source === "backend" ? "后端工具" : "前端链路"}
                   </span>
@@ -173,6 +172,7 @@ export default function AgentRuntimeTimeline({
   maxRuns = 2,
   className = "",
   compactHistory = true,
+  defaultExpanded = true,
 }: AgentRuntimeTimelineProps) {
   const { runs, nowMs } = useAgentRuntimeState();
 
@@ -188,7 +188,7 @@ export default function AgentRuntimeTimeline({
   return (
     <div className={`flex flex-col gap-1.5 ${className}`.trim()} data-testid="agent-runtime-list">
       {displayedRuns.map((run, index) => (
-        <RuntimeRunCard key={run.id} run={run} nowMs={nowMs} isLatest={index === 0} />
+        <RuntimeRunCard key={run.id} run={run} nowMs={nowMs} isLatest={index === 0} defaultExpanded={defaultExpanded} />
       ))}
     </div>
   );

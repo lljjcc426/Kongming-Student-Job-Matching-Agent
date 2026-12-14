@@ -194,7 +194,7 @@ export default function ResumeCollabPane({
         <div className="collab-review-layout">
           <div className="collab-toolbar">
             <div className="collab-toolbar-row">
-              <label className="ui-btn ui-btn--secondary ui-btn--sm collab-upload-trigger" style={{ cursor: "pointer" }}>
+              <label className="ui-btn ui-btn--secondary ui-btn--sm collab-upload-trigger font-semibold" style={{ cursor: "pointer" }}>
                 <Upload size={13} />
                 <span>{documentStatus === "loading" ? "解析中…" : "上传简历"}</span>
                 <input
@@ -222,7 +222,7 @@ export default function ResumeCollabPane({
                 {editingText ? "返回高亮视图" : "粘贴 / 编辑原文"}
               </GlassButton>
 
-              <div className="collab-target-input-wrap flex items-center gap-3">
+              <div className="collab-target-input-wrap flex items-center gap-2.5 flex-wrap">
                 <GlassInput
                   size="sm"
                   value={jobTitle}
@@ -231,7 +231,7 @@ export default function ResumeCollabPane({
                   aria-label="审阅目标岗位"
                   clearable
                   clearLabel="清空"
-                  className="w-[185px]"
+                  className="collab-target-input-box w-[clamp(155px,18vw,230px)] min-w-[148px]"
                 />
                 <GlassButton
                   size="sm"
@@ -295,7 +295,7 @@ export default function ResumeCollabPane({
               </div>
             ) : null}
 
-            <AgentRuntimeTimeline scopes={["review"]} maxRuns={1} />
+            <AgentRuntimeTimeline scopes={["review"]} maxRuns={1} defaultExpanded={false} />
           </div>
 
           <div className="collab-split-scroll">

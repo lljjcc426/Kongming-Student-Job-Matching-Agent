@@ -38,6 +38,12 @@
   --frost: blur(18px) saturate(150%);
   --field: linear-gradient(155deg, rgba(255, 255, 255, 0.82), rgba(247, 251, 255, 0.64));
 
+  --lg-emerald-soft: rgba(16, 185, 129, 0.13);
+  --lg-mint: #059669;
+  --lg-emerald-ink: #047857;
+  --lg-amber-ink: #b45309;
+  --lg-rose-ink: #be123c;
+
   /* Lumina Iridescent Spectrum */
   --irid-1: #0a84ff;
   --irid-2: #6e59f7;
@@ -63,9 +69,9 @@
 }
 
 .auth-form-wrap {
-  border: 1px solid rgba(255, 255, 255, 0.82);
-  background: linear-gradient(138deg, rgba(255, 255, 255, 0.78), rgba(248, 252, 255, 0.54) 64%, rgba(255, 255, 255, 0.72));
-  box-shadow: var(--glass-edge), 0 0 0 1px rgba(34, 70, 108, 0.05), 0 24px 64px -18px rgba(24, 66, 110, 0.22);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  background: linear-gradient(140deg, rgba(255, 255, 255, 0.8), rgba(248, 252, 255, 0.56) 64%, rgba(255, 255, 255, 0.74));
+  box-shadow: var(--glass-edge), 0 0 0 1px rgba(24, 58, 98, 0.075), 0 24px 64px -18px rgba(24, 66, 110, 0.2);
   border-radius: 28px;
 }
 
@@ -92,7 +98,27 @@
 }
 
 .assistant-chat-panel {
-  background: rgba(255, 255, 255, 0.42);
+  background: rgba(255, 255, 255, 0.36);
+}
+
+.assistant-collab-toggle {
+  border: 1px solid rgba(255, 255, 255, 0.88) !important;
+  background: rgba(255, 255, 255, 0.68) !important;
+  box-shadow: var(--lg-shadow-pill);
+}
+
+.assistant-attach-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 9999px !important;
+  border: 1px solid rgba(255, 255, 255, 0.88);
+  background: var(--field);
+  box-shadow: var(--lg-shadow-pill);
+}
+
+.chat-header-actions .ui-badge {
+  border: 1px solid rgba(255, 255, 255, 0.86);
+  box-shadow: var(--lg-shadow-pill);
 }
 
 .auth-form-wrap,
@@ -135,25 +161,82 @@
 }
 
 /* Dense reading/code surfaces remain legible */
-.ui-modal,
-.identity-dialog:not(.identity-login-dialog),
-.identity-modal-shell .identity-dialog,
 .session-panel,
-.overleaf-code-shell,
-.resume-annotated-doc,
-.model-insight-box,
-.runtime-timeline-card {
+.model-insight-box {
   background: var(--lg-glass-elevated);
 }
 
-/* Composer Iridescent Shell (Lumina AgentCommandPill feel + Liquid Glass surface) */
+.ui-modal,
+.identity-dialog:not(.identity-login-dialog),
+.identity-modal-shell .identity-dialog {
+  background: rgba(255, 255, 255, 0.84);
+  -webkit-backdrop-filter: blur(24px) saturate(1.65);
+  backdrop-filter: blur(24px) saturate(1.65);
+  border: 1px solid rgba(255, 255, 255, 0.94);
+  border-radius: 26px;
+  box-shadow: var(--glass-edge), 0 24px 60px -16px rgba(15, 23, 42, 0.22);
+}
+
+/* Global frosted glass containers & unified pill buttons */
+.lg-glass {
+  background: rgba(255, 255, 255, 0.74);
+  backdrop-filter: var(--frost);
+  -webkit-backdrop-filter: var(--frost);
+  border: 1px solid rgba(255, 255, 255, 0.88);
+  box-shadow: var(--lg-shadow-card);
+}
+
+.ui-btn--secondary {
+  background: var(--field);
+  border: 1px solid rgba(255, 255, 255, 0.88);
+  box-shadow: var(--lg-shadow-pill);
+  color: var(--lg-ink);
+}
+.ui-btn--secondary:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.92);
+  border-color: var(--lg-rim-strong);
+}
+
+.ui-btn--primary {
+  background: linear-gradient(180deg, #238cff 0%, #0a6fe8 92%);
+  color: #ffffff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.42), 0 4px 14px -4px rgba(10, 111, 232, 0.42);
+}
+
+.chat-shell:not(.functions-expanded) .workspace-save-state {
+  width: 30px;
+  height: 22px;
+  margin-inline: auto;
+  padding: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.68);
+  border: 1px solid rgba(255, 255, 255, 0.86);
+  box-shadow: var(--lg-shadow-pill);
+}
+
+/* Composer Iridescent Shell (Isolated masked perimeter ring — zero rainbow bleed behind textarea) */
 .composer-irid-wrap {
   position: relative;
   width: min(100%, 840px);
   border-radius: 22px;
-  padding: 1.5px;
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.9), rgba(148, 184, 224, 0.28));
+  padding: 0;
+  background: transparent;
+  isolation: isolate;
   transition: box-shadow 0.25s ease, transform 0.2s var(--ease-out);
+}
+.composer-irid-wrap::before {
+  content: "";
+  position: absolute;
+  inset: -1.5px;
+  border-radius: 23.5px;
+  padding: 1.5px;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.92), rgba(148, 184, 224, 0.34));
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+  z-index: 2;
 }
 .interview-composer .composer-irid-wrap {
   width: min(100%, 900px);
@@ -163,16 +246,23 @@
 }
 
 .composer-irid-wrap.is-active {
+  background: transparent;
+  animation: none;
+  box-shadow: 0 12px 32px -12px rgba(10, 132, 255, 0.28);
+}
+.composer-irid-wrap.is-active::before {
+  inset: -2px;
+  border-radius: 24px;
+  padding: 2px;
   background: conic-gradient(
     from var(--lumina-angle),
-    rgba(10, 132, 255, 0.55),
-    rgba(110, 89, 247, 0.5),
-    rgba(232, 67, 147, 0.45),
-    rgba(20, 184, 166, 0.5),
-    rgba(10, 132, 255, 0.55)
+    rgba(10, 132, 255, 0.72),
+    rgba(110, 89, 247, 0.65),
+    rgba(232, 67, 147, 0.54),
+    rgba(20, 184, 166, 0.62),
+    rgba(10, 132, 255, 0.72)
   );
   animation: lumina-spin-ring 5.5s linear infinite;
-  box-shadow: 0 12px 32px -12px rgba(10, 132, 255, 0.28);
 }
 
 @keyframes lumina-spin-ring {
@@ -223,9 +313,12 @@
 /* Agent Runtime Timeline (Agent-Hub ThinkingState x Lumina ThinkingActivityCard) */
 .runtime-timeline-card {
   width: 100%;
-  border-radius: 14px;
-  border: 1px solid var(--lg-rim);
-  box-shadow: var(--lg-shadow-pill);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.72) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(1.45);
+  backdrop-filter: blur(14px) saturate(1.45);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  box-shadow: var(--lg-shadow-card);
   overflow: hidden;
   margin-bottom: 10px;
 }
@@ -325,11 +418,16 @@
 
 .runtime-step-source {
   font-size: 10.5px;
-  padding: 1px 6px;
+  padding: 1.5px 7px;
   border-radius: 999px;
-  background: rgba(10, 111, 232, 0.09);
-  color: var(--lg-accent);
+  background: rgba(15, 23, 42, 0.055);
+  color: var(--lg-ink-secondary);
   flex-shrink: 0;
+}
+.runtime-step-source[data-source="backend"],
+.runtime-step-source.is-backend {
+  background: var(--lg-accent-soft);
+  color: var(--lg-accent);
 }
 
 .runtime-step-time {
@@ -341,9 +439,9 @@
 .runtime-step-detail {
   margin: 0 8px 6px 28px;
   padding: 7px 10px;
-  border-radius: 8px;
-  background: var(--lg-glass-code, #f4f6fa);
-  border: 1px solid var(--lg-rim);
+  border-radius: 10px;
+  background: rgba(239, 245, 253, 0.78);
+  border: 1px solid rgba(24, 58, 98, 0.08);
   font-family: var(--font-mono);
   font-size: 11px;
   line-height: 1.5;

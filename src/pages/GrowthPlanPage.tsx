@@ -136,7 +136,7 @@ export default function GrowthPlanPage({
     <section className="growth-plan-page" aria-label="成长规划">
       <WorkbenchHeaderActions>
         <div className="growth-target-controls" style={{ display: "inline-flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-          <label className="ui-input-shell" style={{ minHeight: 30, padding: "0 9px", width: "auto" }}>
+          <label className="ui-input-shell growth-date-pill" style={{ minHeight: 32, padding: "0 12px", width: "auto" }}>
             <span style={{ fontSize: 11.5, color: "var(--lg-ink-muted)", whiteSpace: "nowrap" }}>截止</span>
             <input
               type="date"
@@ -204,9 +204,12 @@ export default function GrowthPlanPage({
           <small>随已完成任务变化</small>
         </article>
         <article>
-          <div className="growth-kpi-head"><span>证据打卡进度</span><CheckCircle2 size={15} style={{ color: "var(--lg-emerald)" }} /></div>
+          <div className="growth-kpi-head"><span>证据打卡进度</span><CheckCircle2 size={15} style={{ color: "var(--lg-emerald-ink, #047857)" }} /></div>
           <strong className="tabular">{progress.percentage}%</strong>
           <small>{progress.completed}/{progress.total} 项已验证{revisionTaskCount ? ` · ${revisionTaskCount} 项待补` : ""}</small>
+          <div className="growth-kpi-bar" aria-hidden="true">
+            <i style={{ width: `${Math.max(4, progress.percentage)}%` }} />
+          </div>
         </article>
       </section>
 
@@ -264,7 +267,17 @@ export default function GrowthPlanPage({
                     <h3>{task.title}</h3>
                   </div>
                 </div>
-                <StatusBadge tone={task.completed ? "success" : task.evidenceStatus === "needs_revision" ? "warning" : "neutral"}>
+                <StatusBadge
+                  tone={
+                    task.completed
+                      ? "success"
+                      : task.evidenceStatus === "needs_revision"
+                        ? "warning"
+                        : task.priority === "high"
+                          ? "info"
+                          : "neutral"
+                  }
+                >
                   {task.completed ? "证据已验证" : task.priority === "high" ? "优先" : task.priority === "medium" ? "重要" : "常规"}
                 </StatusBadge>
               </div>

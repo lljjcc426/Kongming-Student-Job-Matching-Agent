@@ -212,7 +212,7 @@ export default function MatchingWorkspacePage({
         <section className={`matching-right-col ${insight.modelStatus === "loading" ? "km-sheen-host" : ""}`}>
           {insight.modelStatus === "loading" ? <span className="km-sheen-beam" aria-hidden="true" /> : null}
           <div className="matching-canvas-inner">
-            <AgentRuntimeTimeline scopes={["matching"]} maxRuns={2} className="mb-3" />
+            <AgentRuntimeTimeline scopes={["matching"]} maxRuns={2} defaultExpanded={false} className="mb-3" />
             {match.hasAnalysis ? (
               <>
                 <header className="selected-job">

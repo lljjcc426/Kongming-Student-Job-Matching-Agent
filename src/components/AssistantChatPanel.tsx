@@ -322,106 +322,130 @@ export default function AssistantChatPanel({
           </div>
         ) : (
           <div className="transcript-inner">
-            {messages.map((message) => {
-              const existing = feedback.find((item) => item.messageId === message.id);
-              const draftOpen = feedbackDraftFor === message.id;
+            {(() => {
+              let lastAssistantIdx = -1;
+              for (let i = messages.length - 1; i >= 0; i -= 1) {
+                if (messages[i].role === "assistant") {
+                  lastAssistantIdx = i;
+                  break;
+                }
+              }
               return (
-                <article key={message.id} className={`assistant-message-row ${message.role}`}>
-                  {message.role === "assistant" ? (
-                    <div className="assistant-bot-prose">
-                      <div className="assistant-bot-head">
-                        <span>孔明助手</span>
-                      </div>
-                      <ModelInsightMarkdown className="assistant-markdown-message" content={message.content} />
-                      <div className="assistant-feedback-row" aria-label="评价这条回答">
-                        <button
-                          type="button"
-                          className={existing?.rating === "positive" ? "active" : ""}
-                          aria-label="这条回答有帮助"
-                          aria-pressed={existing?.rating === "positive"}
-                          disabled={feedbackSavingFor === message.id}
-                          onClick={() => void submitFeedback(message.id, "positive")}
-                        >
-                          <ThumbsUp size={13} />
-                          <span>有帮助</span>
-                        </button>
-                        <button
-                          type="button"
-                          className={existing?.rating === "negative" ? "active negative" : "negative"}
-                          aria-label="这条回答需要改进"
-                          aria-pressed={existing?.rating === "negative"}
-                          disabled={feedbackSavingFor === message.id}
-                          onClick={() => {
-                            setFeedbackDraftFor(draftOpen ? null : message.id);
-                            setFeedbackDraft(existing?.rating === "negative" ? existing.correction : "");
-                            setFeedbackErrorFor(null);
-                          }}
-                        >
-                          <ThumbsDown size={13} />
-                          <span>需要调整</span>
-                        </button>
-                        {existing ? <small style={{ fontSize: 11.5, color: "var(--lg-ink-muted)" }}>已记住偏好</small> : null}
-                      </div>
-
-                      {draftOpen ? (
-                        <div className="assistant-feedback-form">
-                          <label htmlFor={`feedback-${message.id}`} style={{ fontSize: 12, fontWeight: 600 }}>
-                            调整说明（可选）
-                          </label>
-                          <input
-                            id={`feedback-${message.id}`}
-                            value={feedbackDraft}
-                            maxLength={1000}
-                            placeholder="城市、岗位方向等偏好"
-                            onChange={(e) => setFeedbackDraft(e.target.value)}
+                <>
+                  {messages.map((message, index) => {
+                    const existing = feedback.find((item) => item.messageId === message.id);
+                    const draftOpen = feedbackDraftFor === message.id;
+                    const attachTimelineBefore = message.role === "assistant" && index === lastAssistantIdx && status !== "loading";
+                    return (
+                      <article key={message.id} className={`assistant-message-row ${message.role}`}>
+                        {attachTimelineBefore ? (
+                          <AgentRuntimeTimeline
+                            scopes={["assistant", "review", "resume"]}
+                            maxRuns={2}
+                            className="w-full"
                           />
-                          <div className="flex items-center justify-end gap-2">
-                            <GlassButton
-                              tone="secondary"
-                              size="sm"
-                              onClick={() => {
-                                setFeedbackDraftFor(null);
-                                setFeedbackDraft("");
-                              }}
-                            >
-                              取消
-                            </GlassButton>
-                            <GlassButton
-                              tone="primary"
-                              size="sm"
-                              busy={feedbackSavingFor === message.id}
-                              disabled={feedbackSavingFor === message.id}
-                              onClick={() => void submitFeedback(message.id, "negative", feedbackDraft)}
-                            >
-                              {feedbackSavingFor === message.id ? "保存中" : "保存反馈"}
-                            </GlassButton>
+                        ) : null}
+                        {message.role === "assistant" ? (
+                          <div className="assistant-bot-prose">
+                            <ModelInsightMarkdown className="assistant-markdown-message" content={message.content} />
+                            <div className="assistant-feedback-row" aria-label="评价这条回答">
+                              <button
+                                type="button"
+                                className={existing?.rating === "positive" ? "active" : ""}
+                                aria-label="这条回答有帮助"
+                                aria-pressed={existing?.rating === "positive"}
+                                disabled={feedbackSavingFor === message.id}
+                                onClick={() => void submitFeedback(message.id, "positive")}
+                              >
+                                <ThumbsUp size={13} />
+                                <span>有帮助</span>
+                              </button>
+                              <button
+                                type="button"
+                                className={existing?.rating === "negative" ? "active negative" : "negative"}
+                                aria-label="这条回答需要改进"
+                                aria-pressed={existing?.rating === "negative"}
+                                disabled={feedbackSavingFor === message.id}
+                                onClick={() => {
+                                  setFeedbackDraftFor(draftOpen ? null : message.id);
+                                  setFeedbackDraft(existing?.rating === "negative" ? existing.correction : "");
+                                  setFeedbackErrorFor(null);
+                                }}
+                              >
+                                <ThumbsDown size={13} />
+                                <span>需要调整</span>
+                              </button>
+                              {existing ? <small style={{ fontSize: 11.5, color: "var(--lg-ink-muted)" }}>已记住偏好</small> : null}
+                            </div>
+
+                            {draftOpen ? (
+                              <div className="assistant-feedback-form">
+                                <label htmlFor={`feedback-${message.id}`} style={{ fontSize: 12, fontWeight: 600 }}>
+                                  调整说明（可选）
+                                </label>
+                                <input
+                                  id={`feedback-${message.id}`}
+                                  value={feedbackDraft}
+                                  maxLength={1000}
+                                  placeholder="城市、岗位方向等偏好"
+                                  onChange={(e) => setFeedbackDraft(e.target.value)}
+                                />
+                                <div className="flex items-center justify-end gap-2">
+                                  <GlassButton
+                                    tone="secondary"
+                                    size="sm"
+                                    onClick={() => {
+                                      setFeedbackDraftFor(null);
+                                      setFeedbackDraft("");
+                                    }}
+                                  >
+                                    取消
+                                  </GlassButton>
+                                  <GlassButton
+                                    tone="primary"
+                                    size="sm"
+                                    busy={feedbackSavingFor === message.id}
+                                    disabled={feedbackSavingFor === message.id}
+                                    onClick={() => void submitFeedback(message.id, "negative", feedbackDraft)}
+                                  >
+                                    {feedbackSavingFor === message.id ? "保存中" : "保存反馈"}
+                                  </GlassButton>
+                                </div>
+                              </div>
+                            ) : null}
+                            {feedbackErrorFor === message.id ? (
+                              <small style={{ color: "var(--lg-rose)", fontSize: 12 }}>反馈保存失败，请重试。</small>
+                            ) : null}
                           </div>
-                        </div>
-                      ) : null}
-                      {feedbackErrorFor === message.id ? (
-                        <small style={{ color: "var(--lg-rose)", fontSize: 12 }}>反馈保存失败，请重试。</small>
-                      ) : null}
-                    </div>
-                  ) : (
-                    <div className="assistant-user-bubble">{message.content}</div>
-                  )}
-                </article>
+                        ) : (
+                          <div className="assistant-user-bubble">{message.content}</div>
+                        )}
+                      </article>
+                    );
+                  })}
+
+                  {status === "loading" ? (
+                    <article className="assistant-message-row assistant pending">
+                      <AgentRuntimeTimeline
+                        scopes={["assistant", "review", "resume"]}
+                        maxRuns={2}
+                        className="w-full"
+                      />
+                      <div style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: 13.5, color: "var(--lg-ink-secondary)" }}>
+                        <span className="rv-thought-pulse is-running" aria-hidden="true"><i /><i /><i /></span>
+                        <span>正在结合长期记忆整理回复…</span>
+                      </div>
+                    </article>
+                  ) : lastAssistantIdx === -1 ? (
+                    <AgentRuntimeTimeline
+                      scopes={["assistant", "review", "resume"]}
+                      maxRuns={2}
+                      className="w-full"
+                    />
+                  ) : null}
+                </>
               );
-            })}
-
-            <AgentRuntimeTimeline
-              scopes={["assistant", "review", "resume"]}
-              maxRuns={2}
-            />
-
-            {status === "loading" ? (
-              <article className="assistant-message-row assistant pending">
-                <div style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: 13.5, color: "var(--lg-ink-secondary)" }}>
-                  <span className="rv-thought-pulse is-running" aria-hidden="true"><i /><i /><i /></span>
-                  <span>正在结合长期记忆整理回复…</span>
-                </div>
-              </article>
-            ) : null}
+            })()}
           </div>
         )}
 

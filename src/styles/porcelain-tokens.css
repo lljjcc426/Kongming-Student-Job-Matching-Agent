@@ -33,10 +33,14 @@
   --lg-accent-soft: #e8f2ff;
   --lg-accent-border: #b8d7ff;
   --lg-emerald: #10b981;
+  --lg-mint: #059669;
+  --lg-emerald-ink: #047857;
   --lg-emerald-soft: rgba(16, 185, 129, 0.12);
   --lg-amber: #d97706;
+  --lg-amber-ink: #b45309;
   --lg-amber-soft: rgba(245, 158, 11, 0.12);
   --lg-rose: #e11d48;
+  --lg-rose-ink: #be123c;
   --lg-rose-soft: rgba(225, 29, 72, 0.1);
 
   /* User Message & Primary CTA */

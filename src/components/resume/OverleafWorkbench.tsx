@@ -68,6 +68,7 @@ export default function OverleafWorkbench({ userId, resume, compact = false }: O
     () => parseTexFallbackDocument(expandTexInputs(entryPath, files), entryPath).doc,
   );
   const [treeCollapsed, setTreeCollapsed] = useState(compact);
+  const [softWrap, setSoftWrap] = useState(compact);
 
   const gutterRef = useRef<HTMLDivElement | null>(null);
   const editorRef = useRef<HTMLTextAreaElement | null>(null);
@@ -390,19 +391,33 @@ export default function OverleafWorkbench({ userId, resume, compact = false }: O
         <section className="overleaf-editor-col">
           <div className="overleaf-pane-head">
             <span className="overleaf-path-pill"><FileText size={13} /> {activePath}</span>
-            <small>{activeLines} 行</small>
+            <div style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+              {activeFile?.type === "text" ? (
+                <button
+                  type="button"
+                  className="overleaf-wrap-toggle"
+                  onClick={() => setSoftWrap((v) => !v)}
+                  title={softWrap ? "切换固定行号视图" : "开启源码软换行"}
+                >
+                  {softWrap ? "行号视图" : "软换行"}
+                </button>
+              ) : null}
+              <small>{activeLines} 行</small>
+            </div>
           </div>
           {activeFile?.type === "text" ? (
-            <div className="overleaf-code-shell">
-              <div ref={gutterRef} className="overleaf-gutter" aria-hidden="true">
-                {Array.from({ length: activeLines }, (_, i) => i + 1).join("\n")}
-              </div>
+            <div className={`overleaf-code-shell ${softWrap ? "is-wrapped" : ""}`}>
+              {!softWrap ? (
+                <div ref={gutterRef} className="overleaf-gutter" aria-hidden="true">
+                  {Array.from({ length: activeLines }, (_, i) => i + 1).join("\n")}
+                </div>
+              ) : null}
               <textarea
                 ref={editorRef}
                 className="overleaf-textarea"
                 aria-label="LaTeX 源码"
                 spellCheck={false}
-                wrap="off"
+                wrap={softWrap ? "soft" : "off"}
                 value={activeFile.content}
                 onScroll={() => {
                   if (gutterRef.current && editorRef.current) {

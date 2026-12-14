@@ -294,13 +294,32 @@ export default function AdminConsolePage({
           {view === "overview" && overview ? (
             <>
               <div className="console-stat-grid">
-                {[
-                  { label: "接口请求", value: num(overview.summary.requests), detail: `${num(overview.summary.inFlight)} 处理中`, icon: Activity },
-                  { label: "模型调用", value: num(overview.summary.modelCalls), detail: `${num(overview.summary.meteredCalls)} 返回用量`, icon: Zap },
-                  { label: "Token 用量", value: num(overview.summary.totalTokens), detail: `入 ${num(overview.summary.inputTokens)} / 出 ${num(overview.summary.outputTokens)}`, icon: Cpu },
-                  { label: "请求成功率", value: overview.summary.requests ? `${((overview.summary.successful / overview.summary.requests) * 100).toFixed(1)}%` : "—", detail: `5xx ${num(overview.summary.serverErrors)} · 4xx ${num(overview.summary.clientErrors)}`, icon: ShieldCheck },
-                ].map(({ label, value, detail, icon: Icon }) => (
-                  <article className="lg-glass console-stat-card" key={label}>
+                {(() => {
+                  const successRate = overview.summary.requests
+                    ? (overview.summary.successful / overview.summary.requests) * 100
+                    : null;
+                  const rateTone =
+                    successRate === null
+                      ? ""
+                      : successRate < 90 || overview.summary.serverErrors > 0
+                        ? "is-danger"
+                        : successRate < 97
+                          ? "is-warning"
+                          : "is-good";
+                  return [
+                    { label: "接口请求", value: num(overview.summary.requests), detail: `${num(overview.summary.inFlight)} 处理中`, icon: Activity, tone: "" },
+                    { label: "模型调用", value: num(overview.summary.modelCalls), detail: `${num(overview.summary.meteredCalls)} 返回用量`, icon: Zap, tone: "" },
+                    { label: "Token 用量", value: num(overview.summary.totalTokens), detail: `入 ${num(overview.summary.inputTokens)} / 出 ${num(overview.summary.outputTokens)}`, icon: Cpu, tone: "" },
+                    {
+                      label: "请求成功率",
+                      value: successRate !== null ? `${successRate.toFixed(1)}%` : "—",
+                      detail: `5xx ${num(overview.summary.serverErrors)} · 4xx ${num(overview.summary.clientErrors)}`,
+                      icon: ShieldCheck,
+                      tone: rateTone,
+                    },
+                  ];
+                })().map(({ label, value, detail, icon: Icon, tone }) => (
+                  <article className={`lg-glass console-stat-card ${tone}`.trim()} key={label}>
                     <div><span>{label}</span><Icon size={15} /></div>
                     <strong className="tabular">{value}</strong>
                     <small>{detail}</small>
@@ -325,8 +344,8 @@ export default function AdminConsolePage({
                   </div>
                 </div>
                 <div className="console-chart">
-                  <ResponsiveContainer width="100%" height={220}>
-                    <AreaChart data={overview.trend} margin={{ top: 10, right: 14, left: -22, bottom: 0 }}>
+                  <ResponsiveContainer width="100%" height={192}>
+                    <AreaChart data={overview.trend} margin={{ top: 10, right: 20, left: -18, bottom: 0 }}>
                       <defs>
                         <linearGradient id="requests-fill" x1="0" y1="0" x2="0" y2="1">
                           <stop offset="0%" stopColor="#007aff" stopOpacity={0.22} />
@@ -474,6 +493,7 @@ export default function AdminConsolePage({
                                   <GlassButton
                                     tone="secondary"
                                     size="sm"
+                                    className="!h-7 !px-3 !text-[12px] !shadow-none"
                                     disabled={Boolean(pendingUser)}
                                     onClick={() => void manage(account, account.status === "active" ? "disable" : "enable")}
                                   >
@@ -482,6 +502,7 @@ export default function AdminConsolePage({
                                   <GlassButton
                                     tone="secondary"
                                     size="sm"
+                                    className="!h-7 !px-3 !text-[12px] !shadow-none"
                                     disabled={Boolean(pendingUser)}
                                     onClick={() => void manage(account, "revoke-sessions")}
                                   >

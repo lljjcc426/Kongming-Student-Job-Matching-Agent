@@ -27,6 +27,9 @@ export default function InterviewExitDialog({ evaluation, onContinue, onGenerate
     >
       <GlassDialogContent
         data-testid="interview-exit-dialog"
+        tint={0.82}
+        dim={0.26}
+        blur={22}
         className="!w-[min(28rem,calc(100%-2rem))] !rounded-[28px] !p-6 interview-exit-dialog"
       >
         <div className="flex flex-col gap-1.5">
@@ -53,11 +56,19 @@ export default function InterviewExitDialog({ evaluation, onContinue, onGenerate
         </div>
 
         <GlassDialogFooter>
-          <GlassDialogClose variant="quiet" onClick={onGenerateStageReport}>
+          <GlassDialogClose
+            variant="quiet"
+            className="!h-10 !px-4 !text-[13.5px] !bg-white/75 !border !border-white/90 !text-[var(--lg-ink)] shadow-[var(--lg-shadow-pill)]"
+            onClick={onGenerateStageReport}
+          >
             <FileWarning size={15} />
             <span>生成阶段性报告</span>
           </GlassDialogClose>
-          <GlassDialogClose variant="solid" onClick={onContinue}>
+          <GlassDialogClose
+            variant="solid"
+            className="!h-10 !px-4 !text-[13.5px] bg-gradient-to-b !from-[#238cff] !to-[#0a6fe8] !text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.42),0_4px_14px_-4px_rgba(10,111,232,0.4)]"
+            onClick={onContinue}
+          >
             <PlayCircle size={15} />
             <span>继续面试</span>
           </GlassDialogClose>

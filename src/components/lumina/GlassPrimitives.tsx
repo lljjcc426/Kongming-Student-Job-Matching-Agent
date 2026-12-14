@@ -69,9 +69,9 @@ export function GlassButton({
 
   const toneClasses =
     tone === "primary"
-      ? "bg-[#0a6fe8] text-white shadow-[0_6px_18px_-4px_rgba(10,111,232,0.45)] hover:bg-[#0560cf]"
+      ? "bg-gradient-to-b from-[#238cff] to-[#0a6fe8] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.42),0_4px_14px_-4px_rgba(10,111,232,0.38)] hover:brightness-105 disabled:opacity-55"
       : tone === "danger"
-        ? "bg-[#ffeef2] text-[#c81845] border border-[#fecdd8]"
+        ? "bg-[#ffeef2] text-[#be123c] border border-[#fecdd8] shadow-[inset_0_1px_0_rgba(255,255,255,0.7),0_2px_8px_-3px_rgba(225,29,72,0.2)]"
         : "";
 
   const material = tone === "secondary" ? "clear" : "tinted";
@@ -80,6 +80,7 @@ export function GlassButton({
     <LiquidGlassButton
       type={type}
       material={material}
+      tint={tone === "primary" ? 0.78 : undefined}
       size={size}
       disabled={disabled || busy}
       aria-busy={busy || undefined}

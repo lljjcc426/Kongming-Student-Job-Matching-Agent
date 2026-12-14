@@ -65,13 +65,19 @@ export function buildDefaultTexProject(resume: StructuredResume | null): LatexPr
   const experienceLines = experience.length
     ? experience
     : ["校园智能协作平台 | 核心开发 | 2025.03 -- 2025.08 | 负责核心前端模块与检索交互优化"];
-  const skillItems = [
-    resume?.skills?.length ? `核心技能：${resume.skills.join("、")}` : "",
-    ...(resume?.competitions || []),
-    ...(resume?.certificates || []),
-    ...(resume?.languages || []),
-    ...(resume?.honors || []),
-  ].filter(Boolean);
+  const skillItems = Array.from(
+    new Set(
+      [
+        resume?.skills?.length ? `核心技能：${resume.skills.join("、")}` : "",
+        ...(resume?.competitions || []),
+        ...(resume?.certificates || []),
+        ...(resume?.languages || []),
+        ...(resume?.honors || []),
+      ]
+        .map((item) => String(item || "").trim())
+        .filter(Boolean),
+    ),
+  );
 
   return {
     "main.tex": {

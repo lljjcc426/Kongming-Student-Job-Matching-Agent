@@ -64,6 +64,8 @@ export default function InterviewAssessmentReport({
   pinned,
   onTogglePin,
 }: InterviewAssessmentReportProps) {
+  const verdictTone = report.overallScore >= 80 ? "is-strong" : report.overallScore >= 60 ? "is-medium" : "is-weak";
+
   return (
     <section
       className={`interview-assessment-report ${report.reportKind}`}
@@ -73,7 +75,7 @@ export default function InterviewAssessmentReport({
         <div className="assessment-report-head-top">
           <div>
             <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", marginBottom: 4 }}>
-              <div className="assessment-verdict-pill">
+              <div className={`assessment-verdict-pill ${verdictTone}`}>
                 <strong className="assessment-verdict-score tabular">{report.overallScore}</strong>
                 <span>分 · 岗位适配 {report.professionalFit}%</span>
               </div>
@@ -154,10 +156,17 @@ export default function InterviewAssessmentReport({
       <InterviewGrowthComparisonPanel comparison={report.growthComparison} report={report} />
 
       <footer className="assessment-report-footer">
-        <button type="button" className="ui-btn ui-btn--primary ui-btn--md interview-growth-action" onClick={onOpenGrowthPlan} disabled={growthPlanStatus === "saving"}>
-          <TrendingUp size={15} />
-          <span>{growthPlanStatus === "saving" ? "正在生成成长计划…" : "基于短板生成成长计划"}</span>
-        </button>
+        <GlassButton
+          tone="primary"
+          size="md"
+          busy={growthPlanStatus === "saving"}
+          className="interview-growth-action"
+          icon={<TrendingUp size={15} />}
+          onClick={onOpenGrowthPlan}
+          disabled={growthPlanStatus === "saving"}
+        >
+          {growthPlanStatus === "saving" ? "正在生成成长计划…" : "基于短板生成成长计划"}
+        </GlassButton>
       </footer>
     </section>
   );

@@ -97,10 +97,10 @@ const EDITOR_FIELDS: Array<{
   placeholder: string;
   rows: number;
 }> = [
-  { key: "basicInfo", label: "基础信息", placeholder: "每行填写一项，例如：姓名：张明", rows: 4 },
-  { key: "education", label: "教育经历", placeholder: "每行填写一段教育经历", rows: 3 },
-  { key: "projects", label: "项目经历", placeholder: "每行填写一段项目经历", rows: 5 },
-  { key: "competitions", label: "竞赛经历", placeholder: "每行填写一段竞赛经历", rows: 3 },
+  { key: "basicInfo", label: "基础信息", placeholder: "每行填写一项，例如：姓名：张明", rows: 3 },
+  { key: "education", label: "教育经历", placeholder: "每行填写一段教育经历", rows: 2 },
+  { key: "projects", label: "项目经历", placeholder: "每行填写一段项目经历", rows: 3 },
+  { key: "competitions", label: "竞赛经历", placeholder: "每行填写一段竞赛经历", rows: 2 },
   { key: "certificates", label: "证书认证", placeholder: "每行填写一项证书或认证", rows: 2 },
   { key: "languages", label: "语言能力", placeholder: "每行填写一种语言及熟练度", rows: 2 },
 ];
@@ -413,6 +413,9 @@ export default function ResumeStudioPage({
                 modelStatus={modelStatus}
                 pipelineStep={pipelineStep}
               />
+              {hasResume && modelStatus === "ready" ? (
+                <StatusBadge tone="success" dot>结构化画像已就绪</StatusBadge>
+              ) : null}
               {modelStatus === "error" ? (
                 <div style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
                   {modelMessage ? <small style={{ color: "var(--lg-rose)" }}>{modelMessage}</small> : null}
@@ -424,7 +427,7 @@ export default function ResumeStudioPage({
             </div>
           </div>
 
-          <AgentRuntimeTimeline scopes={["resume"]} maxRuns={1} />
+          <AgentRuntimeTimeline scopes={["resume"]} maxRuns={1} defaultExpanded={false} />
 
           <div className="studio-pane-bar">
             <SegmentedControl
