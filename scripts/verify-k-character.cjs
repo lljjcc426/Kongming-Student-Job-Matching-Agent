@@ -61,7 +61,7 @@ async function main() {
     const popover = page.getByTestId("k-companion-popover");
     await popover.waitFor({ state: "visible" });
     assert.equal(await popover.locator(".k-skin-swatch").count(), 8);
-    assert.equal(await popover.locator(".k-action-chip").count(), 8);
+    assert.equal(await popover.locator(".k-action-chip").count(), 12);
     assert.equal(await popover.locator(".k-state-chip").count(), 6);
 
     // 切换琉璃光棱与丹霞莓果配色并验证 Hero 同步更新
@@ -69,6 +69,10 @@ async function main() {
     assert.equal(
       await page.locator(".k-hero-trigger .k-character").getAttribute("data-skin"),
       "prism",
+    );
+    await popover.getByRole("button", { name: /果冻/ }).click();
+    await page.waitForFunction(() =>
+      document.querySelector(".k-hero-trigger .k-character")?.getAttribute("data-gesture-sheen") === "true",
     );
     await popover.getByRole("button", { name: /比心/ }).click();
     await page.waitForFunction(() =>
@@ -148,7 +152,7 @@ async function main() {
           ok: true,
           ensembleSkins,
           skinSwatches: 8,
-          gestures: 8,
+          gestures: 12,
           mobileNoOverflow,
           guestStorageKeys: guestKeys.length,
           screenshots: [

@@ -33,6 +33,27 @@ type KCharacterProps = {
   onClick?: () => void;
 };
 
+const K_FLUID_PATH = [
+  "M 15 41",
+  "C 15 21, 21.5 14, 32 14",
+  "C 42 14, 46.5 20.5, 48.5 28",
+  "C 49.5 32, 53 32, 56 27",
+  "C 61.5 18.5, 68 14, 75.5 15.5",
+  "C 84.5 17.5, 86.5 27, 81 36.5",
+  "C 77 43.5, 70.5 47.5, 67.5 51.5",
+  "C 65.5 54.5, 67 57.5, 72 62.5",
+  "C 79.5 70, 85 75.5, 85 81.5",
+  "C 85 85.6, 82.8 87, 78.2 87",
+  "L 62.8 87",
+  "C 58.6 87, 56.5 85.2, 54.6 80.5",
+  "C 51.8 73.2, 49.5 68.2, 47.2 68.2",
+  "C 45 68.2, 43.8 73.2, 42.6 80.5",
+  "C 41.8 85.2, 39.8 87, 35.8 87",
+  "L 21.5 87",
+  "C 17.2 87, 15 84.8, 15 79.5",
+  "Z",
+].join(" ");
+
 const SPIRAL_EYE_PATH = Array.from({ length: 65 }, (_, i) => {
   const angle = (i / 64) * Math.PI * 3.5;
   const radius = 0.4 + (i / 64) * 8.6;
@@ -41,9 +62,14 @@ const SPIRAL_EYE_PATH = Array.from({ length: 65 }, (_, i) => {
 
 const POKE_GESTURE_CYCLE: readonly KGestureId[] = [
   "wave",
+  "jelly",
   "bounce",
   "wink",
   "heart",
+  "peek",
+  "nod",
+  "float",
+  "shy",
   "dance",
   "spin",
 ];
@@ -53,8 +79,9 @@ function getMotionPreference(): MediaQueryList {
 }
 
 /**
- * Original geometric rounded-letterform "K" companion with multi-skin vector finishes,
- * WAAPI phase bridging, fine pointer eye-tracking, and 8 physical gesture animations.
+ * Original sculpted fluid liquid-glass "K" companion with flat-grounded feet,
+ * translucent refraction layers, WAAPI phase bridging, damped spring pointer gaze,
+ * and 8 physical gesture animations.
  */
 export default function KCharacter({
   phase,
@@ -75,7 +102,10 @@ export default function KCharacter({
   const skinSpec = K_SKIN_MAP[resolvedSkinId] ?? K_SKIN_MAP.obsidian;
 
   const gradId = useId();
-  const rimId = useId();
+  const litId = useId();
+  const bounceLightId = useId();
+  const sheenId = useId();
+  const clipId = useId();
   const [visualPhase, setVisualPhase] = useState<CompanionPhase>(phase);
   const [docHidden, setDocHidden] = useState(() => (typeof document !== "undefined" ? document.hidden : false));
   const [localPoke, setLocalPoke] = useState<{ gesture: KGestureId; tick: number } | null>(null);
@@ -121,7 +151,9 @@ export default function KCharacter({
   const characterRef = useRef<HTMLSpanElement | null>(null);
   const poseRef = useRef<HTMLSpanElement | null>(null);
   const bodyRef = useRef<HTMLSpanElement | null>(null);
+  const shadowRef = useRef<HTMLSpanElement | null>(null);
   const eyesRef = useRef<HTMLSpanElement | null>(null);
+  const blushRef = useRef<HTMLSpanElement | null>(null);
   const waveArmRef = useRef<HTMLSpanElement | null>(null);
   const handsRef = useRef<HTMLSpanElement | null>(null);
   const accentRef = useRef<HTMLSpanElement | null>(null);
@@ -138,15 +170,23 @@ export default function KCharacter({
   const resetGestureDom = useCallback(() => {
     const character = characterRef.current;
     const pose = poseRef.current;
+    const shadow = shadowRef.current;
+    const blush = blushRef.current;
     const arm = waveArmRef.current;
     const hands = handsRef.current;
     const accent = accentRef.current;
     if (character) {
       delete character.dataset.gestureHappy;
       delete character.dataset.gestureWink;
+      delete character.dataset.gestureSheen;
       delete character.dataset.accentKind;
     }
     if (pose) pose.style.transform = "";
+    if (shadow) {
+      shadow.style.transform = "";
+      shadow.style.opacity = "";
+    }
+    if (blush) blush.style.opacity = "";
     if (arm) {
       arm.style.opacity = "";
       arm.style.transform = "";
@@ -154,6 +194,10 @@ export default function KCharacter({
     if (hands) {
       hands.style.opacity = "";
       hands.style.removeProperty("--k-pinch");
+      hands.style.removeProperty("--k-lh-x");
+      hands.style.removeProperty("--k-lh-y");
+      hands.style.removeProperty("--k-rh-x");
+      hands.style.removeProperty("--k-rh-y");
     }
     if (accent) {
       accent.style.opacity = "";
@@ -181,6 +225,7 @@ export default function KCharacter({
 
       const character = characterRef.current;
       const pose = poseRef.current;
+      const blush = blushRef.current;
       const arm = waveArmRef.current;
       const hands = handsRef.current;
       const accent = accentRef.current;
@@ -190,6 +235,8 @@ export default function KCharacter({
         else delete character.dataset.gestureHappy;
         if (g.wink > 0.35) character.dataset.gestureWink = "true";
         else delete character.dataset.gestureWink;
+        if (g.sheenBoost) character.dataset.gestureSheen = "true";
+        else delete character.dataset.gestureSheen;
         if (g.accentKind !== "none" && g.accentOpacity > 0.05) {
           character.dataset.accentKind = g.accentKind;
         } else {
@@ -197,9 +244,20 @@ export default function KCharacter({
         }
       }
 
+      if (blush) {
+        blush.style.opacity = g.blush > 0.02 ? g.blush.toFixed(2) : "";
+      }
+
       if (pose) {
         const spinPart = g.spinDeg ? ` perspective(220px) rotateY(${g.spinDeg.toFixed(1)}deg)` : "";
         pose.style.transform = `translate3d(${g.x.toFixed(2)}%, ${g.y.toFixed(2)}%, 0) rotate(${g.rotate.toFixed(2)}deg) scale(${g.scaleX.toFixed(3)}, ${g.scaleY.toFixed(3)})${spinPart}`;
+      }
+      const shadow = shadowRef.current;
+      if (shadow) {
+        const shScale = Math.max(0.68, Math.min(1.12, 1 + g.y * 0.02));
+        const shOpacity = Math.max(0.45, Math.min(1, 0.96 + g.y * 0.024));
+        shadow.style.transform = `scale(${shScale.toFixed(3)}, 1)`;
+        shadow.style.opacity = shOpacity.toFixed(2);
       }
 
       if (arm) {
@@ -210,6 +268,10 @@ export default function KCharacter({
       if (hands) {
         hands.style.opacity = g.handsOpacity > 0.02 ? g.handsOpacity.toFixed(2) : "";
         hands.style.setProperty("--k-pinch", g.handsPinch.toFixed(3));
+        hands.style.setProperty("--k-lh-x", `${g.leftHandX.toFixed(1)}%`);
+        hands.style.setProperty("--k-lh-y", `${g.leftHandY.toFixed(1)}%`);
+        hands.style.setProperty("--k-rh-x", `${g.rightHandX.toFixed(1)}%`);
+        hands.style.setProperty("--k-rh-y", `${g.rightHandY.toFixed(1)}%`);
       }
 
       if (accent) {
@@ -306,28 +368,66 @@ export default function KCharacter({
     }
 
     let rafId = 0;
+    let lastTs = 0;
+    const gx = { x: 0, v: 0, t: 0 };
+    const gy = { x: 0, v: 0, t: 0 };
+    const stepAxis = (s: { x: number; v: number; t: number }, dt: number) => {
+      const omega = 15;
+      const zeta = 0.8;
+      s.v += (-2 * zeta * omega * s.v - omega * omega * (s.x - s.t)) * dt;
+      s.x += s.v * dt;
+    };
+    const animateEyes = (now: number) => {
+      const dt = lastTs ? Math.min(0.032, (now - lastTs) / 1000) : 1 / 60;
+      lastTs = now;
+      stepAxis(gx, dt);
+      stepAxis(gy, dt);
+      eyes.style.setProperty("--k-eye-x", `${gx.x.toFixed(2)}px`);
+      eyes.style.setProperty("--k-eye-y", `${gy.x.toFixed(2)}px`);
+      if (
+        Math.abs(gx.x - gx.t) > 0.02 ||
+        Math.abs(gy.x - gy.t) > 0.02 ||
+        Math.abs(gx.v) > 0.05 ||
+        Math.abs(gy.v) > 0.05
+      ) {
+        rafId = window.requestAnimationFrame(animateEyes);
+      } else {
+        rafId = 0;
+        lastTs = 0;
+        gx.x = gx.t;
+        gy.x = gy.t;
+        gx.v = 0;
+        gy.v = 0;
+        eyes.style.setProperty("--k-eye-x", `${gx.x.toFixed(2)}px`);
+        eyes.style.setProperty("--k-eye-y", `${gy.x.toFixed(2)}px`);
+      }
+    };
+    const wakeSpring = () => {
+      if (!rafId) rafId = window.requestAnimationFrame(animateEyes);
+    };
     const onPointerMove = (event: PointerEvent) => {
       const host = characterRef.current;
       if (!host) return;
-      if (rafId) window.cancelAnimationFrame(rafId);
-      rafId = window.requestAnimationFrame(() => {
-        const rect = host.getBoundingClientRect();
-        if (!rect.width || !rect.height) return;
-        const dx = (event.clientX - (rect.left + rect.width * 0.5)) / 180;
-        const dy = (event.clientY - (rect.top + rect.height * 0.4)) / 180;
-        const clampedX = Math.max(-1.8, Math.min(1.8, dx * 1.8));
-        const clampedY = Math.max(-1.2, Math.min(1.2, dy * 1.2));
-        eyes.style.setProperty("--k-eye-x", `${clampedX.toFixed(2)}px`);
-        eyes.style.setProperty("--k-eye-y", `${clampedY.toFixed(2)}px`);
-      });
+      const rect = host.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const dx = (event.clientX - (rect.left + rect.width * 0.36)) / 180;
+      const dy = (event.clientY - (rect.top + rect.height * 0.38)) / 180;
+      gx.t = Math.max(-2.1, Math.min(2.1, dx * 2.1));
+      gy.t = Math.max(-1.4, Math.min(1.4, dy * 1.4));
+      wakeSpring();
+    };
+    const onPointerReset = () => {
+      gx.t = 0;
+      gy.t = 0;
+      wakeSpring();
     };
 
     window.addEventListener("pointermove", onPointerMove, { passive: true });
-    window.addEventListener("blur", resetEyes);
+    window.addEventListener("blur", onPointerReset);
     return () => {
       if (rafId) window.cancelAnimationFrame(rafId);
       window.removeEventListener("pointermove", onPointerMove);
-      window.removeEventListener("blur", resetEyes);
+      window.removeEventListener("blur", onPointerReset);
       resetEyes();
     };
   }, [shouldTrackPointer, effectivePaused, visualPhase]);
@@ -360,60 +460,90 @@ export default function KCharacter({
       onClick={isInteractive || onClick ? handleCharacterClick : undefined}
       aria-hidden="true"
     >
+      <span className="k-ground-shadow" ref={shadowRef} />
       <span className="k-pose" ref={poseRef}>
         <span className="k-body" ref={bodyRef}>
-          {/* Original geometric rounded-letterform "K" silhouette */}
-          <svg className="k-svg" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+          {/* Sculpted fluid liquid-glass "K" silhouette with flat-grounded feet */}
+          <svg className="k-svg" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
             <defs>
-              <linearGradient id={gradId} x1="14" y1="8" x2="48" y2="56" gradientUnits="userSpaceOnUse">
-                <stop offset="0%" stopColor={skinOverride ? skinSpec.gradStart : `var(--light, ${skinSpec.gradStart})`} />
-                <stop offset="100%" stopColor={skinOverride ? skinSpec.gradEnd : `var(--dark, ${skinSpec.gradEnd})`} />
+              <clipPath id={clipId}>
+                <path d={K_FLUID_PATH} />
+              </clipPath>
+              <linearGradient id={gradId} x1="16" y1="12" x2="84" y2="88" gradientUnits="userSpaceOnUse">
+                <stop
+                  offset="0%"
+                  stopColor={skinOverride ? skinSpec.gradStart : `var(--light, ${skinSpec.gradStart})`}
+                  stopOpacity={skinSpec.isGlass ? 0.84 : 0.88}
+                />
+                <stop
+                  offset="52%"
+                  stopColor={skinSpec.gradMid}
+                  stopOpacity={skinSpec.isGlass ? 0.8 : 0.86}
+                />
+                <stop
+                  offset="100%"
+                  stopColor={skinOverride ? skinSpec.gradEnd : `var(--dark, ${skinSpec.gradEnd})`}
+                  stopOpacity={skinSpec.isGlass ? 0.92 : 0.95}
+                />
               </linearGradient>
-              <linearGradient id={rimId} x1="14" y1="8" x2="36" y2="38" gradientUnits="userSpaceOnUse">
-                <stop offset="0%" stopColor="rgba(255,255,255,0.68)" />
+              <radialGradient id={litId} cx="28%" cy="17%" r="40%">
+                <stop offset="0%" stopColor="rgba(255,255,255,0.46)" />
+                <stop offset="50%" stopColor="rgba(255,255,255,0.12)" />
+                <stop offset="100%" stopColor="rgba(255,255,255,0)" />
+              </radialGradient>
+              <radialGradient id={bounceLightId} cx="70%" cy="80%" r="42%">
+                <stop offset="0%" stopColor="rgba(255,255,255,0.4)" />
+                <stop offset="100%" stopColor="rgba(255,255,255,0)" />
+              </radialGradient>
+              <linearGradient id={sheenId} x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stopColor="rgba(255,255,255,0)" />
+                <stop offset="48%" stopColor="rgba(255,255,255,0.44)" />
                 <stop offset="100%" stopColor="rgba(255,255,255,0)" />
               </linearGradient>
             </defs>
-            {/* Subtle porcelain ground shadow */}
-            <ellipse cx="30" cy="57" rx="17" ry="3.2" fill="rgba(17, 24, 39, 0.1)" />
-            {/* Left vertical rounded torso + cute K dome head */}
-            <rect
-              x="11"
-              y="9"
-              width="21"
-              height="45"
-              rx="10.5"
-              fill={`url(#${gradId})`}
-              fillOpacity={skinSpec.isGlass ? 0.82 : 1}
-              stroke={skinSpec.isGlass ? "rgba(255,255,255,0.85)" : undefined}
-              strokeWidth={skinSpec.isGlass ? "1.1" : undefined}
-            />
-            {/* Upper diagonal K arm (kept first path for auth ensemble selector) */}
+            <g clipPath={`url(#${clipId})`}>
+              <path d={K_FLUID_PATH} fill={`url(#${gradId})`} />
+              <path d={K_FLUID_PATH} fill={`url(#${litId})`} />
+              <rect x="0" y="0" width="100" height="100" fill={`url(#${bounceLightId})`} />
+              {/* Subtle moving liquid-glass sheen ribbon */}
+              <rect
+                className="k-liquid-sheen"
+                x="-46"
+                y="-14"
+                width="34"
+                height="136"
+                fill={`url(#${sheenId})`}
+              />
+              {/* Curved liquid-glass specular ribbons */}
+              <path
+                d="M 21 24 C 23 18.5, 30 15.5, 38 17.5"
+                fill="none"
+                stroke="rgba(255,255,255,0.78)"
+                strokeWidth="2.4"
+                strokeLinecap="round"
+              />
+              <path
+                d="M 60 25 C 66 18, 74 17, 79 22"
+                fill="none"
+                stroke="rgba(255,255,255,0.62)"
+                strokeWidth="2"
+                strokeLinecap="round"
+              />
+              {/* Soft inner refractive glass rim */}
+              <path
+                d={K_FLUID_PATH}
+                fill="none"
+                stroke="rgba(255,255,255,0.82)"
+                strokeWidth="1.8"
+              />
+            </g>
+            {/* Crisp outer specular lip */}
             <path
-              d="M 27 32 L 45 14"
-              stroke={`url(#${gradId})`}
-              strokeOpacity={skinSpec.isGlass ? 0.86 : 1}
-              strokeWidth="12"
-              strokeLinecap="round"
-            />
-            {/* Lower diagonal K leg (steady outward stride) */}
-            <path
-              d="M 27 34 L 46 50"
-              stroke={`url(#${gradId})`}
-              strokeOpacity={skinSpec.isGlass ? 0.86 : 1}
-              strokeWidth="12"
-              strokeLinecap="round"
-            />
-            {/* Top specular rim bevel */}
-            <path
-              d="M 14.5 16.5 C 14.5 13, 17.5 10.5, 21.5 10.5 C 25.5 10.5, 28.5 13, 28.5 16.5"
+              d={K_FLUID_PATH}
               fill="none"
-              stroke={skinSpec.isGlass ? `url(#${rimId})` : skinSpec.strokeRim}
-              strokeWidth="1.5"
-              strokeLinecap="round"
+              stroke={skinSpec.strokeRim}
+              strokeWidth="0.85"
             />
-            {/* Signature K hub gem */}
-            <circle cx="31" cy="33" r="2.4" fill={skinSpec.gemColor} opacity="0.95" />
           </svg>
 
           {/* Animated Eyes Layer positioned in K's rounded crown */}
@@ -442,6 +572,10 @@ export default function KCharacter({
                 </svg>
               ))}
             </span>
+          </span>
+          <span className="k-blush" ref={blushRef} aria-hidden="true">
+            <i />
+            <i />
           </span>
         </span>
 

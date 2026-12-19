@@ -1799,9 +1799,12 @@ details[open] > summary .ah-disclosure-icon {
 .auth-ensemble .player .k-eyes {
   left: 21%;
   width: 23%;
-  top: 23%;
+  top: 30.5%;
   height: 13%;
   transition: none;
+}
+.auth-ensemble .player .k-ground-shadow {
+  opacity: 0.55;
 }
 .auth-ensemble .player .k-eyes-open i {
   position: relative;
@@ -1821,8 +1824,8 @@ details[open] > summary .ah-disclosure-icon {
   transform: translate(var(--eye-x,0px),var(--eye-y,1px));
   transition: transform 95ms ease-out;
 }
-.auth-ensemble .lead .k-svg path:first-of-type {
-  transform-origin: 27px 32px;
+.auth-ensemble .lead .k-pose {
+  transform-origin: 48% 87%;
   animation: auth-hello .65s ease .18s both, auth-reach .45s ease .38s;
 }
 .auth-ensemble .lead {

@@ -13,10 +13,10 @@ const cast: Array<{
   dark: string;
   skin: KSkinId;
 }> = [
-  { x: 27, y: 21, size: 39, entry: -40, tilt: 6, delay: 0, light: "#2b3240", dark: "#11151d", skin: "obsidian" },
-  { x: 11, y: 22, size: 28, entry: -45, tilt: -6, delay: 0.08, light: "#3b82f6", dark: "#1d4ed8", skin: "cobalt" },
-  { x: 48, y: 35, size: 34, entry: 45, tilt: 6, delay: 0.14, light: "#14b8a6", dark: "#0f766e", skin: "lagoon" },
-  { x: 65, y: 26, size: 24, entry: 50, tilt: 8, delay: 0.2, light: "#fb923c", dark: "#c2410c", skin: "citrus" },
+  { x: 24, y: 21, size: 36, entry: -40, tilt: 6, delay: 0, light: "#4d5564", dark: "#131822", skin: "obsidian" },
+  { x: 7, y: 23, size: 26, entry: -45, tilt: -6, delay: 0.08, light: "#6ba4ff", dark: "#1d4ed8", skin: "cobalt" },
+  { x: 52, y: 34, size: 32, entry: 45, tilt: 6, delay: 0.14, light: "#4dd5c7", dark: "#0d6f68", skin: "lagoon" },
+  { x: 70, y: 24, size: 24, entry: 50, tilt: 8, delay: 0.2, light: "#fdb06d", dark: "#bd410b", skin: "citrus" },
 ];
 
 export default function AuthCoordinationGraphic() {

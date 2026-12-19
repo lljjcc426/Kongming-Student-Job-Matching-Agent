@@ -31,7 +31,7 @@ const PREVIEW_STATES: Array<{ id: CompanionPhase | null; label: string }> = [
 
 /**
  * Floating Liquid Glass customization card allowing users to switch among 8 K-Character skins,
- * trigger 8 physical spring gestures, and audition live companion states without leaving the view.
+ * trigger 12 physical spring gestures, and audition live companion states without leaving the view.
  */
 export default function KCompanionPopover({
   open,
